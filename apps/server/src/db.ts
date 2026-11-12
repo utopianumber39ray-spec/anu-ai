@@ -1,0 +1,296 @@
+import { DatabaseSync } from 'node:sqlite';
+import { mkdirSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import type { Agent, AgentInput, Artifact, Memory, Message, Settings, Task, TaskEvent, TaskStatus, User } from '@anu/shared';
+
+export const now = () => new Date().toISOString();
+export const id = (prefix: string) => `${prefix}_${crypto.randomUUID()}`;
+
+const schema = `
+CREATE TABLE IF NOT EXISTS users (
+  id TEXT PRIMARY KEY, name TEXT NOT NULL, created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS sessions (
+  token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at TEXT NOT NULL, expires_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS agents (
+  id TEXT PRIMARY KEY, user_id TEXT NOT NULL, name TEXT NOT NULL, role TEXT NOT NULL,
+  instructions TEXT NOT NULL, personality TEXT NOT NULL, color TEXT NOT NULL,
+  shape TEXT NOT NULL, tools TEXT NOT NULL, is_primary INTEGER NOT NULL DEFAULT 0,
+  pinned INTEGER NOT NULL DEFAULT 0, archived INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS agents_user_idx ON agents(user_id, archived, created_at);
+CREATE TABLE IF NOT EXISTS tasks (
+  id TEXT PRIMARY KEY, user_id TEXT NOT NULL, agent_id TEXT NOT NULL,
+  title TEXT NOT NULL, goal TEXT NOT NULL, status TEXT NOT NULL,
+  progress INTEGER NOT NULL DEFAULT 0, current_step TEXT NOT NULL DEFAULT '',
+  result TEXT, error TEXT, cancel_requested INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL, updated_at TEXT NOT NULL, completed_at TEXT
+);
+CREATE INDEX IF NOT EXISTS tasks_user_idx ON tasks(user_id, created_at DESC);
+CREATE TABLE IF NOT EXISTS task_events (
+  id TEXT PRIMARY KEY, task_id TEXT NOT NULL, seq INTEGER NOT NULL,
+  kind TEXT NOT NULL, title TEXT NOT NULL, detail TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL, created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS events_task_idx ON task_events(task_id, seq);
+CREATE TABLE IF NOT EXISTS messages (
+  id TEXT PRIMARY KEY, task_id TEXT, user_id TEXT NOT NULL, agent_id TEXT NOT NULL,
+  role TEXT NOT NULL, content TEXT NOT NULL, created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS messages_agent_idx ON messages(agent_id, created_at);
+CREATE TABLE IF NOT EXISTS artifacts (
+  id TEXT PRIMARY KEY, task_id TEXT NOT NULL, user_id TEXT NOT NULL,
+  name TEXT NOT NULL, mime_type TEXT NOT NULL, content TEXT NOT NULL,
+  size INTEGER NOT NULL, created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS memories (
+  id TEXT PRIMARY KEY, user_id TEXT NOT NULL, agent_id TEXT NOT NULL,
+  content TEXT NOT NULL, created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS settings (
+  user_id TEXT PRIMARY KEY, theme TEXT NOT NULL, language TEXT NOT NULL,
+  haptics INTEGER NOT NULL, reduced_motion INTEGER NOT NULL
+);
+`;
+
+type Row = Record<string, unknown>;
+type Params = (string | number | null)[];
+const text = (value: unknown) => String(value ?? '');
+const bool = (value: unknown) => Number(value) === 1;
+
+function fromAgent(row: Row): Agent {
+  return {
+    id: text(row.id), userId: text(row.user_id), name: text(row.name), role: text(row.role),
+    instructions: text(row.instructions), personality: text(row.personality), color: text(row.color),
+    shape: text(row.shape) as Agent['shape'], tools: JSON.parse(text(row.tools)) as string[],
+    isPrimary: bool(row.is_primary), pinned: bool(row.pinned), archived: bool(row.archived),
+    createdAt: text(row.created_at), updatedAt: text(row.updated_at),
+  };
+}
+
+function fromTask(row: Row): Task {
+  return {
+    id: text(row.id), userId: text(row.user_id), agentId: text(row.agent_id), title: text(row.title),
+    goal: text(row.goal), status: text(row.status) as Task['status'], progress: Number(row.progress),
+    currentStep: text(row.current_step), result: row.result === null ? null : text(row.result),
+    error: row.error === null ? null : text(row.error), createdAt: text(row.created_at),
+    updatedAt: text(row.updated_at), completedAt: row.completed_at ? text(row.completed_at) : null,
+  };
+}
+
+function fromEvent(row: Row): TaskEvent {
+  return { id: text(row.id), taskId: text(row.task_id), seq: Number(row.seq), kind: text(row.kind) as TaskEvent['kind'],
+    title: text(row.title), detail: text(row.detail), status: text(row.status) as TaskEvent['status'], createdAt: text(row.created_at) };
+}
+
+function fromMessage(row: Row): Message {
+  return { id: text(row.id), taskId: row.task_id ? text(row.task_id) : null, agentId: text(row.agent_id),
+    role: text(row.role) as Message['role'], content: text(row.content), createdAt: text(row.created_at) };
+}
+
+function fromArtifact(row: Row): Artifact {
+  return { id: text(row.id), taskId: text(row.task_id), name: text(row.name), mimeType: text(row.mime_type),
+    content: text(row.content), size: Number(row.size), createdAt: text(row.created_at) };
+}
+
+function fromMemory(row: Row): Memory {
+  return { id: text(row.id), agentId: text(row.agent_id), content: text(row.content), createdAt: text(row.created_at) };
+}
+
+export class Store {
+  readonly db: DatabaseSync;
+
+  constructor(path: string) {
+    if (path !== ':memory:') mkdirSync(dirname(resolve(path)), { recursive: true });
+    this.db = new DatabaseSync(path);
+    this.db.exec('PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000;');
+    this.db.exec(schema);
+  }
+
+  private one<T extends Row = Row>(sql: string, ...params: Params): T | undefined {
+    return this.db.prepare(sql).get(...params) as T | undefined;
+  }
+  private all<T extends Row = Row>(sql: string, ...params: Params): T[] {
+    return this.db.prepare(sql).all(...params) as T[];
+  }
+  private run(sql: string, ...params: Params) { return this.db.prepare(sql).run(...params); }
+  close() { this.db.close(); }
+  transaction<T>(fn: () => T): T {
+    this.db.exec('BEGIN IMMEDIATE');
+    try { const result = fn(); this.db.exec('COMMIT'); return result; }
+    catch (error) { this.db.exec('ROLLBACK'); throw error; }
+  }
+
+  createUser(name: string): User {
+    const user = { id: id('usr'), name: name.trim() || 'مستخدم ANU', createdAt: now() };
+    this.run('INSERT INTO users (id,name,created_at) VALUES (?,?,?)', user.id, user.name, user.createdAt);
+    this.run('INSERT INTO settings (user_id,theme,language,haptics,reduced_motion) VALUES (?,?,?,?,?)', user.id, 'system', 'ar', 1, 0);
+    return user;
+  }
+
+  user(userId: string): User | null {
+    const row = this.one('SELECT * FROM users WHERE id=?', userId);
+    return row ? { id: text(row.id), name: text(row.name), createdAt: text(row.created_at) } : null;
+  }
+
+  createSession(userId: string, tokenHash: string) {
+    this.run('INSERT INTO sessions (token_hash,user_id,created_at,expires_at) VALUES (?,?,?,?)',
+      tokenHash, userId, now(), new Date(Date.now() + 30 * 86400000).toISOString());
+  }
+
+  sessionUser(tokenHash: string): string | null {
+    const row = this.one('SELECT user_id FROM sessions WHERE token_hash=? AND expires_at>?', tokenHash, now());
+    return row ? text(row.user_id) : null;
+  }
+
+  settings(userId: string): Settings {
+    const row = this.one('SELECT * FROM settings WHERE user_id=?', userId);
+    if (!row) throw new Error('SETTINGS_NOT_FOUND');
+    return { theme: text(row.theme) as Settings['theme'], language: text(row.language) as 'ar' | 'en',
+      haptics: bool(row.haptics), reducedMotion: bool(row.reduced_motion) };
+  }
+
+  updateSettings(userId: string, patch: Partial<Settings>): Settings {
+    const next = { ...this.settings(userId), ...patch };
+    this.run('UPDATE settings SET theme=?,language=?,haptics=?,reduced_motion=? WHERE user_id=?',
+      next.theme, next.language, next.haptics ? 1 : 0, next.reducedMotion ? 1 : 0, userId);
+    return this.settings(userId);
+  }
+
+  agents(userId: string): Agent[] {
+    return this.all('SELECT * FROM agents WHERE user_id=? AND archived=0 ORDER BY is_primary DESC,pinned DESC,created_at', userId).map(fromAgent);
+  }
+
+  agent(userId: string, agentId: string): Agent | null {
+    const row = this.one('SELECT * FROM agents WHERE id=? AND user_id=? AND archived=0', agentId, userId);
+    return row ? fromAgent(row) : null;
+  }
+
+  createAgent(userId: string, input: AgentInput): Agent {
+    const agentId = id('agt');
+    const timestamp = now();
+    this.transaction(() => {
+      if (input.isPrimary) this.run('UPDATE agents SET is_primary=0 WHERE user_id=?', userId);
+      this.run(`INSERT INTO agents (id,user_id,name,role,instructions,personality,color,shape,tools,is_primary,pinned,archived,created_at,updated_at)
+        VALUES (?,?,?,?,?,?,?,?,?,?,0,0,?,?)`, agentId, userId, input.name.trim(), input.role.trim(), input.instructions.trim(),
+        input.personality, input.color, input.shape, JSON.stringify(input.tools), input.isPrimary ? 1 : 0, timestamp, timestamp);
+    });
+    return this.agent(userId, agentId)!;
+  }
+
+  updateAgent(userId: string, agentId: string, patch: Partial<AgentInput> & { pinned?: boolean }): Agent | null {
+    const current = this.agent(userId, agentId);
+    if (!current) return null;
+    const next = { ...current, ...patch };
+    this.transaction(() => {
+      if (next.isPrimary) this.run('UPDATE agents SET is_primary=0 WHERE user_id=?', userId);
+      this.run(`UPDATE agents SET name=?,role=?,instructions=?,personality=?,color=?,shape=?,tools=?,is_primary=?,pinned=?,updated_at=? WHERE id=? AND user_id=?`,
+        next.name, next.role, next.instructions, next.personality, next.color, next.shape, JSON.stringify(next.tools),
+        next.isPrimary ? 1 : 0, next.pinned ? 1 : 0, now(), agentId, userId);
+    });
+    return this.agent(userId, agentId);
+  }
+
+  duplicateAgent(userId: string, agentId: string): Agent | null {
+    const source = this.agent(userId, agentId);
+    return source ? this.createAgent(userId, { ...source, name: `${source.name} — نسخة`, isPrimary: false }) : null;
+  }
+
+  archiveAgent(userId: string, agentId: string) {
+    this.run('UPDATE agents SET archived=1,updated_at=? WHERE id=? AND user_id=?', now(), agentId, userId);
+  }
+
+  createTask(userId: string, agentId: string, goal: string): Task {
+    const taskId = id('task');
+    const title = goal.trim().replace(/\s+/g, ' ').slice(0, 72);
+    const createdAt = now();
+    this.transaction(() => {
+      this.run('INSERT INTO tasks (id,user_id,agent_id,title,goal,status,progress,current_step,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)',
+        taskId, userId, agentId, title, goal, 'queued', 0, 'في قائمة العمل', createdAt, createdAt);
+      this.run('INSERT INTO messages (id,user_id,agent_id,task_id,role,content,created_at) VALUES (?,?,?,?,?,?,?)',
+        id('msg'), userId, agentId, taskId, 'user', goal, createdAt);
+    });
+    return this.task(userId, taskId)!;
+  }
+
+  tasks(userId: string): Task[] {
+    return this.all('SELECT * FROM tasks WHERE user_id=? ORDER BY created_at DESC LIMIT 100', userId).map(fromTask);
+  }
+
+  task(userId: string, taskId: string): Task | null {
+    const row = this.one('SELECT * FROM tasks WHERE id=? AND user_id=?', taskId, userId);
+    return row ? fromTask(row) : null;
+  }
+
+  taskById(taskId: string): (Task & { cancelRequested: boolean }) | null {
+    const row = this.one('SELECT * FROM tasks WHERE id=?', taskId);
+    return row ? { ...fromTask(row), cancelRequested: bool(row.cancel_requested) } : null;
+  }
+
+  updateTask(taskId: string, status: TaskStatus, currentStep: string, progress: number, result: string | null = null, error: string | null = null) {
+    const completedAt = ['completed', 'failed', 'cancelled'].includes(status) ? now() : null;
+    this.run('UPDATE tasks SET status=?,current_step=?,progress=?,result=COALESCE(?,result),error=?,updated_at=?,completed_at=COALESCE(completed_at,?) WHERE id=?',
+      status, currentStep, Math.max(0, Math.min(100, progress)), result, error, now(), completedAt, taskId);
+  }
+
+  requestCancel(userId: string, taskId: string): Task | null {
+    this.run("UPDATE tasks SET cancel_requested=1,updated_at=? WHERE id=? AND user_id=? AND status IN ('queued','running')", now(), taskId, userId);
+    return this.task(userId, taskId);
+  }
+
+  event(taskId: string, kind: TaskEvent['kind'], title: string, detail = '', status: TaskEvent['status'] = 'done'): TaskEvent {
+    const seq = this.one<{ n: number }>('SELECT COALESCE(MAX(seq),0)+1 AS n FROM task_events WHERE task_id=?', taskId)?.n ?? 1;
+    const event = { id: id('evt'), taskId, seq, kind, title, detail, status, createdAt: now() };
+    this.run('INSERT INTO task_events (id,task_id,seq,kind,title,detail,status,created_at) VALUES (?,?,?,?,?,?,?,?)',
+      event.id, taskId, seq, kind, title, detail, status, event.createdAt);
+    return event;
+  }
+
+  events(userId: string, taskId: string): TaskEvent[] {
+    return this.all('SELECT * FROM task_events WHERE task_id=? AND task_id IN (SELECT id FROM tasks WHERE user_id=?) ORDER BY seq', taskId, userId).map(fromEvent);
+  }
+
+  addMessage(userId: string, agentId: string, taskId: string | null, role: 'user' | 'agent', content: string): Message {
+    const messageId = id('msg');
+    const createdAt = now();
+    this.run('INSERT INTO messages (id,user_id,agent_id,task_id,role,content,created_at) VALUES (?,?,?,?,?,?,?)',
+      messageId, userId, agentId, taskId, role, content, createdAt);
+    return { id: messageId, taskId, agentId, role, content, createdAt };
+  }
+
+  messages(userId: string, agentId: string): Message[] {
+    return this.all('SELECT * FROM messages WHERE user_id=? AND agent_id=? ORDER BY created_at LIMIT 200', agentId, userId).map(fromMessage);
+  }
+
+  taskMessages(userId: string, taskId: string): Message[] {
+    return this.all('SELECT * FROM messages WHERE task_id=? AND user_id=? ORDER BY created_at', taskId, userId).map(fromMessage);
+  }
+
+  addArtifact(userId: string, taskId: string, name: string, mimeType: string, content: string): Artifact {
+    const artifact = { id: id('artifact'), taskId, name, mimeType, content, size: Buffer.byteLength(content), createdAt: now() };
+    this.run('INSERT INTO artifacts (id,user_id,task_id,name,mime_type,content,size,created_at) VALUES (?,?,?,?,?,?,?,?)',
+      artifact.id, userId, taskId, name, mimeType, content, artifact.size, artifact.createdAt);
+    return artifact;
+  }
+
+  artifacts(userId: string, taskId: string): Artifact[] {
+    return this.all('SELECT * FROM artifacts WHERE user_id=? AND task_id=? ORDER BY created_at', userId, taskId).map(fromArtifact);
+  }
+
+  memories(userId: string, agentId: string): Memory[] {
+    return this.all('SELECT * FROM memories WHERE user_id=? AND agent_id=? ORDER BY created_at DESC LIMIT 50', userId, agentId).map(fromMemory);
+  }
+
+  addMemory(userId: string, agentId: string, content: string): Memory {
+    const memory = { id: id('mem'), agentId, content, createdAt: now() };
+    this.run('INSERT INTO memories (id,user_id,agent_id,content,created_at) VALUES (?,?,?,?,?)', memory.id, userId, agentId, content, memory.createdAt);
+    return memory;
+  }
+
+  deleteMemory(userId: string, memoryId: string) {
+    this.run('DELETE FROM memories WHERE id=? AND user_id=?', memoryId, userId);
+  }
+}
