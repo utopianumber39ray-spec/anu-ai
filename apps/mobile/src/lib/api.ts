@@ -41,8 +41,19 @@ export function normalizeApiUrl(value: string) {
 export class AnuApi {
   token: string | null = null;
   baseUrl = defaultApiUrl();
+  private restoration: Promise<Bootstrap> | null = null;
 
-  async restore() {
+  restore() {
+    if (!this.restoration) {
+      this.restoration = this.restoreSession().catch(error => {
+        this.restoration = null;
+        throw error;
+      });
+    }
+    return this.restoration;
+  }
+
+  private async restoreSession() {
     this.baseUrl = normalizeApiUrl(await getStored(URL_KEY) ?? defaultApiUrl());
     this.token = await getStored(TOKEN_KEY);
     if (!this.token) return this.createSession('صديق ANU');
@@ -90,6 +101,8 @@ export class AnuApi {
   updateSettings(settings: Partial<Settings>) { return this.request<Settings>('/v1/settings', { method: 'PATCH', body: settings }); }
 
   private async request<T>(path: string, options: { method?: string; body?: unknown; authenticated?: boolean } = {}): Promise<T> {
+    if (options.authenticated !== false && !this.token) await this.restore();
+    const requestToken = this.token;
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 15_000);
     try {
@@ -97,7 +110,7 @@ export class AnuApi {
         method: options.method ?? 'GET',
         headers: {
           ...(options.body !== undefined ? { 'content-type': 'application/json' } : {}),
-          ...(options.authenticated !== false && this.token ? { authorization: `Bearer ${this.token}` } : {}),
+          ...(options.authenticated !== false && requestToken ? { authorization: `Bearer ${requestToken}` } : {}),
         },
         ...(options.body !== undefined ? { body: JSON.stringify(options.body) } : {}),
         signal: controller.signal,
@@ -105,8 +118,9 @@ export class AnuApi {
       const text = await response.text();
       const data = text ? JSON.parse(text) : {};
       if (!response.ok) {
-        if (response.status === 401 && options.authenticated !== false) {
+        if (response.status === 401 && options.authenticated !== false && requestToken && requestToken === this.token) {
           this.token = null;
+          this.restoration = null;
           await setStored(TOKEN_KEY, null);
         }
         throw new Error(readError(data.error, response.status));

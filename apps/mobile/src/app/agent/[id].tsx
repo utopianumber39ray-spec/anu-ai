@@ -10,7 +10,7 @@ import { AgentAvatar } from '../../components/agent-avatar';
 import { BackButton, Button, ErrorState, LoadingState, Page } from '../../components/ui';
 import { HoverPressable as Pressable } from '../../components/hover-pressable';
 
-const colors = ['#9DBB91', '#D5A080', '#8FACC6', '#D9B85F', '#B7A0C5', '#DA8F84'];
+const colors = ['#55C98F', '#FF6B57', '#4EA8FF', '#FFC247', '#A77BF3', '#FF5D8F'];
 const shapes: AgentShape[] = ['orb', 'pebble', 'arch', 'bloom', 'cube', 'spark'];
 const tools: { id: AgentTool; label: string; icon: keyof typeof Ionicons.glyphMap }[] = [
   { id: 'notes', label: 'ملاحظات', icon: 'document-text-outline' },
@@ -113,7 +113,7 @@ function AgentForm({ existing }: { existing?: import('@anu/shared').Agent }) {
     else void action('archive');
   }
 
-  return <Page wide title={isNew ? 'وكيل جديد' : `تعديل ${existing?.name ?? 'الوكيل'}`} subtitle={isNew ? 'اسم وشكل، ثم نبدأ.' : 'شخصيته وأدواته وذاكرته، ببساطة.'} action={<View style={styles.headerActions}><BackButton /><Button testID="save-agent" label={isNew ? 'إنشاء' : 'حفظ'} icon="checkmark" onPress={() => { void save(); }} loading={saving} compact /></View>}>
+  return <Page chrome={false} wide title={isNew ? 'وكيل جديد' : `تعديل ${existing?.name ?? 'الوكيل'}`} subtitle={isNew ? 'اسم وشكل، ثم نبدأ.' : 'شخصيته وأدواته وذاكرته، ببساطة.'} action={<View style={styles.headerActions}><BackButton /><Button testID="save-agent" label={isNew ? 'إنشاء' : 'حفظ'} icon="checkmark" onPress={() => { void save(); }} loading={saving} compact /></View>}>
     {error ? <Text accessibilityRole="alert" style={[styles.notice, { color: theme.danger }]}>{error}</Text> : null}
     {notice ? <Text accessibilityRole="status" style={[styles.notice, { color: theme.success }]}>{notice}</Text> : null}
     <View style={styles.layout}>

@@ -34,6 +34,7 @@ Every asynchronous region must account for initial loading, valid empty, success
 - Server restart failures remain terminal after recovery, as defined by the harness.
 
 ## Persistence and concurrency
+- Authenticated requests share and await session restoration, including direct task-route loads. Only a 401 for the still-current token clears it; a stale or unauthenticated response must not erase a newer session.
 - Messages are per-agent and task-linked. Clear state when agent ID changes to avoid cross-agent flashes.
 - All polling/subscriptions have cancellation and cleanup. No state update after unmount.
 - Prevent duplicate create/save/connect operations while pending.

@@ -67,7 +67,7 @@ export default function TaskScreen() {
   const active = ['queued', 'running'].includes(task.status);
   const partial = Boolean(task.result) && task.status !== 'completed';
   const latestEvent = task.events[task.events.length - 1];
-  return <Page title={task.title} subtitle={`${agent?.name ?? 'وكيل مؤرشف'} · ${relativeDate(task.createdAt)}`} action={<View style={styles.headerActions}><BackButton />{agent ? <IconButton icon="create-outline" label={`تعديل ${agent.name}`} onPress={() => router.push(`/agent/${agent.id}`)} /> : null}</View>}>
+  return <Page chrome={false} title={task.title} subtitle={`${agent?.name ?? 'وكيل مؤرشف'} · ${relativeDate(task.createdAt)}`} action={<View style={styles.headerActions}><BackButton />{agent ? <IconButton icon="create-outline" label={`تعديل ${agent.name}`} onPress={() => router.push(`/agent/${agent.id}`)} /> : null}</View>}>
     <View style={styles.identity}>
       {agent ? <AgentAvatar {...agent} size={48} working={active} /> : <View style={styles.archive}><Ionicons name="archive-outline" size={26} color={colors.muted} /></View>}
       <View style={styles.identityText}>

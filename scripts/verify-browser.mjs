@@ -22,17 +22,38 @@ page.on('console', message => {
 page.setDefaultTimeout(30_000);
 
 function testId(id) {
-  return page.locator(`[data-testid="${id}"]:visible`);
+  return page.locator(`[data-testid="${id}"]:not([inert] *):visible`);
 }
-async function open(path = '/') {
+function conversationLinks() {
+  return page.locator('[data-testid^="conversation-agent-"]:not([inert] *):visible');
+}
+async function open(path = '/agents') {
   await page.goto(`${baseUrl}${path}`, { waitUntil: 'domcontentloaded', timeout: 75_000 });
-  await page.locator('[data-testid="goal-input"]:visible').waitFor({ timeout: 75_000 });
+  await page.locator(path.includes('agent=') ? '[data-testid="goal-input"]:visible' : '[data-testid="new-agent"]:visible').waitFor({ timeout: 75_000 });
+  await page.waitForFunction(() => document.documentElement.dir === 'rtl' && document.documentElement.lang === 'ar');
   await page.evaluate(() => document.fonts.ready);
 }
 async function tab(label) {
-  await page.getByRole('tab', { name: label, exact: true }).click();
+  assert.equal(await page.getByRole('tab', { name: /^(المحادثة|المهام|الوكلاء|الإعدادات)$/ }).count(), 0, 'Bottom navigation must stay hidden');
+  if (label === 'المحادثة') {
+    if (!await conversationLinks().count()) await testId('all-agents').first().click();
+    await testId(`conversation-agent-${(await currentAgent()).id}`).first().click();
+  }
+  if (label === 'الوكلاء' && !await conversationLinks().count()) await testId('all-agents').first().click();
+  if (label === 'المهام' || label === 'الإعدادات') {
+    if (!await testId('account-settings').count()) {
+      await testId('all-agents').first().click();
+      await testId('new-agent').waitFor();
+    }
+    await testId('account-settings').first().click();
+    if (label === 'المهام') await testId('all-tasks').click();
+  }
   if (label === 'المحادثة') await testId('goal-input').waitFor();
-  if (label === 'الوكلاء') await page.locator('[data-testid^="conversation-agent-"]:visible').first().waitFor();
+  if (label === 'الوكلاء') {
+    await page.waitForURL('**/agents');
+    await conversationLinks().first().waitFor();
+    await testId('new-agent').click({ trial: true });
+  }
   if (label === 'المهام') await testId('task-search').waitFor();
   if (label === 'الإعدادات') await testId('theme-system').waitFor();
   await page.evaluate(() => document.fonts.ready);
@@ -69,25 +90,34 @@ async function currentAgent() {
 }
 
 try {
-  await page.goto(`${baseUrl}/agents`, { waitUntil: 'domcontentloaded', timeout: 75_000 });
-  await testId('new-agent').waitFor({ timeout: 75_000 });
   await open();
   assert.equal(await page.locator('html').getAttribute('dir'), 'rtl');
   assert.equal(await page.locator('html').getAttribute('lang'), 'ar');
   assert.match(await page.title(), /ANU/);
   assert.equal(await page.evaluate(() => document.fonts.check('16px "Anu Arabic"')), true);
   await shot('home-phone');
+  await conversationLinks().first().click();
+  await testId('goal-input').waitFor();
+  await shot('chat-empty-phone');
   const subtitle = await page.getByText('اكتب النتيجة التي تريدها، وسأتولى العمل عليها.', { exact: true }).boundingBox();
   const firstSuggestion = await page.getByRole('button', { name: 'رتّب أولويات يومي في خطة بسيطة', exact: true }).boundingBox();
   assert.ok(subtitle && firstSuggestion && subtitle.y + subtitle.height <= firstSuggestion.y, 'Empty-state copy overlaps suggestions');
 
   await tab('الوكلاء');
   await shot('agents-phone');
+  await testId('agent-search-toggle').click();
+  await testId('agent-search').fill('اسم غير موجود إطلاقًا');
+  await page.getByText('لا يوجد وكيل بهذا الاسم', { exact: true }).waitFor();
+  await testId('agent-search').fill('أنو');
+  assert.ok(await conversationLinks().count(), 'Agent search should find the default agent');
+  await testId('agent-search').fill('');
+  assert.ok(await conversationLinks().count() >= 1);
+  await testId('agent-search-toggle').click();
   await testId('new-agent').click();
   await testId('agent-name').fill('سديم الاختبار');
   await testId('agent-role').fill('مساعد إنجاز يومي');
   await testId('shape-bloom').click();
-  await page.getByRole('radio', { name: 'اللون #8FACC6', exact: true }).click();
+  await page.getByRole('radio', { name: 'اللون #4EA8FF', exact: true }).click();
   await testId('tool-calculator').click();
   assert.equal(await testId('shape-bloom').getAttribute('aria-checked'), 'true');
   await shot('agent-create-phone');
@@ -97,7 +127,7 @@ try {
   const agent = await currentAgent();
   assert.ok(agent);
   assert.equal(agent.shape, 'bloom');
-  assert.equal(agent.color, '#8FACC6');
+  assert.equal(agent.color, '#4EA8FF');
   assert.ok(agent.tools.includes('calculator'));
 
   await testId('current-agent').click();

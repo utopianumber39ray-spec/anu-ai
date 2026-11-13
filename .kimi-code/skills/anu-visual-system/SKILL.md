@@ -16,7 +16,7 @@ ANU is a calm personal agent, not a dashboard, admin panel, landing page, or gen
 - Official sources: https://play.google.com/store/apps/details?id=ai.manus.agents and https://play.google.com/store/apps/details?id=ai.x.grok.bot and https://x.ai/news/designing-grok-bot.
 
 ## Tokens are mandatory
-Use `apps/mobile/src/theme.ts`; do not introduce local color systems, gradients, glass, neon, glow, or arbitrary font stacks.
+Use `apps/mobile/src/theme.ts`; do not introduce local interface color systems, decorative gradients, glass, neon, glow, or arbitrary font stacks. Agent SVG bodies may use restrained radial color shading to reproduce the soft geometric reference style; this exception does not apply to screen backgrounds or cards.
 - Light: background `#FFFFFF`, surface `#F6F6F4`, ink `#20211F`, muted `#73756F`, border `#E8E8E3`, primary black, user bubble `#EDF2E9`.
 - Dark: background `#191A18`, surface `#242522`, ink `#F3F3EE`, border `#363832`, primary near-white, user bubble `#30392B`.
 - Use success green only for genuine completion/presence. Use warm amber only for actual activity. Use danger red for actual errors or stopping, not decoration.

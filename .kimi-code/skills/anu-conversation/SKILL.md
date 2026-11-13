@@ -9,10 +9,10 @@ description: Persistent agent conversation, composer, inline work, message group
 Chat is the main work interface, not a greeting beside an agent picker. Every agent owns a durable conversation, selected with `/?agent=<id>` and backed by `GET /v1/agents/:agentId/messages`. The user must be able to leave, return, reload, and find the same messages and results.
 
 ## Screen anatomy
-1. A restrained header, 68–76px high, with the agent avatar, name, and short role. The identity opens its real profile/editor. Do not show technical IDs or runtime jargon.
-2. A scrollable transcript centered in an 820px maximum column, with generous top/bottom breathing room.
-3. An empty state containing one avatar, one short invitation such as “كيف أستطيع مساعدتك؟”, and at most three concrete starter prompts. No giant marketing hero or separate agent card.
-4. A composer in normal flex flow at the bottom of the content, above the mobile tab bar and safe area. It is not obscured by navigation and does not float over messages.
+1. A restrained 64px header with roster/back, a small agent avatar, name and short role, and edit. The identity opens its real profile/editor. Do not show technical IDs or runtime jargon.
+2. A scrollable transcript centered in a 760px maximum column, with generous top/bottom breathing room.
+3. An empty state containing one soft geometric avatar, one short invitation, and at most three concrete starter prompts. No giant marketing hero or separate agent card.
+4. A single soft, rounded composer in normal flex flow above the safe area. There is no bottom tab bar. Keep input and circular send control inside the same surface, without a separate keyboard hint row on mobile.
 5. An optional small sending/error status. Errors stay near the composer and offer retry without deleting the draft.
 
 ## Message rules

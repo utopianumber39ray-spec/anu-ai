@@ -16,7 +16,7 @@ Creation should feel like meeting a small personal helper, not configuring infra
 - Existing agents expose memory and organization below identity. New agents save first, then memory is available in edit mode.
 
 ## Avatar system
-- Six shapes: orb, pebble, arch, bloom, cube, spark. They share one construction and one eye style, like a coherent character family.
+- Six shapes: orb, pebble, arch, bloom, cube, spark. Render them as clean SVG silhouettes with subtle volumetric color, two simple white eyes, and no surrounding tinted square. Match the simple soft geometry of the Grok/Cue references rather than flat clipart.
 - Six to eight muted colors are allowed. Each color has a readable dark/light face treatment rather than white eyes disappearing on pale colors.
 - Shape selectors show the actual shape, expose radio state, and meet 44px targets. Color selectors expose the exact hex value and a visible selected ring/check.
 - No emoji, stock-photo portraits, generated profile placeholders, or copied Cue/Grok artwork.

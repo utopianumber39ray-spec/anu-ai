@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Platform, StyleSheet, Switch, Text, TextInput, View, type TextInputInstance } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
 import { api } from '../../lib/api';
 import { useApp } from '../../state/app-state';
 import { font, radius, space, type, useTheme } from '../../theme';
@@ -109,6 +110,8 @@ export default function Profile() {
         <Text style={[styles.accountCaption, { color: colors.muted }]}>وكلاؤك ومهامك وتفضيلاتك محفوظة على هذا الخادم.</Text>
       </View>
     </View>
+
+    <Button testID="all-tasks" variant="secondary" label="كل المهام" icon="checkmark-circle-outline" onPress={() => router.push('/tasks')} />
 
     <View style={[styles.section, { borderTopColor: colors.border }]}>
       <SectionHeading title="المظهر" detail="اختر نمط الألوان. «النظام» يتبع إعداد جهازك تلقائيًا." />

@@ -6,25 +6,21 @@ description: ANU navigation, agent roster, recent-work discovery, and desktop/mo
 # ANU navigation and roster
 
 ## Information architecture
-There are four top-level destinations only: المحادثة، المهام، الوكلاء، الإعدادات. The primary object is the persistent agent, not a list of disposable sessions. The agent builder and task details are focused child routes. Do not add dashboards, wallets, phone calls, routines, integrations, or team features without a real backend and explicit request.
+The agent roster is the product's entry point. Conversation, tasks, and settings are reachable from the roster or its agent, without a persistent navigation bar. The primary object is the persistent agent, not a list of disposable sessions. The agent builder and task details are focused child routes. Do not add dashboards, wallets, phone calls, routines, integrations, or team features without a real backend and explicit request.
 
-## Desktop
-- A fixed 260px sidebar with a subtle right-hand content separation and no heavy shadow.
-- Brand at the top, a single prominent “وكيل جديد” action, then four navigation destinations.
-- A short personal agent roster near the bottom, with avatar/name and an optional genuine status dot. Limit preview to three agents and use الوكلاء for the full library.
-- Profile entry at the bottom opens الإعدادات, not a fake popover.
-- Content begins after the sidebar with no overlap. At 1024px and above it is always visible.
-
-## Phone and tablet
-- Use a bottom tab bar below 1024px, with four labeled destinations, 44px minimum targets, safe-area padding, and a thin top border.
-- Keep the composer above it. Do not add a second row of navigation inside chat.
-- On mobile, الوكلاء is the full roster. Tapping an agent opens the conversation; editing is a separate labeled action.
-- Do not shrink the desktop sidebar into unreadable icon-only navigation.
+## All screen sizes
+- Use the same focused information architecture at every size: roster first, conversation second. Do not restore a desktop admin sidebar or a mobile bottom bar.
+- `/` and `/agents` open the roster. There is no persistent bottom navigation on phone, tablet, desktop, or chat.
+- The roster header matches the product reference: account at the far right, ANU at the center, search and + at the far left. Search expands a real filter field; + opens agent creation.
+- A row has a distinctive soft geometric avatar, name, role, and an unobtrusive edit action. Tapping the row opens that agent's conversation.
+- Chat has a compact header with back/roster, current agent identity, and edit. The composer stays above the safe area.
+- Settings contains the real “كل المهام” route; task results also link directly to execution detail.
+- Wider screens increase whitespace and the reading measure, not the number of navigation panels.
 
 ## Agent library
-- Title “وكلاؤك”, short explanatory line, and a clear “وكيل جديد” button.
-- Use one scan-friendly row per agent: 48–56px avatar, name, one-line role, optional small primary/pin marker, and actions for المحادثة and تعديل.
-- Separate rows with thin lines rather than repeating large cards, shadows, and pill clouds.
+- Use the short title “وكلاؤك” and the + action in the header; do not add a marketing subtitle or a second creation button.
+- Use one scan-friendly row per agent: 52–64px avatar, name, one-line role, optional small primary/pin marker, and an unobtrusive edit action.
+- Separate rows with whitespace, not large cards, shadows, pill clouds, or a border around every row.
 - Keep useful sorting stable: pinned/primary first, then existing order. Do not randomly reorder while work updates.
 - Empty library explains one benefit and provides a real create action.
 

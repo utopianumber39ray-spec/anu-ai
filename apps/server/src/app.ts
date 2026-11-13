@@ -83,7 +83,7 @@ export async function createApp(options: AppOptions = {}) {
     store.createAgent(user.id, {
       name: 'أنو', role: 'مساعد شخصي لإنجاز المهام',
       instructions: 'استخدم الأدوات المناسبة وأنشئ نتيجة عملية قابلة للحفظ. لا تدّع بحثًا لم تنفذه.',
-      personality: 'هادئ', color: '#537b68', shape: 'orb',
+      personality: 'هادئ', color: '#55C98F', shape: 'orb',
       tools: ['notes', 'planner', 'calculator', 'files', 'web'], isPrimary: true,
     });
     return reply.code(201).send({ token, bootstrap: bootstrap(user.id) });

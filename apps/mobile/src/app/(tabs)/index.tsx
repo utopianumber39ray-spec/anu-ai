@@ -12,6 +12,7 @@ import { AgentAvatar } from '../../components/agent-avatar';
 import { EmptyState, ErrorState, IconButton, LoadingState } from '../../components/ui';
 import { ConversationWork } from '../../components/conversation-work';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Agents from './agents';
 
 const suggestions = ['رتّب أولويات يومي في خطة بسيطة', 'احسب (8 + 4) × 2', 'اكتب ملاحظة عن أهدافي هذا الأسبوع'];
 
@@ -29,6 +30,7 @@ export default function Home() {
   const { colors } = useTheme();
   const { bootstrap, loading, error, refresh } = useApp();
   const params = useLocalSearchParams<{ agent?: string }>();
+  if (!params.agent) return <Agents />;
   const agent = bootstrap?.agents.find(item => item.id === params.agent) ?? bootstrap?.agents.find(item => item.isPrimary) ?? bootstrap?.agents[0];
 
   if (loading && !bootstrap) return <View style={[styles.initial, { backgroundColor: colors.background }]}><View style={styles.initialContent}><LoadingState /></View></View>;
@@ -154,16 +156,16 @@ function Conversation({ agent, bootstrap }: { agent: Agent; bootstrap: Bootstrap
   }
 
   return <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[styles.screen, { backgroundColor: colors.background, paddingTop: insets.top }]}>
-    <View style={[styles.header, { borderBottomColor: colors.border }]}>
+    <View style={styles.header}>
+      <IconButton testID="all-agents" icon="arrow-forward" label="كل الوكلاء" onPress={() => router.push('/agents')} />
       <Pressable testID="current-agent" accessibilityRole="button" accessibilityLabel={`تفاصيل ${agent.name}`} onPress={() => router.push(`/agent/${agent.id}`)} style={({ hovered, pressed }) => [styles.identity, { backgroundColor: hovered ? colors.surface : 'transparent', opacity: pressed ? 0.65 : 1 }]}>
-        <AgentAvatar {...agent} size={44} />
+        <AgentAvatar {...agent} size={36} />
         <View style={styles.identityText}>
           <Text numberOfLines={1} style={[styles.name, { color: colors.ink }]}>{agent.name}</Text>
           <Text numberOfLines={1} style={[styles.role, { color: colors.muted }]}>{agent.role}</Text>
         </View>
-        <Ionicons name="chevron-down" size={16} color={colors.muted} />
       </Pressable>
-      <IconButton testID="open-agents" icon="grid-outline" label="اختيار وكيل" onPress={() => router.push('/agents')} />
+      <IconButton testID="open-agents" icon="create-outline" label="تعديل الوكيل" onPress={() => router.push(`/agent/${agent.id}`)} />
     </View>
     <ScrollView ref={scrollRef} style={styles.transcript} contentContainerStyle={[styles.transcriptContent, !messages.length && !conversationLoading && styles.emptyTranscript]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
       onScroll={event => {
@@ -211,13 +213,13 @@ function Conversation({ agent, bootstrap }: { agent: Agent; bootstrap: Bootstrap
         }} style={styles.retry}><Text style={[styles.retryText, { color: colors.ink }]}>إعادة المحاولة</Text></Pressable>
       </View> : null}
     </ScrollView>
-    <View style={[styles.composerArea, { paddingBottom: Math.max(insets.bottom, space.sm) }]}>
+    <View style={[styles.composerArea, { paddingBottom: Math.max(insets.bottom, space.md) }]}>
       <View style={styles.composerContent}>
         {submitError ? <View style={styles.submitErrorRow}>
           <Text accessibilityRole="alert" style={[styles.error, styles.submitError, { color: colors.danger }]}>{submitError}</Text>
           <Pressable accessibilityRole="button" accessibilityLabel="إعادة إرسال المهمة" disabled={sending} onPress={() => { void send(); }} style={styles.retry}><Text style={[styles.retryText, { color: colors.ink }]}>أعد الإرسال</Text></Pressable>
         </View> : null}
-        <View style={[styles.composer, { backgroundColor: colors.surface, borderColor: composerFocused ? colors.accent : colors.border }]}>
+        <View style={[styles.composer, { backgroundColor: colors.surface, borderColor: composerFocused ? colors.muted + '55' : 'transparent' }]}>
           <TextInput ref={inputRef} testID="goal-input" accessibilityLabel="المهمة الجديدة" multiline value={goal} onChangeText={value => {
             setGoal(value);
             if (submitError) setSubmitError('');
@@ -227,7 +229,6 @@ function Conversation({ agent, bootstrap }: { agent: Agent; bootstrap: Bootstrap
             {sending ? <ActivityIndicator size="small" color={colors.onAccent} /> : <Ionicons name="arrow-up" size={22} color={goal.trim() ? colors.onAccent : colors.muted} />}
           </Pressable>
         </View>
-        <Text style={[styles.composerHint, { color: colors.muted }]}>{Platform.OS === 'web' ? 'Enter للإرسال · Shift + Enter لسطر جديد' : `يرد ${agent.name} وينفذ المهام بالأدوات المتاحة له`}</Text>
       </View>
     </View>
   </KeyboardAvoidingView>;
@@ -237,22 +238,22 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   initial: { flex: 1, justifyContent: 'center' },
   initialContent: { width: '100%', maxWidth: 700, alignSelf: 'center', padding: space.xl },
-  header: { minHeight: 72, borderBottomWidth: 1, paddingHorizontal: space.lg, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
-  identity: { flex: 1, maxWidth: 520, minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.xs, borderRadius: radius.md },
-  identityText: { flex: 1, gap: space.xs },
-  name: { fontFamily: font, fontSize: type.body, fontWeight: '500', textAlign: 'right', writingDirection: 'rtl' },
-  role: { fontFamily: font, fontSize: type.small, lineHeight: 20, textAlign: 'right', writingDirection: 'rtl' },
+  header: { width: '100%', maxWidth: 840, minHeight: 64, paddingHorizontal: space.sm, flexDirection: 'row', alignItems: 'center', alignSelf: 'center', gap: space.xs },
+  identity: { flex: 1, maxWidth: 420, minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.xs, borderRadius: radius.md },
+  identityText: { flex: 1, minWidth: 0, gap: 1 },
+  name: { fontFamily: font, fontSize: 15, lineHeight: 23, fontWeight: '500', textAlign: 'right', writingDirection: 'rtl' },
+  role: { fontFamily: font, fontSize: 12, lineHeight: 18, textAlign: 'right', writingDirection: 'rtl' },
   transcript: { flex: 1 },
-  transcriptContent: { width: '100%', maxWidth: 820, alignSelf: 'center', paddingHorizontal: space.lg, paddingVertical: space.xl, paddingBottom: space.xxl, gap: space.xl },
+  transcriptContent: { width: '100%', maxWidth: 760, alignSelf: 'center', paddingHorizontal: space.lg, paddingVertical: space.xl, paddingBottom: space.xxl, gap: space.xl },
   emptyTranscript: { flexGrow: 1, justifyContent: 'center' },
-  empty: { alignItems: 'center', gap: space.xl, paddingBottom: space.huge },
+  empty: { alignItems: 'center', gap: space.xl, paddingBottom: space.xl },
   emptyText: { gap: space.sm, alignItems: 'center' },
-  emptyTitle: { fontFamily: font, fontSize: type.title, lineHeight: 42, fontWeight: '500', textAlign: 'center', writingDirection: 'rtl' },
-  emptySubtitle: { fontFamily: font, fontSize: type.body, lineHeight: 26, textAlign: 'center', writingDirection: 'rtl' },
-  suggestions: { width: '100%', maxWidth: 520, gap: space.md },
-  suggestion: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md, borderWidth: 1, borderRadius: radius.md, paddingHorizontal: space.lg, paddingVertical: space.md },
-  suggestionText: { flex: 1, fontFamily: font, fontSize: type.body, lineHeight: 25, textAlign: 'right', writingDirection: 'rtl' },
-  userRow: { alignItems: 'flex-end', paddingLeft: space.xxl },
+  emptyTitle: { fontFamily: font, fontSize: 26, lineHeight: 38, fontWeight: '500', textAlign: 'center', writingDirection: 'rtl' },
+  emptySubtitle: { fontFamily: font, fontSize: 15, lineHeight: 25, textAlign: 'center', writingDirection: 'rtl' },
+  suggestions: { width: '100%', maxWidth: 500, gap: space.sm },
+  suggestion: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md, borderRadius: 18, paddingHorizontal: space.lg, paddingVertical: space.md },
+  suggestionText: { flex: 1, fontFamily: font, fontSize: 15, lineHeight: 24, textAlign: 'right', writingDirection: 'rtl' },
+  userRow: { alignItems: 'flex-start', paddingLeft: space.xxl },
   userBubble: { maxWidth: '82%', borderRadius: radius.lg, borderBottomLeftRadius: space.xs, paddingHorizontal: space.lg, paddingVertical: space.md },
   userText: { fontFamily: font, fontSize: type.body, lineHeight: 27, textAlign: 'right', writingDirection: 'rtl' },
   agentMessage: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md, paddingLeft: space.xxl },
@@ -261,14 +262,13 @@ const styles = StyleSheet.create({
   error: { fontFamily: font, fontSize: type.small, lineHeight: 22, textAlign: 'right', writingDirection: 'rtl' },
   retry: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space.lg },
   retryText: { fontFamily: font, fontSize: type.small, fontWeight: '500', textDecorationLine: 'underline' },
-  composerArea: { paddingHorizontal: space.lg, paddingTop: space.md },
-  composerContent: { width: '100%', maxWidth: 820, alignSelf: 'center', gap: space.xs },
+  composerArea: { paddingHorizontal: space.lg, paddingTop: space.sm },
+  composerContent: { width: '100%', maxWidth: 760, alignSelf: 'center', gap: space.xs },
   submitErrorRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
   submitError: { flex: 1 },
-  composer: { minHeight: 64, borderWidth: 1, borderRadius: radius.md, flexDirection: 'row', alignItems: 'flex-end', padding: space.sm, gap: space.sm },
-  input: { flex: 1, minHeight: 48, maxHeight: 120, paddingHorizontal: space.sm, paddingVertical: space.md, fontFamily: font, fontSize: type.body, lineHeight: 25, textAlign: 'right', writingDirection: 'rtl' },
-  send: { width: 44, height: 44, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
-  composerHint: { fontFamily: font, fontSize: type.small, lineHeight: 20, textAlign: 'center', writingDirection: 'rtl' },
+  composer: { minHeight: 60, borderWidth: 1, borderRadius: 30, flexDirection: 'row', alignItems: 'flex-end', padding: space.xs, gap: space.xs },
+  input: { flex: 1, minHeight: 44, maxHeight: 120, paddingHorizontal: space.md, paddingVertical: space.sm, fontFamily: font, fontSize: type.body, lineHeight: 26, textAlign: 'right', writingDirection: 'rtl' },
+  send: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   createFirst: { minHeight: 48, borderRadius: radius.md, paddingHorizontal: space.xl, justifyContent: 'center' },
   createFirstText: { fontFamily: font, fontSize: type.body, fontWeight: '500' },
 });

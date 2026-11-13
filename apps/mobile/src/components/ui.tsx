@@ -6,9 +6,10 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { font, lineHeight, radius, space, type, useTheme } from '../theme';
+import { WorkspaceHeader } from './workspace-header';
 
-export function Page({ children, title, subtitle, wide = false, scroll = true, action }: {
-  children: ReactNode; title: string; subtitle?: string; wide?: boolean; scroll?: boolean; action?: ReactNode;
+export function Page({ children, title, subtitle, wide = false, scroll = true, action, header, chrome = true }: {
+  children: ReactNode; title: string; subtitle?: string; wide?: boolean; scroll?: boolean; action?: ReactNode; header?: ReactNode; chrome?: boolean;
 }) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -19,8 +20,9 @@ export function Page({ children, title, subtitle, wide = false, scroll = true, a
       {subtitle ? <Text style={[styles.subtitle, { color: colors.muted }]}>{subtitle}</Text> : null}</View>{action}</View>
     {children}
   </>;
-  return <View style={[styles.page, { backgroundColor: colors.background, paddingTop: Math.max(insets.top, space.lg) }]}>
-    {scroll ? <ScrollView contentContainerStyle={[styles.content, wide && styles.wide, { paddingHorizontal: horizontalPadding, paddingBottom: insets.bottom + 112 }]}
+  return <View style={[styles.page, { backgroundColor: colors.background, paddingTop: chrome ? insets.top : Math.max(insets.top, space.lg) }]}>
+    {chrome ? header ?? <WorkspaceHeader /> : null}
+    {scroll ? <ScrollView contentContainerStyle={[styles.content, wide && styles.wide, { paddingHorizontal: horizontalPadding, paddingBottom: insets.bottom + 64 }]}
       keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>{content}</ScrollView>
       : <View style={[styles.content, wide && styles.wide, styles.fill, { paddingHorizontal: horizontalPadding }]}>{content}</View>}
   </View>;
