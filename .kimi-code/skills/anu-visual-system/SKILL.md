@@ -41,7 +41,7 @@ Use `apps/mobile/src/theme.ts`; do not introduce local interface color systems, 
 - A full-width solid black button is the primary action only. Secondary actions use surface/transparent backgrounds.
 - All icons come from Ionicons. Do not use emoji as interface icons. Give every icon-only control an Arabic accessibility label.
 - Interactive targets are at least 44×44px; normal primary actions are 48px high.
-- Keep the central conversation reading measure near 760–840px. Other pages may expand to 1080px but must not stretch lines of text across the desktop.
+- Keep the central conversation column near 760–960px. Other pages may expand to 1080px but must not stretch lines of text across the desktop. Constrain incoming message width once at its row; do not shrink it again with nested percentage widths and an additional fixed maximum.
 - Empty space is intentional. Never fill it with feature cards, marketing copy, usage graphs, or fake activity. Conversely, a short conversation belongs above its composer rather than separated from it by an artificial full-height gap.
 - Use `MessageBubble` for transcript content and `AttachmentCard` for real files. Do not reintroduce task-completion panels or tool traces into chat.
 - The roster uses account at the far right, ANU centered, and search/+ at the far left. No persistent bottom navigation or desktop admin sidebar.
@@ -49,7 +49,7 @@ Use `apps/mobile/src/theme.ts`; do not introduce local interface color systems, 
 ## Acceptance
 - Light and dark use the same component hierarchy and all roles come from tokens.
 - There is one recognizable primary action per region, no decorative gradients, and a restrained radius scale.
-- Arabic is rendered with the bundled font at every weight in use. Chat bubbles are 17px/26px, tailed, and on the fixed semantic sides.
+- Message text uses Apple's system font where available and the bundled Noto Sans Arabic fallback. Chat bubbles are 17px/24px, tail-free, and on the fixed semantic sides.
 - The one-line composer is short and wide, with separate left `+` and far-right send.
 - 320px, 390px, 768px, and 1440px have no unintended horizontal overflow or clipped text.
 - The final screenshot looks like a personal agent app, not an admin dashboard or promotional site.

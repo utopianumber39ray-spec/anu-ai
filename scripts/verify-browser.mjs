@@ -141,6 +141,8 @@ try {
   assert.equal(await outgoing.evaluate(element => getComputedStyle(element).borderRadius), '18px');
   assert.match(await outgoing.locator('div').first().evaluate(element => getComputedStyle(element).fontFamily), /-apple-system/);
   assert.equal(await outgoing.locator('div').first().evaluate(element => getComputedStyle(element).lineHeight), '24px');
+  assert.equal(await testId(`agent-bubble-${taskId}`).evaluate(element => getComputedStyle(element).maxWidth), '100%', 'Incoming width must be constrained once by its row, not nested percentages');
+  assert.equal(await page.locator(`[data-testid="conversation-result-${taskId}"]:visible`).count(), 1, 'A task must have exactly one visible result');
   assert.equal((await api('/v1/bootstrap')).tasks.filter(task => task.agentId === agent.id).length, 1);
   assert.equal((await api(`/v1/tasks/${taskId}`)).artifacts.length, 0, 'Calculation manufactured an unnecessary file');
   await shot('chat-result-phone'); await open(`/?agent=${agent.id}`);
@@ -197,6 +199,17 @@ try {
   await terminal(queued.id, 'cancelled');
   await page.reload({ waitUntil: 'domcontentloaded' }); await page.getByText('توقفت المهمة', { exact: true }).waitFor();
 
+  await Promise.all(Array.from({ length: 64 }, (_, index) => createTask(`اكتب ملاحظة لمؤشر العمل ${index + 1}`)));
+  const active = await createTask('أبقِ مؤشر العمل ظاهرًا للاختبار');
+  assert.equal((await api(`/v1/tasks/${active.id}`)).status, 'queued', 'Working-indicator test needs real queued work');
+  await open(`/?agent=${agent.id}`);
+  await testId('conversation-activity').waitFor();
+  assert.equal(await testId('conversation-activity').count(), 1, 'Concurrent tasks must share one working indicator');
+  assert.equal(await testId('conversation-activity').innerText(), `${agent.name} يعمل…`, 'The agent working message must not repeat');
+  await shot('chat-active-phone');
+  const stopActive = await fetch(`${apiUrl}/v1/tasks/${active.id}/cancel`, { method: 'POST', headers: { authorization: `Bearer ${authToken}` } });
+  assert.equal(stopActive.status, 200); await terminal(active.id, 'cancelled');
+
   await page.goto(`${baseUrl}/agents`, { waitUntil: 'domcontentloaded' }); await testId('new-agent').waitFor();
   await tab('المهام'); await testId('task-search').fill('لا توجد مهمة بهذا الاسم');
   await page.getByText('لا توجد نتائج مطابقة', { exact: true }).waitFor(); await shot('task-search-empty-phone');
@@ -217,6 +230,8 @@ try {
   await page.setViewportSize({ width: 768, height: 1024 }); await open(`/?agent=${agent.id}`); await shot('home-tablet');
   await testId('all-agents').click(); await shot('agents-tablet');
   await page.setViewportSize({ width: 1440, height: 900 }); await open(`/?agent=${agent.id}`); await shot('home-desktop');
+  const desktopInput = await testId('goal-input').boundingBox();
+  assert.ok(desktopInput && desktopInput.width >= 840, `Desktop composer should use the available reading column: ${JSON.stringify(desktopInput)}`);
   await testId('all-agents').click(); await shot('agents-desktop'); await tab('المهام'); await shot('tasks-desktop'); await tab('الإعدادات'); await shot('settings-desktop');
   await testId('theme-dark').click(); await shot('settings-dark-desktop'); await tab('المحادثة'); await shot('chat-dark-desktop');
   await page.evaluate(() => { document.body.style.zoom = '200%'; }); await shot('chat-zoom-200'); await page.evaluate(() => { document.body.style.zoom = '100%'; });

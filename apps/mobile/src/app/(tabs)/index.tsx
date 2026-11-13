@@ -10,7 +10,7 @@ import { api } from '../../lib/api';
 import { font, messageFont, radius, space, type, useTheme } from '../../theme';
 import { AgentAvatar } from '../../components/agent-avatar';
 import { EmptyState, ErrorState, IconButton, LoadingState } from '../../components/ui';
-import { ConversationWork } from '../../components/conversation-work';
+import { ConversationActivity, ConversationWork } from '../../components/conversation-work';
 import { AttachmentCard } from '../../components/attachment-card';
 import { pickAttachments } from '../../lib/attachments';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -167,7 +167,7 @@ function Conversation({ agent, bootstrap }: { agent: Agent; bootstrap: Bootstrap
         if (message.taskId && task) return activeTasks.some(active => active.id === task.id) ? null : <ConversationWork key={`work-${task.id}`} agent={agent} task={task} />;
         return <View key={message.id} style={styles.agentMessage}><AgentAvatar {...agent} size={28} working={false} /><MessageBubble side="incoming"><MarkdownText compact>{message.content}</MarkdownText></MessageBubble></View>;
       })}
-      {activeTasks.map(task => <ConversationWork key={`active-${task.id}`} agent={agent} task={task} />)}
+      {activeTasks.length ? <ConversationActivity agent={agent} /> : null}
       {conversationError ? <View style={styles.conversationError}><Text accessibilityRole="alert" style={[styles.error, { color: colors.danger }]}>{conversationError}</Text><Pressable accessibilityRole="button" accessibilityLabel="إعادة تحميل المحادثة" onPress={() => { setConversationLoading(true); void loadMessages(agent.id); }} style={styles.retry}><Text style={[styles.retryText, { color: colors.ink }]}>إعادة المحاولة</Text></Pressable></View> : null}
     </ScrollView>
     <View style={[styles.composerArea, { paddingBottom: Math.max(insets.bottom, space.md) }]}>
@@ -193,16 +193,16 @@ function Conversation({ agent, bootstrap }: { agent: Agent; bootstrap: Bootstrap
 
 const styles = StyleSheet.create({
   screen: { flex: 1 }, initial: { flex: 1, justifyContent: 'center' }, initialContent: { width: '100%', maxWidth: 700, alignSelf: 'center', padding: space.xl },
-  header: { width: '100%', maxWidth: 880, minHeight: 88, paddingHorizontal: space.sm, flexDirection: 'row', alignItems: 'center', alignSelf: 'center', gap: space.xs },
-  identity: { flex: 1, minWidth: 0, minHeight: 76, flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2, padding: space.xs, borderRadius: radius.md },
+  header: { width: '100%', maxWidth: 960, minHeight: 72, paddingHorizontal: space.sm, flexDirection: 'row', alignItems: 'center', alignSelf: 'center', gap: space.xs },
+  identity: { flex: 1, minWidth: 0, minHeight: 64, flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2, padding: space.xs, borderRadius: radius.md },
   name: { maxWidth: '100%', fontFamily: messageFont, fontSize: 15, lineHeight: 22, fontWeight: '600', textAlign: 'center', writingDirection: 'rtl' },
-  transcript: { flex: 1, overflow: 'hidden' }, transcriptContent: { width: '100%', maxWidth: 840, alignSelf: 'center', paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: space.lg, gap: space.sm, writingDirection: 'ltr' }, emptyTranscript: { flexGrow: 1, justifyContent: 'center' }, populatedTranscript: { flexGrow: 1, justifyContent: 'flex-end' },
+  transcript: { flex: 1, overflow: 'hidden' }, transcriptContent: { width: '100%', maxWidth: 960, alignSelf: 'center', paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: space.lg, gap: space.sm, writingDirection: 'ltr' }, emptyTranscript: { flexGrow: 1, justifyContent: 'center' }, populatedTranscript: { flexGrow: 1, justifyContent: 'flex-end' },
   empty: { alignItems: 'center', gap: space.xl, paddingBottom: space.xl }, emptyText: { gap: space.sm, alignItems: 'center' }, emptyTitle: { fontFamily: messageFont, fontSize: 26, lineHeight: 38, fontWeight: '500', textAlign: 'center', writingDirection: 'rtl' }, emptySubtitle: { fontFamily: messageFont, fontSize: 15, lineHeight: 25, textAlign: 'center', writingDirection: 'rtl' },
   suggestions: { width: '100%', maxWidth: 500, gap: space.sm }, suggestion: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md, borderRadius: radius.message, paddingHorizontal: space.lg, paddingVertical: space.md }, suggestionText: { flex: 1, fontFamily: messageFont, fontSize: 15, lineHeight: 24, textAlign: 'right', writingDirection: 'rtl' },
   userRow: { width: '100%', alignItems: 'flex-end', paddingLeft: space.huge, gap: 6 }, userText: { fontFamily: messageFont, fontSize: 17, lineHeight: 24, fontWeight: '400', textAlign: 'right', writingDirection: 'rtl' },
   attachments: { width: '100%', alignItems: 'flex-end', gap: space.sm }, agentMessage: { flexDirection: 'row', alignItems: 'flex-end', alignSelf: 'flex-start', gap: space.sm, maxWidth: '92%', writingDirection: 'ltr' },
   conversationError: { alignItems: 'center', gap: space.sm }, error: { fontFamily: font, fontSize: type.small, lineHeight: 22, textAlign: 'right', writingDirection: 'rtl' }, retry: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space.lg }, retryText: { fontFamily: font, fontSize: type.small, fontWeight: '500', textDecorationLine: 'underline' },
-  composerArea: { paddingHorizontal: space.md, paddingTop: space.sm }, composerContent: { width: '100%', maxWidth: 880, alignSelf: 'center', gap: space.sm }, submitErrorRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm }, submitError: { flex: 1 },
+  composerArea: { paddingHorizontal: space.md, paddingTop: space.sm }, composerContent: { width: '100%', maxWidth: 960, alignSelf: 'center', gap: space.sm }, submitErrorRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm }, submitError: { flex: 1 },
   draftFiles: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }, draftFile: { maxWidth: '100%', flexDirection: 'row', alignItems: 'center', gap: space.xs, borderRadius: radius.sm, paddingRight: space.md }, draftName: { maxWidth: 220, fontFamily: font, fontSize: type.small, lineHeight: 20, textAlign: 'left', writingDirection: 'ltr' }, remove: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   composer: { minHeight: 52, flexDirection: 'row', alignItems: 'flex-end', gap: space.sm }, inputShell: { flex: 1, minWidth: 0, minHeight: 52, borderWidth: 1, borderRadius: 26, flexDirection: 'row', alignItems: 'flex-end', writingDirection: 'ltr', padding: space.xs }, input: { flex: 1, minWidth: 0, minHeight: 44, maxHeight: 120, paddingHorizontal: space.md, paddingVertical: 10, fontFamily: messageFont, fontSize: 17, lineHeight: 24, fontWeight: '400', textAlign: 'right', writingDirection: 'rtl' }, send: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', flexShrink: 0 }, attach: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   createFirst: { minHeight: 48, borderRadius: radius.md, paddingHorizontal: space.xl, justifyContent: 'center' }, createFirstText: { fontFamily: font, fontSize: type.body, fontWeight: '500' },

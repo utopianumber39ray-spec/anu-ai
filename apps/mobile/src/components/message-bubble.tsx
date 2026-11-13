@@ -11,7 +11,7 @@ export function MessageBubble({ side, children, testID }: { side: 'incoming' | '
 }
 
 const styles = StyleSheet.create({
-  bubble: { maxWidth: '82%', borderRadius: radius.message, paddingHorizontal: space.md, paddingVertical: space.sm },
-  incoming: { alignSelf: 'flex-start' },
-  outgoing: { alignSelf: 'flex-end' },
+  bubble: { borderRadius: radius.message, paddingHorizontal: space.md, paddingVertical: space.sm },
+  incoming: { alignSelf: 'flex-start', maxWidth: '100%' },
+  outgoing: { alignSelf: 'flex-end', maxWidth: '82%' },
 });
