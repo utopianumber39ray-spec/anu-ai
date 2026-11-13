@@ -1,6 +1,6 @@
 import { Platform } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
-import type { AgentInput, Bootstrap, Memory, Settings, Task, TaskDetail } from '@anu/shared';
+import type { AgentInput, Bootstrap, Memory, Message, Settings, Task, TaskDetail } from '@anu/shared';
 
 const TOKEN_KEY = 'anu.session';
 const URL_KEY = 'anu.api-url';
@@ -29,9 +29,13 @@ async function setStored(key: string, value: string | null) {
 }
 
 export function normalizeApiUrl(value: string) {
-  const url = new URL(value.trim());
-  if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) throw new Error('أدخل عنوان HTTP أو HTTPS صالحًا دون بيانات دخول.');
-  return url.origin;
+  try {
+    const url = new URL(value.trim());
+    if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) throw new Error('invalid');
+    return url.origin;
+  } catch {
+    throw new Error('أدخل عنوان HTTP أو HTTPS صالحًا دون بيانات دخول.');
+  }
 }
 
 export class AnuApi {
@@ -41,7 +45,12 @@ export class AnuApi {
   async restore() {
     this.baseUrl = normalizeApiUrl(await getStored(URL_KEY) ?? defaultApiUrl());
     this.token = await getStored(TOKEN_KEY);
-    return this.token ? this.bootstrap() : this.createSession('صديق ANU');
+    if (!this.token) return this.createSession('صديق ANU');
+    try { return await this.bootstrap(); }
+    catch (error) {
+      if (!this.token) return this.createSession('صديق ANU');
+      throw error;
+    }
   }
 
   async createSession(name: string) {
@@ -55,13 +64,17 @@ export class AnuApi {
   }
 
   async connect(url: string, name: string) {
+    const previousUrl = this.baseUrl;
+    const previousToken = this.token;
     this.baseUrl = normalizeApiUrl(url);
     this.token = null;
-    await setStored(TOKEN_KEY, null);
-    return this.createSession(name.trim() || 'صديق ANU');
+    try { return await this.createSession(name.trim() || 'صديق ANU'); }
+    catch (error) { this.baseUrl = previousUrl; this.token = previousToken; throw error; }
   }
 
   bootstrap() { return this.request<Bootstrap>('/v1/bootstrap'); }
+  agent(id: string) { return this.request<{ agent: import('@anu/shared').Agent; memories: Memory[]; messages: Message[] }>(`/v1/agents/${id}`); }
+  messages(agentId: string) { return this.request<{ messages: Message[] }>(`/v1/agents/${agentId}/messages`); }
   createAgent(input: AgentInput) { return this.request<import('@anu/shared').Agent>('/v1/agents', { method: 'POST', body: input }); }
   updateAgent(id: string, input: Partial<AgentInput> & { pinned?: boolean }) {
     return this.request<import('@anu/shared').Agent>(`/v1/agents/${id}`, { method: 'PATCH', body: input });

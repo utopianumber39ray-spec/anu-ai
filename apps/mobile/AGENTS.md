@@ -34,6 +34,10 @@ Run lint and typecheck before declaring any task done.
 Use EAS to build, sign, and submit the app in the cloud (`eas build`, `eas submit`) and to ship over-the-air updates (`eas update`) — no local Xcode or Android Studio required. Run EAS CLI as `bunx eas-cli <command>` in Bun projects, or `npx eas-cli@latest <command>` otherwise; substitute that for bare `eas` in docs examples.
 Docs: https://docs.expo.dev/eas/index.md
 
+## ANU design skills
+
+Before editing or reviewing a screen, read the relevant project skill under `.kimi-code/skills/`: `anu-visual-system` for every visual change, `anu-conversation`, `anu-navigation-roster`, `anu-agent-builder`, `anu-task-work-results`, `anu-settings`, `anu-motion-accessibility`, and `anu-states-resilience` as applicable. Before delivery, read `anu-design-review` and check its acceptance evidence against the actual running app. These are product requirements, not optional mood boards.
+
 ## Rules
 
 - If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.

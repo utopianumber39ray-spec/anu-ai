@@ -166,7 +166,7 @@ export class Sandbox {
     ];
     if (this.mode === 'process') {
       return existsSync('/usr/bin/prlimit')
-        ? { file: '/usr/bin/prlimit', args: ['--as=2147483648', '--cpu=30', '--nproc=1024', '--', process.execPath, ...nodeArgs] }
+        ? { file: '/usr/bin/prlimit', args: ['--as=2147483648', '--cpu=30', '--nproc=4096', '--', process.execPath, ...nodeArgs] }
         : { file: process.execPath, args: nodeArgs };
     }
     const bubblewrap = [
@@ -181,7 +181,7 @@ export class Sandbox {
     ];
     return {
       file: '/usr/bin/prlimit',
-      args: ['--as=2147483648', '--cpu=30', '--nproc=1024', '--', '/usr/bin/bwrap', ...bubblewrap],
+      args: ['--as=2147483648', '--cpu=30', '--nproc=4096', '--', '/usr/bin/bwrap', ...bubblewrap],
     };
   }
 }

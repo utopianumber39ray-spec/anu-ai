@@ -9,8 +9,13 @@
     "dev:app": "npm run start --workspace @anu/mobile -- --web",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm test --workspace @anu/server",
-    "build": "npm run build --workspace @anu/mobile",
-    "test:e2e": "node scripts/verify-e2e.mjs"
+    "build": "npm run build --workspace @anu/server && npm run build --workspace @anu/mobile && node -e \"console.log('ANU_BUILD_VERIFIED')\"",
+    "test:e2e": "node scripts/verify-e2e.mjs",
+    "start:web": "node scripts/serve-web.mjs"
+  },
+  "overrides": {
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
   },
   "devDependencies": {
     "@playwright/test": "^1.56.1",

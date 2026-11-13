@@ -86,6 +86,9 @@ test('real HTTP API persists work and isolates users', { timeout: 30_000 }, asyn
     assert.equal(download.body, completed.result);
     assert.match(download.headers.get('content-disposition') ?? '', /result.md/);
     assert.equal(completed.messages.length, 2);
+    const conversation = await call(`/v1/agents/${agent.id}/messages`, token);
+    assert.equal(conversation.body.messages.length, 2);
+    assert.deepEqual(conversation.body.messages, completed.messages);
     const settings = await call('/v1/settings', token, { method: 'PATCH', body: JSON.stringify({ theme: 'dark', reducedMotion: true }) });
     assert.equal(settings.body.theme, 'dark');
     assert.equal((await call('/v1/bootstrap', token)).body.settings.reducedMotion, true);
@@ -107,6 +110,8 @@ test('real HTTP API persists work and isolates users', { timeout: 30_000 }, asyn
     const secondQueued = await post('/v1/tasks', token, { agentId: agent.id, goal: 'احسب 3 + 3' });
     assert.equal((await post(`/v1/tasks/${secondQueued.body.id}/cancel`, token, {})).body.status, 'cancelled');
     assert.equal((await task(firstQueued.body.id, token)).status, 'completed');
+    const afterQueueCancel = await call(`/v1/agents/${agent.id}/messages`, token);
+    assert.ok(afterQueueCancel.body.messages.some((message: { taskId: string; role: string }) => message.taskId === secondQueued.body.id && message.role === 'agent'));
 
     const persisted = new Store(dbPath);
     assert.equal(persisted.task(first.bootstrap.user.id, completed.id)?.status, 'completed');

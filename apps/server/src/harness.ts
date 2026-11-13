@@ -52,9 +52,12 @@ export class Harness {
   }
 
   private finishCancelled(taskId: string) {
+    const task = this.store.taskById(taskId);
+    if (!task) return;
     this.queue.splice(0, this.queue.length, ...this.queue.filter(id => id !== taskId));
     this.store.updateTask(taskId, 'cancelled', 'أوقفت المهمة', 0, null, null);
     this.store.event(taskId, 'error', 'تم إيقاف المهمة', 'أوقفت المهمة قبل بدء التنفيذ.', 'error');
+    this.store.addMessage(task.userId, task.agentId, taskId, 'agent', 'تم إيقاف المهمة.');
   }
 
   private pump() {
@@ -86,7 +89,7 @@ export class Harness {
     this.store.updateTask(taskId, 'running', 'فهم الهدف', 4);
     this.store.event(taskId, 'step', 'بدأ العمل', `يعمل ${agent.name} على مهمتك الآن.`, 'active');
     try {
-      const output = await this.sandbox.run(taskId, {
+      const output = await this.runSandbox(taskId, {
         title: task.title,
         goal: task.goal,
         modelEnabled: this.host.modelEnabled,
@@ -109,6 +112,7 @@ export class Harness {
     } catch (error) {
       const current = this.store.taskById(taskId);
       const cancelled = Boolean(current?.cancelRequested) || error instanceof Error && error.message === 'CANCELLED';
+      if (!cancelled) console.error('ANU_TASK_ERROR', taskId, error);
       const detail = cancelled ? 'أوقفت المهمة بناءً على طلبك.' : friendlyError(error);
       this.store.updateTask(taskId, cancelled ? 'cancelled' : 'failed', cancelled ? 'أوقفت المهمة' : 'تعذر إكمال المهمة', cancelled ? 0 : 100, null, cancelled ? null : detail);
       this.store.event(taskId, 'error', cancelled ? 'تم إيقاف المهمة' : 'تعذر إكمال المهمة', detail, 'error');
@@ -118,10 +122,24 @@ export class Harness {
       this.pump();
     }
   }
+
+  private async runSandbox(...args: Parameters<Sandbox['run']>): ReturnType<Sandbox['run']> {
+    for (let attempt = 0; attempt < 5; attempt++) {
+      try {
+        return await this.sandbox.run(...args);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        if (!message.includes('Creating new namespace failed: Resource temporarily unavailable') || attempt === 4) throw error;
+        await new Promise(resolve => setTimeout(resolve, 250 * (attempt + 1)));
+      }
+    }
+    throw new Error('SANDBOX_RETRY_EXHAUSTED');
+  }
 }
 
 function friendlyError(error: unknown) {
   const message = error instanceof Error ? error.message : String(error);
+  if (message.includes('Creating new namespace failed: Resource temporarily unavailable')) return 'تعذر بدء المساحة المعزولة بسبب ضغط مؤقت على موارد الخادم. أعد المحاولة بعد قليل.';
   if (message === 'TASK_TIMEOUT') return 'انتهت المهلة قبل اكتمال المهمة. جرّب طلبًا أقصر.';
   if (message === 'MODEL_NOT_CONFIGURED') return 'النموذج غير مهيأ على الخادم.';
   if (message === 'WEB_NOT_CONFIGURED') return 'البحث غير مهيأ على هذا الخادم.';

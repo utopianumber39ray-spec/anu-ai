@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import type { AgentInput, Bootstrap, Settings, TaskDetail } from '@anu/shared';
+import type { Agent, AgentInput, Bootstrap, Settings, TaskDetail } from '@anu/shared';
 import { api } from '../lib/api';
 
 type AppContextValue = {
@@ -9,7 +9,7 @@ type AppContextValue = {
   refresh: () => Promise<void>;
   submitTask: (agentId: string, goal: string) => Promise<TaskDetail>;
   updateSettings: (settings: Partial<Settings>) => Promise<void>;
-  saveAgent: (id: string | null, input: AgentInput & { pinned?: boolean }) => Promise<void>;
+  saveAgent: (id: string | null, input: AgentInput & { pinned?: boolean }) => Promise<Agent>;
   connect: (url: string, name: string) => Promise<void>;
 };
 
@@ -22,9 +22,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const mounted = useRef(true);
 
   const refresh = useCallback(async () => {
-    if (!api.token) return;
     try {
-      const next = await api.bootstrap();
+      const next = api.token ? await api.bootstrap() : await api.restore();
       if (mounted.current) { setBootstrap(next); setError(null); }
     } catch (reason) {
       if (mounted.current) setError(reason instanceof Error ? reason.message : 'تعذر تحديث البيانات.');
@@ -51,9 +50,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setBootstrap(current => current ? { ...current, settings: next } : current);
     },
     saveAgent: async (id, input) => {
-      if (id) await api.updateAgent(id, input);
-      else await api.createAgent(input);
+      const agent = id ? await api.updateAgent(id, input) : await api.createAgent(input);
       await refresh();
+      return agent;
     },
     connect: async (url, name) => {
       setLoading(true);

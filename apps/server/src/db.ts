@@ -262,7 +262,7 @@ export class Store {
   }
 
   messages(userId: string, agentId: string): Message[] {
-    return this.all('SELECT * FROM messages WHERE user_id=? AND agent_id=? ORDER BY created_at LIMIT 200', agentId, userId).map(fromMessage);
+    return this.all('SELECT * FROM messages WHERE user_id=? AND agent_id=? ORDER BY created_at LIMIT 200', userId, agentId).map(fromMessage);
   }
 
   taskMessages(userId: string, taskId: string): Message[] {

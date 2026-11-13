@@ -1,9 +1,10 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { HoverPressable as Pressable } from './hover-pressable';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import type { Task } from '@anu/shared';
 import { useApp } from '../state/app-state';
-import { radius, space, statusColor, statusLabel, type, useTheme } from '../theme';
+import { font, radius, space, statusColor, statusLabel, type, useTheme } from '../theme';
 import { AgentAvatar } from './agent-avatar';
 
 export function TaskCard({ task }: { task: Task }) {
@@ -11,22 +12,34 @@ export function TaskCard({ task }: { task: Task }) {
   const { bootstrap } = useApp();
   const agent = bootstrap?.agents.find(item => item.id === task.agentId);
   const color = statusColor(task.status, colors);
-  return <Pressable testID={`task-${task.id}`} accessibilityRole="button" accessibilityLabel={`المهمة ${task.title}`} onPress={() => router.push(`/task/${task.id}`)}
-    style={({ pressed, hovered }) => [styles.card, { backgroundColor: hovered ? colors.elevated : colors.surface, borderColor: colors.border, transform: [{ translateY: pressed ? 1 : hovered ? -2 : 0 }] }]}>
-    <View style={styles.header}>
-      {agent ? <AgentAvatar {...agent} size={44} /> : null}
-      <View style={styles.titleWrap}><Text numberOfLines={2} style={[styles.title, { color: colors.ink }]}>{task.title}</Text>
-        <Text style={[styles.subtitle, { color: colors.muted }]}>{agent?.name ?? 'وكيل مؤرشف'} · {relativeDate(task.createdAt)}</Text></View>
-      <Ionicons name="chevron-back" size={18} color={colors.muted} />
+  const active = ['running', 'queued'].includes(task.status);
+  const summary = (task.result || (task.status === 'failed' ? task.error : task.currentStep))
+    ?.replace(/^\s{0,3}(?:#{1,3}\s+|[-*+]\s+|\d+[.)]\s+)/gm, '')
+    .replace(/\*\*([^*]+)\*\*|`([^`]+)`/g, '$1$2');
+  return <Pressable testID={`task-${task.id}`} accessibilityRole="button"
+    accessibilityLabel={`المهمة ${task.title}، ${agent?.name ?? 'وكيل مؤرشف'}، ${statusLabel[task.status]}${active ? `، التقدم ${task.progress}٪` : ''}`}
+    onPress={() => router.push(`/task/${task.id}`)} style={({ pressed, hovered }) => [styles.card, {
+      backgroundColor: hovered ? colors.surface : 'transparent', borderBottomColor: colors.border, opacity: pressed ? 0.65 : 1,
+    }]}>
+    {agent ? <AgentAvatar {...agent} size={44} working={active} /> : <View style={styles.archive}><Ionicons name="archive-outline" size={23} color={colors.muted} /></View>}
+    <View style={styles.content}>
+      <Text numberOfLines={2} style={[styles.title, { color: colors.ink }]}>{task.title}</Text>
+      <View style={styles.meta}>
+        <Text numberOfLines={1} style={[styles.agentName, { color: colors.muted }]}>{agent?.name ?? 'وكيل مؤرشف'}</Text>
+        <Text style={[styles.metaSeparator, { color: colors.muted }]}>·</Text>
+        <Text style={[styles.date, { color: colors.muted }]}>{relativeDate(task.createdAt)}</Text>
+      </View>
+      {summary ? <Text numberOfLines={active ? 1 : 2} style={[styles.summary, { color: task.status === 'failed' ? colors.danger : colors.muted }]}>{summary}</Text> : null}
+      <View style={styles.footer}>
+        <View style={styles.statusRow}><View style={[styles.dot, { backgroundColor: color }]} /><Text style={[styles.status, { color }]}>{statusLabel[task.status]}</Text></View>
+        {active ? <View style={styles.progressGroup}>
+          <View accessibilityRole="progressbar" accessibilityLabel={`تقدم المهمة ${task.progress}٪`} accessibilityValue={{ min: 0, max: 100, now: task.progress }}
+            style={[styles.track, { backgroundColor: colors.border }]}><View style={[styles.progress, { backgroundColor: color, width: `${Math.min(100, Math.max(0, task.progress))}%` }]} /></View>
+          <Text style={[styles.percent, { color: colors.muted }]}>{task.progress}٪</Text>
+        </View> : null}
+      </View>
     </View>
-    <View style={styles.footer}>
-      <View style={[styles.badge, { backgroundColor: color + '18' }]}><View style={[styles.dot, { backgroundColor: color }]} />
-        <Text style={[styles.status, { color }]}>{statusLabel[task.status]}</Text></View>
-      <Text numberOfLines={1} style={[styles.step, { color: colors.muted }]}>{task.currentStep}</Text>
-    </View>
-    {['running', 'queued'].includes(task.status) ? <View style={[styles.track, { backgroundColor: colors.border }]}>
-      <View style={[styles.progress, { backgroundColor: color, width: `${Math.max(3, task.progress)}%` }]} />
-    </View> : null}
+    <Ionicons name="chevron-back" size={18} color={colors.muted} />
   </Pressable>;
 }
 
@@ -39,16 +52,21 @@ export function relativeDate(value: string) {
 }
 
 const styles = StyleSheet.create({
-  card: { borderWidth: 1, borderRadius: radius.lg, padding: space.lg, gap: space.lg },
-  header: { flexDirection: 'row', gap: space.md, alignItems: 'center' },
-  titleWrap: { flex: 1, gap: space.xs },
-  title: { fontSize: type.body, fontWeight: '600', lineHeight: 24, textAlign: 'right', writingDirection: 'rtl' },
-  subtitle: { fontSize: type.small, textAlign: 'right', writingDirection: 'rtl' },
-  footer: { flexDirection: 'row', gap: space.md, alignItems: 'center' },
-  badge: { flexDirection: 'row', gap: space.xs, alignItems: 'center', paddingHorizontal: space.sm, paddingVertical: space.xs, borderRadius: radius.sm },
+  card: { borderBottomWidth: 1, paddingVertical: space.lg, paddingHorizontal: space.sm, gap: space.md, flexDirection: 'row', alignItems: 'flex-start', borderRadius: radius.sm },
+  archive: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  content: { flex: 1, minWidth: 0, gap: space.xs },
+  title: { fontFamily: font, fontSize: type.body, fontWeight: '500', lineHeight: 25, textAlign: 'right', writingDirection: 'rtl' },
+  meta: { flexDirection: 'row', alignItems: 'center', gap: space.xs, minWidth: 0 },
+  agentName: { flexShrink: 1, minWidth: 0, fontFamily: font, fontSize: type.small, lineHeight: 20, textAlign: 'right', writingDirection: 'rtl' },
+  metaSeparator: { fontFamily: font, fontSize: type.small },
+  date: { flexShrink: 0, fontFamily: font, fontSize: type.small, lineHeight: 20 },
+  summary: { fontFamily: font, fontSize: 14, lineHeight: 22, textAlign: 'right', writingDirection: 'rtl' },
+  footer: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, alignItems: 'center', minHeight: 20, marginTop: space.xs },
+  statusRow: { flexDirection: 'row', gap: space.xs, alignItems: 'center' },
   dot: { width: 6, height: 6, borderRadius: 3 },
-  status: { fontSize: type.small, fontWeight: '600' },
-  step: { fontSize: type.small, flex: 1, textAlign: 'left' },
-  track: { height: 3, borderRadius: 2, overflow: 'hidden' },
+  status: { fontFamily: font, fontSize: type.small, fontWeight: '500' },
+  progressGroup: { flex: 1, flexBasis: 120, flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  track: { height: 3, flex: 1, minWidth: 40, maxWidth: 180, borderRadius: 2, overflow: 'hidden' },
   progress: { height: 3, borderRadius: 2 },
+  percent: { fontFamily: font, fontSize: type.small, lineHeight: 20 },
 });
