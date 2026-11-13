@@ -94,6 +94,7 @@ export class Harness {
         goal: task.goal,
         modelEnabled: this.host.modelEnabled,
         memories: this.store.memories(task.userId, agent.id).map(memory => memory.content),
+        attachments: this.store.artifacts(task.userId, taskId).filter(file => file.kind === 'input'),
         agent: {
           name: agent.name, role: agent.role, personality: agent.personality,
           instructions: agent.instructions, tools: agent.tools,
@@ -106,7 +107,7 @@ export class Harness {
         if (method === 'web_search' && !agent.tools.includes('web')) throw new Error('TOOL_NOT_ALLOWED');
         return this.host.call(method, params, signal);
       });
-      for (const artifact of output.artifacts) this.store.addArtifact(task.userId, taskId, artifact.name, artifact.mimeType, artifact.content);
+      for (const artifact of output.artifacts) this.store.addArtifact(task.userId, taskId, artifact.name, artifact.mimeType, artifact.content, 'output');
       this.store.updateTask(taskId, 'completed', 'اكتمل العمل', 100, output.result);
       this.store.addMessage(task.userId, task.agentId, taskId, 'agent', output.result);
     } catch (error) {
@@ -144,5 +145,5 @@ function friendlyError(error: unknown) {
   if (message === 'MODEL_NOT_CONFIGURED') return 'النموذج غير مهيأ على الخادم.';
   if (message === 'WEB_NOT_CONFIGURED') return 'البحث غير مهيأ على هذا الخادم.';
   if (message === 'MODEL_MAX_STEPS') return 'تجاوزت المهمة الحد الأقصى لخطوات النموذج.';
-  return 'لم يكتمل التنفيذ. حاول مرة أخرى أو غيّر أدوات الوكيل.';
+  return 'لم يكتمل التنفيذ. حاول مرة أخرى أو قسّم طلبك.';
 }

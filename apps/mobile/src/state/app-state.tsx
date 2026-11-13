@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import type { Agent, AgentInput, Bootstrap, Settings, TaskDetail } from '@anu/shared';
+import type { Agent, AgentInput, AttachmentInput, Bootstrap, Settings, TaskDetail } from '@anu/shared';
 import { api } from '../lib/api';
 
 type AppContextValue = {
@@ -7,7 +7,7 @@ type AppContextValue = {
   loading: boolean;
   error: string | null;
   refresh: () => Promise<void>;
-  submitTask: (agentId: string, goal: string) => Promise<TaskDetail>;
+  submitTask: (agentId: string, goal: string, attachments?: AttachmentInput[]) => Promise<TaskDetail>;
   updateSettings: (settings: Partial<Settings>) => Promise<void>;
   saveAgent: (id: string | null, input: AgentInput & { pinned?: boolean }) => Promise<Agent>;
   connect: (url: string, name: string) => Promise<void>;
@@ -40,8 +40,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<AppContextValue>(() => ({
     bootstrap, loading, error, refresh,
-    submitTask: async (agentId, goal) => {
-      const task = await api.createTask(agentId, goal);
+    submitTask: async (agentId, goal, attachments = []) => {
+      const task = await api.createTask(agentId, goal, attachments);
       await refresh();
       return api.task(task.id);
     },

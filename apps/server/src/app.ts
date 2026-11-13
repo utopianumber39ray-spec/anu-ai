@@ -2,7 +2,7 @@ import Fastify, { type FastifyReply, type FastifyRequest } from 'fastify';
 import cors from '@fastify/cors';
 import { createHash, randomBytes } from 'node:crypto';
 import { dirname, resolve } from 'node:path';
-import type { AgentInput, AgentShape, Bootstrap, Settings, TaskDetail } from '@anu/shared';
+import type { AgentInput, AgentShape, AttachmentInput, Bootstrap, Settings, TaskDetail } from '@anu/shared';
 import { Store } from './db.js';
 import { Harness } from './harness.js';
 import { HostServices } from './host.js';
@@ -36,7 +36,7 @@ export async function createApp(options: AppOptions = {}) {
   );
   const harness = new Harness(store, sandbox, host, options.concurrency ?? 2);
   harness.recover();
-  const app = Fastify({ logger: false, bodyLimit: 1_000_000 });
+  const app = Fastify({ logger: false, bodyLimit: 36_000_000 });
   app.decorateRequest('userId', '');
   await app.register(cors, { origin: true, methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'] });
   app.addHook('onClose', async () => {
@@ -63,7 +63,8 @@ export async function createApp(options: AppOptions = {}) {
     return task ? {
       ...task,
       events: store.events(userId, taskId),
-      artifacts: store.artifacts(userId, taskId),
+      artifacts: store.artifacts(userId, taskId).filter(file => file.kind === 'output'),
+      attachments: store.artifacts(userId, taskId).filter(file => file.kind === 'input'),
       messages: store.taskMessages(userId, taskId),
     } : null;
   };
@@ -157,9 +158,10 @@ export async function createApp(options: AppOptions = {}) {
     const body = object(request.body);
     const agentId = String(body.agentId ?? '');
     const goal = stringValue(body.goal, 5000);
-    if (!agentId || !goal) throw new Error('INVALID_TASK');
+    const attachments = attachmentInputs(body.attachments);
+    if (!agentId || (!goal && !attachments.length)) throw new Error('INVALID_TASK');
     if (!store.agent(request.userId, agentId)) return reply.code(404).send({ error: 'NOT_FOUND' });
-    const task = store.createTask(request.userId, agentId, goal);
+    const task = store.createTask(request.userId, agentId, goal, attachments);
     harness.enqueue(task.id);
     return reply.code(201).send(task);
   });
@@ -173,6 +175,10 @@ export async function createApp(options: AppOptions = {}) {
     harness.cancel(task.id);
     return store.task(request.userId, task.id);
   });
+  app.get('/v1/artifacts/:artifactId', { preHandler: auth }, async (request, reply) => {
+    const artifact = store.artifact(request.userId, param(request, 'artifactId'));
+    return artifact ?? reply.code(404).send({ error: 'NOT_FOUND' });
+  });
   app.get('/v1/tasks/:taskId/artifacts/:artifactId/download', { preHandler: auth }, async (request, reply) => {
     const taskId = param(request, 'taskId');
     const task = store.task(request.userId, taskId);
@@ -180,8 +186,8 @@ export async function createApp(options: AppOptions = {}) {
     const artifact = store.artifacts(request.userId, taskId).find(item => item.id === param(request, 'artifactId'));
     if (!artifact) return reply.code(404).send({ error: 'NOT_FOUND' });
     return reply.type(artifact.mimeType)
-      .header('content-disposition', `attachment; filename="${artifact.name.replaceAll('"', '')}"`)
-      .send(artifact.content);
+      .header('content-disposition', `attachment; filename="download"; filename*=UTF-8''${encodeURIComponent(artifact.name)}`)
+      .send(artifact.kind === 'input' ? Buffer.from(artifact.content, 'base64') : artifact.content);
   });
 
   app.patch('/v1/settings', { preHandler: auth }, async request => {
@@ -213,6 +219,26 @@ function stringValue(value: unknown, max: number) {
 function param(request: FastifyRequest, name: string) {
   return String((request.params as Record<string, unknown>)[name] ?? '');
 }
+function attachmentInputs(value: unknown): AttachmentInput[] {
+  if (value === undefined) return [];
+  if (!Array.isArray(value) || value.length > 10) throw new Error('INVALID_ATTACHMENTS');
+  let total = 0;
+  return value.map(item => {
+    const body = object(item);
+    const name = String(body.name ?? '').normalize('NFC');
+    const mimeType = String(body.mimeType ?? 'application/octet-stream').toLowerCase();
+    const base64 = String(body.base64 ?? '');
+    if (!name || name.length > 120 || /[/\\\0]/.test(name) || name.includes('..') || name.startsWith('.')) throw new Error('INVALID_FILE_NAME');
+    if (!/^[a-z0-9][a-z0-9.+-]*\/[a-z0-9][a-z0-9.+-]*$/.test(mimeType) || ['text/html', 'image/svg+xml'].includes(mimeType)) throw new Error('FILE_TYPE_NOT_ALLOWED');
+    if (!base64 || base64.length > 14_000_000 || !/^[A-Za-z0-9+/]*={0,2}$/.test(base64) || base64.length % 4 !== 0) throw new Error('INVALID_FILE_CONTENT');
+    const bytes = Buffer.from(base64, 'base64');
+    if (!bytes.length || bytes.length > 10 * 1024 * 1024 || bytes.toString('base64') !== base64) throw new Error('INVALID_FILE_CONTENT');
+    total += bytes.length;
+    if (total > 25 * 1024 * 1024) throw new Error('ATTACHMENTS_TOO_LARGE');
+    return { name, mimeType, base64 };
+  });
+}
+
 function agentInput(value: unknown): AgentInput {
   const body = object(value);
   const name = stringValue(body.name, 60);
@@ -221,7 +247,7 @@ function agentInput(value: unknown): AgentInput {
   const personality = stringValue(body.personality ?? 'هادئ ودقيق', 80);
   const color = String(body.color ?? '#537b68');
   const shape = String(body.shape ?? 'orb') as AgentShape;
-  const tools = [...new Set(Array.isArray(body.tools) ? body.tools.map(String) : ['notes', 'planner'])];
+  const tools = [...new Set(Array.isArray(body.tools) ? body.tools.map(String) : ['notes', 'planner', 'calculator', 'files', 'web'])];
   if (!name || name.length > 60 || !role) throw new Error('INVALID_AGENT');
   if (!/^#[0-9a-fA-F]{6}$/.test(color)) throw new Error('INVALID_COLOR');
   if (!shapes.has(shape)) throw new Error('INVALID_SHAPE');

@@ -8,17 +8,18 @@ type Block =
   | { kind: 'code'; text: string }
   | { kind: 'paragraph'; text: string };
 
-export function MarkdownText({ children, testID }: { children: string; testID?: string }) {
+export function MarkdownText({ children, testID, compact = false }: { children: string; testID?: string; compact?: boolean }) {
   const { colors } = useTheme();
   const blocks = parseBlocks(children);
-  return <View testID={testID} style={styles.document}>{blocks.map((block, index) => {
+  const body = [styles.body, compact && styles.compactBody];
+  return <View testID={testID} style={[styles.document, compact && styles.compactDocument]}>{blocks.map((block, index) => {
     if (block.kind === 'heading') return <Text key={index} accessibilityRole="header" selectable style={[styles.heading, block.level === 1 ? styles.title : block.level === 2 ? styles.section : styles.subsection, { color: colors.ink }]}>{inlineText(block.text)}</Text>;
     if (block.kind === 'list') return <View key={index} style={styles.list}>{block.items.map((item, itemIndex) => <View key={itemIndex} style={styles.listItem}>
       <Text selectable style={[styles.marker, { color: colors.muted }]}>{block.ordered ? `${itemIndex + 1}.` : '•'}</Text>
-      <Text selectable style={[styles.body, styles.listText, { color: colors.ink }]}>{inlineText(item)}</Text>
+      <Text selectable style={[body, styles.listText, { color: colors.ink }]}>{inlineText(item)}</Text>
     </View>)}</View>;
     if (block.kind === 'code') return <View key={index} style={[styles.codeBlock, { backgroundColor: colors.elevated, borderColor: colors.border }]}><Text selectable style={[styles.code, { color: colors.ink }]}>{block.text}</Text></View>;
-    return <Text key={index} selectable style={[styles.body, { color: colors.ink }]}>{inlineText(block.text)}</Text>;
+    return <Text key={index} selectable style={[body, { color: colors.ink }]}>{inlineText(block.text)}</Text>;
   })}</View>;
 }
 
@@ -69,6 +70,8 @@ function inlineText(text: string): ReactNode[] {
 
 const styles = StyleSheet.create({
   document: { gap: space.md },
+  compactDocument: { gap: space.sm },
+  compactBody: { fontSize: 17, lineHeight: 26 },
   heading: { fontFamily: font, textAlign: 'right', writingDirection: 'rtl', fontWeight: '600' },
   title: { fontSize: 21, lineHeight: 32 },
   section: { fontSize: 18, lineHeight: 28 },

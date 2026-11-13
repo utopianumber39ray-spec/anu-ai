@@ -1,7 +1,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import type { Agent, AgentInput, Artifact, Memory, Message, Settings, Task, TaskEvent, TaskStatus, User } from '@anu/shared';
+import type { Agent, AgentInput, Artifact, AttachmentInput, Memory, Message, Settings, Task, TaskEvent, TaskStatus, User } from '@anu/shared';
 
 export const now = () => new Date().toISOString();
 export const id = (prefix: string) => `${prefix}_${crypto.randomUUID()}`;
@@ -44,7 +44,7 @@ CREATE INDEX IF NOT EXISTS messages_agent_idx ON messages(agent_id, created_at);
 CREATE TABLE IF NOT EXISTS artifacts (
   id TEXT PRIMARY KEY, task_id TEXT NOT NULL, user_id TEXT NOT NULL,
   name TEXT NOT NULL, mime_type TEXT NOT NULL, content TEXT NOT NULL,
-  size INTEGER NOT NULL, created_at TEXT NOT NULL
+  size INTEGER NOT NULL, kind TEXT NOT NULL DEFAULT 'output', created_at TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS memories (
   id TEXT PRIMARY KEY, user_id TEXT NOT NULL, agent_id TEXT NOT NULL,
@@ -92,8 +92,8 @@ function fromMessage(row: Row): Message {
 }
 
 function fromArtifact(row: Row): Artifact {
-  return { id: text(row.id), taskId: text(row.task_id), name: text(row.name), mimeType: text(row.mime_type),
-    content: text(row.content), size: Number(row.size), createdAt: text(row.created_at) };
+  return { id: text(row.id), taskId: text(row.task_id), kind: text(row.kind || 'output') as Artifact['kind'],
+    name: text(row.name), mimeType: text(row.mime_type), content: text(row.content), size: Number(row.size), createdAt: text(row.created_at) };
 }
 
 function fromMemory(row: Row): Memory {
@@ -108,6 +108,8 @@ export class Store {
     this.db = new DatabaseSync(path);
     this.db.exec('PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000;');
     this.db.exec(schema);
+    const columns = this.db.prepare('PRAGMA table_info(artifacts)').all().map(row => String(row.name));
+    if (!columns.includes('kind')) this.db.exec("ALTER TABLE artifacts ADD COLUMN kind TEXT NOT NULL DEFAULT 'output'");
   }
 
   private one<T extends Row = Row>(sql: string, ...params: Params): T | undefined {
@@ -203,15 +205,16 @@ export class Store {
     this.run('UPDATE agents SET archived=1,updated_at=? WHERE id=? AND user_id=?', now(), agentId, userId);
   }
 
-  createTask(userId: string, agentId: string, goal: string): Task {
+  createTask(userId: string, agentId: string, goal: string, attachments: AttachmentInput[] = []): Task {
     const taskId = id('task');
-    const title = goal.trim().replace(/\s+/g, ' ').slice(0, 72);
+    const title = goal.trim().replace(/\s+/g, ' ').slice(0, 72) || 'مرفقات للمراجعة';
     const createdAt = now();
     this.transaction(() => {
       this.run('INSERT INTO tasks (id,user_id,agent_id,title,goal,status,progress,current_step,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)',
         taskId, userId, agentId, title, goal, 'queued', 0, 'في قائمة العمل', createdAt, createdAt);
       this.run('INSERT INTO messages (id,user_id,agent_id,task_id,role,content,created_at) VALUES (?,?,?,?,?,?,?)',
         id('msg'), userId, agentId, taskId, 'user', goal, createdAt);
+      for (const file of attachments) this.addArtifact(userId, taskId, file.name, file.mimeType, file.base64, 'input');
     });
     return this.task(userId, taskId)!;
   }
@@ -269,15 +272,20 @@ export class Store {
     return this.all('SELECT * FROM messages WHERE task_id=? AND user_id=? ORDER BY created_at', taskId, userId).map(fromMessage);
   }
 
-  addArtifact(userId: string, taskId: string, name: string, mimeType: string, content: string): Artifact {
-    const artifact = { id: id('artifact'), taskId, name, mimeType, content, size: Buffer.byteLength(content), createdAt: now() };
-    this.run('INSERT INTO artifacts (id,user_id,task_id,name,mime_type,content,size,created_at) VALUES (?,?,?,?,?,?,?,?)',
-      artifact.id, userId, taskId, name, mimeType, content, artifact.size, artifact.createdAt);
+  addArtifact(userId: string, taskId: string, name: string, mimeType: string, content: string, kind: Artifact['kind'] = 'output'): Artifact {
+    const artifact = { id: id('artifact'), taskId, kind, name, mimeType, content, size: kind === 'input' ? Buffer.from(content, 'base64').length : Buffer.byteLength(content), createdAt: now() };
+    this.run('INSERT INTO artifacts (id,user_id,task_id,name,mime_type,content,size,kind,created_at) VALUES (?,?,?,?,?,?,?,?,?)',
+      artifact.id, userId, taskId, name, mimeType, content, artifact.size, kind, artifact.createdAt);
     return artifact;
   }
 
   artifacts(userId: string, taskId: string): Artifact[] {
     return this.all('SELECT * FROM artifacts WHERE user_id=? AND task_id=? ORDER BY created_at', userId, taskId).map(fromArtifact);
+  }
+
+  artifact(userId: string, artifactId: string): Artifact | null {
+    const row = this.one('SELECT * FROM artifacts WHERE id=? AND user_id=?', artifactId, userId);
+    return row ? fromArtifact(row) : null;
   }
 
   memories(userId: string, agentId: string): Memory[] {

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Alert, Platform, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import type { AgentShape, AgentTool, Memory } from '@anu/shared';
+import type { AgentShape, Memory } from '@anu/shared';
 import { useApp } from '../../state/app-state';
 import { api } from '../../lib/api';
 import { font, radius, space, type, useTheme } from '../../theme';
@@ -12,13 +12,6 @@ import { HoverPressable as Pressable } from '../../components/hover-pressable';
 
 const colors = ['#55C98F', '#FF6B57', '#4EA8FF', '#FFC247', '#A77BF3', '#FF5D8F'];
 const shapes: AgentShape[] = ['orb', 'pebble', 'arch', 'bloom', 'cube', 'spark'];
-const tools: { id: AgentTool; label: string; icon: keyof typeof Ionicons.glyphMap }[] = [
-  { id: 'notes', label: 'ملاحظات', icon: 'document-text-outline' },
-  { id: 'planner', label: 'تخطيط', icon: 'list-outline' },
-  { id: 'calculator', label: 'حساب', icon: 'calculator-outline' },
-  { id: 'files', label: 'ملفات', icon: 'folder-open-outline' },
-  { id: 'web', label: 'بحث الويب', icon: 'globe-outline' },
-];
 
 export default function AgentEditor() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -41,7 +34,7 @@ function AgentForm({ existing }: { existing?: import('@anu/shared').Agent }) {
   const [personality, setPersonality] = useState(existing?.personality ?? 'هادئ ودقيق');
   const [color, setColor] = useState(existing?.color ?? colors[0]);
   const [shape, setShape] = useState<AgentShape>(existing?.shape ?? 'orb');
-  const [selectedTools, setSelectedTools] = useState<string[]>(existing?.tools ?? ['notes', 'planner', 'files']);
+  const selectedTools = existing?.tools ?? ['notes', 'planner', 'calculator', 'files', 'web'];
   const [detailsExpanded, setDetailsExpanded] = useState(false);
   const [memories, setMemories] = useState<Memory[]>([]);
   const [memory, setMemory] = useState('');
@@ -113,7 +106,7 @@ function AgentForm({ existing }: { existing?: import('@anu/shared').Agent }) {
     else void action('archive');
   }
 
-  return <Page chrome={false} wide title={isNew ? 'وكيل جديد' : `تعديل ${existing?.name ?? 'الوكيل'}`} subtitle={isNew ? 'اسم وشكل، ثم نبدأ.' : 'شخصيته وأدواته وذاكرته، ببساطة.'} action={<View style={styles.headerActions}><BackButton /><Button testID="save-agent" label={isNew ? 'إنشاء' : 'حفظ'} icon="checkmark" onPress={() => { void save(); }} loading={saving} compact /></View>}>
+  return <Page chrome={false} wide title={isNew ? 'وكيل جديد' : `تعديل ${existing?.name ?? 'الوكيل'}`} subtitle={isNew ? 'اسم وشكل، ثم نبدأ.' : 'شخصيته وذاكرته، ببساطة.'} action={<View style={styles.headerActions}><BackButton /><Button testID="save-agent" label={isNew ? 'إنشاء' : 'حفظ'} icon="checkmark" onPress={() => { void save(); }} loading={saving} compact /></View>}>
     {error ? <Text accessibilityRole="alert" style={[styles.notice, { color: theme.danger }]}>{error}</Text> : null}
     {notice ? <Text accessibilityRole="status" style={[styles.notice, { color: theme.success }]}>{notice}</Text> : null}
     <View style={styles.layout}>
@@ -145,12 +138,6 @@ function AgentForm({ existing }: { existing?: import('@anu/shared').Agent }) {
             <View style={styles.colors} accessibilityLabel="ألوان الوكيل">{colors.map(item => <Pressable key={item} accessibilityRole="radio" aria-checked={color === item} accessibilityState={{ checked: color === item }} accessibilityLabel={`اللون ${item}`} onPress={() => setColor(item)}
               style={[styles.colorChoice, { borderColor: color === item ? theme.ink : 'transparent', backgroundColor: color === item ? theme.surface : 'transparent' }]}><View style={[styles.colorCircle, { backgroundColor: item }]}>{color === item ? <Ionicons name="checkmark" size={17} color="#242820" /> : null}</View></Pressable>)}</View>
           </View>
-        </View>
-        <View style={[styles.section, { borderTopColor: theme.border }]}>
-          <View style={styles.sectionIntro}><SectionHeading>أدواته</SectionHeading><Text style={[styles.hint, { color: theme.muted }]}>اختر ما يحتاجه فعلًا. بحث الويب يحتاج إعدادًا صريحًا على الخادم.</Text></View>
-          <View style={styles.tools}>{tools.map(tool => { const enabled = selectedTools.includes(tool.id); return <Pressable key={tool.id} testID={`tool-${tool.id}`} accessibilityRole="checkbox" aria-checked={enabled} accessibilityState={{ checked: enabled }} accessibilityLabel={tool.label} onPress={() => setSelectedTools(current => enabled ? current.filter(item => item !== tool.id) : [...current, tool.id])}
-            style={({ hovered }) => [styles.tool, { borderColor: enabled ? theme.ink + '45' : theme.border, backgroundColor: enabled ? theme.surface : hovered ? theme.surface : 'transparent' }]}>
-            <Ionicons name={tool.icon} size={19} color={enabled ? theme.ink : theme.muted} /><Text numberOfLines={1} style={[styles.toolLabel, { color: enabled ? theme.ink : theme.muted }]}>{tool.label}</Text><Ionicons name={enabled ? 'checkmark-circle' : 'add-circle-outline'} size={18} color={enabled ? theme.ink : theme.muted} /></Pressable>; })}</View>
         </View>
         <View style={[styles.section, { borderTopColor: theme.border }]}>
           <Pressable accessibilityRole="button" accessibilityLabel="تفاصيل الشخصية وتعليمات العمل" aria-expanded={detailsExpanded} accessibilityState={{ expanded: detailsExpanded }} onPress={() => setDetailsExpanded(current => !current)} style={({ hovered }) => [styles.detailsToggle, { backgroundColor: hovered ? theme.surface : 'transparent' }]}>
@@ -229,9 +216,6 @@ const styles = StyleSheet.create({
   fieldLabel: { fontFamily: font, fontSize: 14, fontWeight: '500', textAlign: 'right', writingDirection: 'rtl' },
   input: { minHeight: 50, minWidth: 0, width: '100%', borderWidth: 1, borderRadius: radius.md, paddingHorizontal: space.lg, paddingVertical: space.md, fontFamily: font, fontSize: type.body, lineHeight: 25, textAlign: 'right', writingDirection: 'rtl' },
   multiline: { minHeight: 124, textAlignVertical: 'top' },
-  tools: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  tool: { width: '48%', minWidth: 0, flexDirection: 'row', gap: space.xs, alignItems: 'center', minHeight: 52, paddingHorizontal: space.sm, borderWidth: 1, borderRadius: radius.md },
-  toolLabel: { flex: 1, minWidth: 0, fontFamily: font, fontSize: 14, fontWeight: '500', textAlign: 'right' },
   detailsToggle: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: space.lg, borderRadius: radius.md, paddingHorizontal: space.sm },
   detailsText: { flex: 1, gap: space.xs },
   detailsTitle: { fontFamily: font, fontSize: type.body, lineHeight: 25, fontWeight: '500', textAlign: 'right', writingDirection: 'rtl' },

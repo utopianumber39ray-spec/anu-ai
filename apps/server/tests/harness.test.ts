@@ -14,7 +14,7 @@ const job = (delayMs = 0) => ({
   agent: { name: 'أنو', role: 'مساعد شخصي', personality: 'هادئ', instructions: 'كن دقيقًا', tools: ['notes', 'planner', 'calculator', 'files'] },
 });
 
-test('Bubblewrap executes a real task and writes result.md', { timeout: 20_000 }, async () => {
+test('Bubblewrap executes a calculation without manufacturing a report', { timeout: 20_000 }, async () => {
   const root = resolve('data/harness-test', randomUUID());
   const id = taskId();
   const sandbox = new Sandbox(root, 5000, 'bubblewrap');
@@ -22,9 +22,9 @@ test('Bubblewrap executes a real task and writes result.md', { timeout: 20_000 }
   assert.equal(sandbox.mode, 'bubblewrap');
   assert.match(output.result, /24/);
   assert.ok(!output.result.includes('8 + 4 = 12'));
-  assert.ok(output.result.includes('يفضل إجابات مختصرة'));
-  assert.deepEqual(output.artifacts.map(item => item.name).sort(), ['note.md', 'result.md']);
-  assert.equal(readFileSync(resolve(root, id, 'result.md'), 'utf8'), output.result);
+  assert.equal(output.result, 'الناتج **24**');
+  assert.deepEqual(output.artifacts, []);
+  assert.equal(existsSync(resolve(root, id, 'result.md')), false);
   rmSync(root, { recursive: true, force: true });
 });
 
@@ -46,7 +46,7 @@ test('model tools execute and traversal is rejected', { timeout: 15_000 }, async
   assert.equal(output.result, 'اكتمل الحساب باستخدام الأداة.');
   assert.equal(round, 2);
   assert.equal(existsSync(resolve(root, 'escape.md')), false);
-  assert.ok(readFileSync(resolve(root, id, 'result.md'), 'utf8').includes('اكتمل الحساب'));
+  assert.equal(existsSync(resolve(root, id, 'result.md')), false);
   rmSync(root, { recursive: true, force: true });
 });
 

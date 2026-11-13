@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Platform, Share, StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
+import { saveArtifact as downloadArtifact } from '../../lib/file-actions';
+import { AttachmentCard } from '../../components/attachment-card';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import type { Artifact, TaskDetail } from '@anu/shared';
@@ -104,13 +106,11 @@ export default function TaskScreen() {
       <Ionicons name="checkmark-circle-outline" size={24} color={colors.success} />
       <Text style={[styles.noResultText, { color: colors.muted }]}>اكتملت المهمة دون نص نتيجة.</Text>
     </View> : null}
+    {task.attachments.length ? <View style={styles.files}><SectionTitle>مرفقاتك</SectionTitle><View style={styles.attachmentGrid}>{task.attachments.map(file => <AttachmentCard key={file.id} file={file} />)}</View></View> : null}
     {task.artifacts.length ? <View style={styles.files}>
       <SectionTitle action={<Text style={[styles.fileCount, { color: colors.muted }]}>{formatFileCount(task.artifacts.length)}</Text>}>الملفات</SectionTitle>
       <View style={[styles.filesList, { borderTopColor: colors.border }]}>{task.artifacts.map(artifact => <View key={artifact.id} style={[styles.file, { borderBottomColor: colors.border }]}>
-        <View style={styles.fileDescription}>
-          <View style={[styles.fileIcon, { backgroundColor: colors.surface }]}><Ionicons name="document-text-outline" size={22} color={colors.ink} /></View>
-          <View style={styles.fileText}><Text numberOfLines={2} style={[styles.fileName, { color: colors.ink }]}>{artifact.name}</Text><Text style={[styles.fileSize, { color: colors.muted }]}>{formatSize(artifact.size)}</Text></View>
-        </View>
+        <AttachmentCard file={artifact} />
         <Button testID={`download-${artifact.name}`} compact variant="secondary" label={Platform.OS === 'web' ? 'تنزيل' : 'مشاركة'} icon={Platform.OS === 'web' ? 'download-outline' : 'share-outline'}
           disabled={Boolean(downloadingId) && downloadingId !== artifact.id} loading={downloadingId === artifact.id} onPress={() => { void saveArtifact(artifact); }} />
       </View>)}</View>
@@ -141,20 +141,6 @@ function TaskLoadingState() {
     <View style={[styles.skeletonResult, { backgroundColor: colors.surface }]}><View style={[styles.skeletonLine, styles.skeletonMuted, { width: '92%' }]} /><View style={[styles.skeletonLine, styles.skeletonMuted, { width: '78%' }]} /><View style={[styles.skeletonLine, styles.skeletonMuted, { width: '56%' }]} /></View>
     <View style={[styles.skeletonFile, { borderColor: colors.border }]}><View style={[styles.skeletonAvatar, styles.skeletonDocument, { backgroundColor: colors.surface }]} /><View style={[styles.skeletonLine, { backgroundColor: colors.surface, width: '48%' }]} /></View>
   </View>;
-}
-
-async function downloadArtifact(artifact: Artifact) {
-  if (Platform.OS !== 'web') { await Share.share({ message: artifact.content, title: artifact.name }); return; }
-  const blob = new Blob([artifact.content], { type: `${artifact.mimeType};charset=utf-8` });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url; link.download = artifact.name; link.style.display = 'none';
-  document.body.appendChild(link); link.click(); link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
-function formatSize(size: number) {
-  return size < 1024 ? `${size} بايت` : `${(size / 1024).toFixed(1)} كيلوبايت`;
 }
 
 function formatStepCount(count: number) {
@@ -198,6 +184,7 @@ const styles = StyleSheet.create({
   noResult: { flexDirection: 'row', alignItems: 'center', gap: space.md, borderRadius: radius.md, padding: space.lg },
   noResultText: { flex: 1, fontFamily: font, fontSize: type.body, lineHeight: 26, textAlign: 'right', writingDirection: 'rtl' },
   files: { gap: space.md },
+  attachmentGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   fileCount: { fontFamily: font, fontSize: type.small, lineHeight: 20 },
   filesList: { borderTopWidth: 1 },
   file: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md, alignItems: 'center', justifyContent: 'space-between', paddingVertical: space.lg, borderBottomWidth: 1 },

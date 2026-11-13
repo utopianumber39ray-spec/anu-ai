@@ -16,9 +16,9 @@ function hostCall(method, args) {
 }
 
 function safeName(value) {
-  const name = String(value ?? 'result.md');
-  if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,80}$/.test(name) || name.includes('..')) throw new Error('INVALID_FILE_NAME');
-  if (!/\.(md|txt|csv|json)$/.test(name)) throw new Error('FILE_TYPE_NOT_ALLOWED');
+  const name = String(value ?? 'result.md').normalize('NFC');
+  if (!name || name.length > 120 || /[/\\\0]/.test(name) || name.includes('..') || name.startsWith('.')) throw new Error('INVALID_FILE_NAME');
+  if (!/\.(md|txt|csv|json|ya?ml|[a-z]{1,5})$/i.test(name)) throw new Error('FILE_TYPE_NOT_ALLOWED');
   return name;
 }
 
@@ -94,29 +94,14 @@ function calculate(goal) {
   try { return `${match[0].trim()} = ${evaluate(match[0])}`; } catch { return null; }
 }
 
-function planFor(goal) {
-  const subject = goal.replace(/^(?:أعد|اعد|اعمل|اكتب|خطط|جهز|أنشئ|ابنِ|نظم|لخص|قارن|احسب|ابحث)\s*/u, '').trim();
-  return [
-    `تحديد المطلوب: ${subject}`,
-    'تنظيم المعلومات المتاحة وصياغة خطوات العمل',
-    'إعداد الناتج في صيغة عملية واضحة',
-    'مراجعة النتيجة وحفظها كملف قابل للتنزيل',
-  ];
-}
-
 function localResult(job) {
   const calculation = job.agent.tools.includes('calculator') ? calculate(job.goal) : null;
-  const parts = [`# ${job.title}`, '', '## الهدف', job.goal];
-  const steps = job.agent.tools.includes('planner') ? (job.steps?.length ? job.steps : planFor(job.goal)) : [];
-  if (steps.length) parts.push('', '## خطة العمل', ...steps.map((step, index) => `${index + 1}. ${step}`));
-  if (calculation) parts.push('', '## الحساب', calculation);
-  if (job.agent.tools.includes('notes')) {
-    saveArtifact('note.md', `# ملاحظة\n\n${job.goal}\n\nأنشئت بواسطة ${job.agent.name}.`);
-    parts.push('', '## الملفات', '- note.md');
+  if (calculation) {
+    const answer = calculation.split(' = ')[1];
+    return `الناتج **${answer}**`;
   }
-  if (job.memories.length) parts.push('', '## السياق المحفوظ', ...job.memories.map(item => `- ${item}`));
-  parts.push('', 'تم إنشاء هذه الوثيقة بالمحرك المحلي، دون ادعاء بحث أو استدعاء نموذج ذكاء اصطناعي.');
-  return parts.join('\n');
+  if (job.attachments?.length) return `استلمت ${job.attachments.length === 1 ? 'الملف المرفق' : `${job.attachments.length} ملفات`}. يمكنك فتح ${job.attachments.length === 1 ? 'الملف' : 'الملفات'} ومعاينته هنا. تحليل محتواه يحتاج إلى نموذج ذكاء اصطناعي مهيأ على الخادم.`;
+  return 'أستطيع تنفيذ الحسابات والعمل مع الملفات مباشرة. للرد على الطلبات اللغوية العامة، يحتاج هذا الخادم إلى إعداد نموذج ذكاء اصطناعي.';
 }
 
 function modelTools(agent) {
@@ -132,7 +117,7 @@ function modelTools(agent) {
 
 async function modelResult(job) {
   const messages = [
-    { role: 'system', content: `أنت ${job.agent.name}، وكيل شخصي ينجز المهام. دورك: ${job.agent.role}. شخصيتك: ${job.agent.personality}. تعليماتك: ${job.agent.instructions}. استخدم الأدوات عند الحاجة ولا تدّع بحثًا أو ملفًا لم تنفذه. الذكريات: ${job.memories.join('؛ ') || 'لا توجد'}.` },
+    { role: 'system', content: `أنت ${job.agent.name}، وكيل شخصي ينجز المهام. دورك: ${job.agent.role}. شخصيتك: ${job.agent.personality}. تعليماتك: ${job.agent.instructions}. استخدم الأدوات عند الحاجة ولا تدّع بحثًا أو ملفًا لم تنفذه. لا تعرض خطواتك أو أسماء الأدوات للمستخدم. لا تنشئ ملفًا إلا عند طلبه أو الحاجة الفعلية إليه. الذكريات: ${job.memories.join('؛ ') || 'لا توجد'}. الملفات المرفقة في مساحة العمل: ${(job.attachments ?? []).map(file => `${file.name} (${file.mimeType})`).join('، ') || 'لا توجد'}. الملفات النصية يمكن قراءتها بأداة read_file؛ لا تدّع قراءة الصور أو PDF بنصها.` },
     { role: 'user', content: job.goal },
   ];
   for (let round = 0; round < 8; round++) {
@@ -158,14 +143,16 @@ async function modelResult(job) {
 }
 
 async function main(job) {
-  const phases = ['فهم الهدف', 'تنظيم خطة العمل', 'تنفيذ المهمة', 'مراجعة النتيجة'];
-  for (const [index, title] of phases.entries()) {
-    send({ type: 'event', kind: 'step', title, detail: index === 0 ? job.agent.role : 'حُفظ أثر هذه الخطوة.', progress: 12 + index * 18, currentStep: title });
-    await sleep(job.delayMs ?? 120);
+  for (const file of job.attachments ?? []) {
+    const name = safeName(file.name);
+    const bytes = Buffer.from(file.content, 'base64');
+    if (bytes.length > 10 * 1024 * 1024) throw new Error('FILE_TOO_LARGE');
+    writeFileSync(resolve(process.cwd(), name), bytes);
   }
-  const result = job.modelEnabled ? await modelResult(job) : await localResult(job);
-  saveArtifact('result.md', result);
-  send({ type: 'event', kind: 'file', title: 'اكتمل العمل', detail: 'النتيجة جاهزة في result.md', progress: 100, currentStep: 'اكتمل العمل', status: 'done' });
+  send({ type: 'event', kind: 'step', title: 'يعمل الآن', detail: '', progress: 35, currentStep: 'يعمل الآن' });
+  await sleep(job.delayMs ?? 120);
+  const result = job.modelEnabled ? await modelResult(job) : localResult(job);
+  send({ type: 'event', kind: 'step', title: 'أرسل الرد', detail: '', progress: 100, currentStep: 'اكتمل العمل', status: 'done' });
   send({ type: 'result', result });
 }
 

@@ -23,6 +23,9 @@ test('the model can use sandbox tools through a real local HTTP service', { time
         role: 'assistant', content: '', tool_calls: [{
           id: 'calculation', type: 'function',
           function: { name: 'calculate', arguments: JSON.stringify({ expression: '(8+4)*2' }) },
+        }, {
+          id: 'file', type: 'function',
+          function: { name: 'write_file', arguments: JSON.stringify({ name: 'output.md', content: 'النتيجة 24.' }) },
         }],
       } : { role: 'assistant', content: 'النتيجة 24.' };
       response.writeHead(200, { 'content-type': 'application/json' });
@@ -46,7 +49,7 @@ test('the model can use sandbox tools through a real local HTTP service', { time
     }, () => {}, host.call.bind(host));
     assert.equal(output.result, 'النتيجة 24.');
     assert.equal(requests, 2);
-    assert.ok(output.artifacts.some(item => item.name === 'result.md' && item.content === 'النتيجة 24.'));
+    assert.ok(output.artifacts.some(item => item.name === 'output.md' && item.content === 'النتيجة 24.'));
   } finally {
     server.closeAllConnections();
     await new Promise<void>(resolveClose => server.close(() => resolveClose()));

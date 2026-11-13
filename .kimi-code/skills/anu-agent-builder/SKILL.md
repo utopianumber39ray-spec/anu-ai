@@ -22,12 +22,12 @@ Creation should feel like meeting a small personal helper, not configuring infra
 - No emoji, stock-photo portraits, generated profile placeholders, or copied Cue/Grok artwork.
 - Optional working animation may gently move the real avatar only when its agent has active work. It must respect reduced motion and must not rotate the containing row.
 
-## Fields and tools
+## Fields and built-in capabilities
 - Name is short and personal; role is a plain phrase such as “ينظم يومي ويكتب خططي”.
 - Personality defaults to “هادئ ودقيق”. Instructions state the expected output and working style, not fake integrations.
-- Only real tools are listed: ملاحظات، تخطيط، حساب، ملفات، بحث الويب.
-- Search explains that it requires explicit server configuration; no success is claimed without it.
-- Tool rows expose checkbox state and retain the existing selected tools when saving.
+- Creation contains identity, shape/color, and optional personality details only. Never expose tool checkboxes or infrastructure configuration in this flow.
+- Notes, planning, calculator, files, and web are built-in defaults for new agents. Editing preserves the tools already stored on the agent.
+- Web search requires explicit server configuration; no success is claimed without it.
 
 ## Memory and organization
 - Memory is explicit user-provided durable context, loaded with `api.memories`, added with `api.addMemory`, and removed with `api.deleteMemory`.
@@ -36,7 +36,7 @@ Creation should feel like meeting a small personal helper, not configuring infra
 - Save returns the created agent so the UI can navigate directly to its chat.
 
 ## Acceptance
-- Create with a chosen shape/color/calculator; inspect the API object and confirm those choices persisted.
+- Create with a chosen shape/color; inspect the API object and confirm those choices and the built-in tools persisted without exposing tool checkboxes.
 - Land in the new agent's chat after creation.
 - Add a memory, send a task, and verify the real result includes or uses that memory when the local engine supports it.
 - Change primary and pin, duplicate, archive, and confirm library/routing remain consistent.

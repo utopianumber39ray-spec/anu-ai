@@ -36,7 +36,7 @@ description: Evidence-based final design review for every ANU screen against its
 - Initial loading, empty data, API error, running, completed, cancelled, and partial/failure states where feasible.
 
 ## Functional gate
-- Real agent creation persists selected identity and tools.
+- Real agent creation persists selected identity and assigns built-in capabilities without showing tool configuration.
 - New chat accepts Enter/button, runs actual tools, displays result, and survives reload.
 - Memory addition is visible in actual result where supported.
 - File download contents match the displayed result.

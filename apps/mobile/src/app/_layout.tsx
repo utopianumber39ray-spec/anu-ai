@@ -3,7 +3,7 @@ import { Platform } from 'react-native';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { FontDisplay, useFonts } from 'expo-font';
+import { useFonts } from 'expo-font';
 import { AppProvider } from '../state/app-state';
 import { useTheme } from '../theme';
 
@@ -27,19 +27,15 @@ function AppStack() {
       <Stack.Screen name="(tabs)" />
       <Stack.Screen name="agent/[id]" options={{ presentation: 'modal', animation: reducedMotion ? 'none' : 'slide_from_bottom' }} />
       <Stack.Screen name="task/[id]" />
+      <Stack.Screen name="file/[id]" />
     </Stack>
   </>;
 }
 
 export default function RootLayout() {
-  const [fontsLoaded, fontError] = useFonts([{
-    fontFamily: 'Anu Arabic',
-    fontDefinitions: [
-      { path: require('../../assets/fonts/IBMPlexSansArabic-Regular.ttf'), weight: 400, display: FontDisplay.SWAP },
-      { path: require('../../assets/fonts/IBMPlexSansArabic-Medium.ttf'), weight: 500, display: FontDisplay.SWAP },
-      { path: require('../../assets/fonts/IBMPlexSansArabic-SemiBold.ttf'), weight: 600, display: FontDisplay.SWAP },
-    ],
-  }]);
+  const [fontsLoaded, fontError] = useFonts({
+    'Anu Arabic': require('../../assets/fonts/NotoSansArabic.ttf'),
+  });
 
   useEffect(() => {
     if (Platform.OS === 'web') {
@@ -58,6 +54,7 @@ export default function RootLayout() {
         textarea,input{font-size:16px;caret-color:var(--anu-focus,#20211F);transition:border-color 140ms ease-out,background-color 140ms ease-out;}
         textarea::placeholder,input::placeholder{opacity:1;}
         textarea:focus-visible,input:focus-visible{border-color:var(--anu-focus,#20211F)!important;outline:2px solid var(--anu-focus,#20211F)!important;outline-offset:2px;}
+        [data-testid="goal-input"]:focus-visible{outline:none!important;}
         button,[role=button],[role=tab],[role=radio],[role=checkbox]{-webkit-tap-highlight-color:transparent;}
         @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition-duration:0.01ms!important;animation-duration:0.01ms!important;animation-iteration-count:1!important;}}
       `;

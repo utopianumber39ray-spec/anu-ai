@@ -27,7 +27,7 @@ The agent roster is the product's entry point. Conversation, tasks, and settings
 ## Routing requirements
 - `/?agent=<id>` selects an existing agent. Unknown IDs fall back to primary with no blank screen.
 - A newly created agent opens its conversation.
-- `agent/[id]` edits identity, instructions, tools, and memory.
+- `agent/[id]` edits identity, instructions, and memory while preserving the agent's built-in capabilities.
 - `task/[id]` opens execution detail and artifacts.
 - Back behavior always has a safe route if there is no history.
 

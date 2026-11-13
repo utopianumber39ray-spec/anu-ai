@@ -67,11 +67,18 @@ export interface TaskEvent {
 export interface Artifact {
   id: string;
   taskId: string;
+  kind: 'input' | 'output';
   name: string;
   mimeType: string;
   content: string;
   size: number;
   createdAt: string;
+}
+
+export interface AttachmentInput {
+  name: string;
+  mimeType: string;
+  base64: string;
 }
 
 export interface Message {
@@ -108,10 +115,12 @@ export interface Bootstrap {
 export interface TaskDetail extends Task {
   events: TaskEvent[];
   artifacts: Artifact[];
+  attachments: Artifact[];
   messages: Message[];
 }
 
 export interface TaskInput {
   agentId: string;
   goal: string;
+  attachments: AttachmentInput[];
 }

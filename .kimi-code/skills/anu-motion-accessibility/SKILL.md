@@ -33,7 +33,7 @@ description: Purposeful ANU animation, reduced motion, keyboard/focus, RTL, touc
 - The transcript scrolls independently while composer and navigation remain reachable. Keyboard opening must not hide the input on native.
 
 ## Verification matrix
-- Keyboard-only: create agent, choose shape/color/tool, send, stop, open result, download, change theme.
+- Keyboard-only: create agent, choose shape/color, send, attach a file, stop, open result, download, change theme.
 - Screen reader semantics: all controls named, selected state announced, errors meaningful.
 - Reduced motion: matchMedia/AccessibilityInfo plus app setting.
 - 320/390/768/1440, 200% zoom, dark mode, long text, empty/loading/error/partial/success.

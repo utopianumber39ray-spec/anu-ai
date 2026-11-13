@@ -75,15 +75,15 @@ test('real HTTP API persists work and isolates users', { timeout: 30_000 }, asyn
     assert.equal(completed.status, 'completed', JSON.stringify(completed));
     assert.equal(completed.progress, 100);
     assert.match(completed.result, /24/);
-    assert.ok(completed.result.includes('أفضل إجابات عربية مختصرة'));
-    assert.ok(completed.result.includes('المحرك المحلي'));
-    assert.ok(completed.events.length >= 6);
-    assert.ok(completed.artifacts.some((item: { name: string }) => item.name === 'note.md'));
-    const artifact = completed.artifacts.find((item: { name: string }) => item.name === 'result.md');
-    assert.ok(artifact);
+    assert.equal(completed.result, 'الناتج **24**');
+    assert.equal(completed.result.includes('المحرك المحلي'), false);
+    assert.ok(completed.events.length >= 3);
+    assert.equal(completed.artifacts.length, 0);
+    const artifact = store.addArtifact(first.bootstrap.user.id, completed.id, 'result.md', 'text/markdown', completed.result, 'output');
+    assert.equal((await call(`/v1/artifacts/${artifact.id}`, token)).body.content, completed.result);
     const download = await call(`/v1/tasks/${completed.id}/artifacts/${artifact.id}/download`, token);
     assert.equal(download.status, 200);
-    assert.equal(download.body, completed.result);
+    assert.equal(download.body, artifact.content);
     assert.match(download.headers.get('content-disposition') ?? '', /result.md/);
     assert.equal(completed.messages.length, 2);
     const conversation = await call(`/v1/agents/${agent.id}/messages`, token);
@@ -101,6 +101,28 @@ test('real HTTP API persists work and isolates users', { timeout: 30_000 }, asyn
     assert.equal((await call(`/v1/tasks/${completed.id}/artifacts/${artifact.id}/download`, otherToken)).status, 404);
     assert.equal((await post('/v1/tasks', otherToken, { agentId: agent.id, goal: 'غير مسموح' })).status, 404);
     assert.equal((await call('/v1/agents', otherToken)).body.agents.length, 1);
+
+    const binary = Buffer.from([137, 80, 78, 71, 0, 1, 2, 3]).toString('base64');
+    const withFiles = await post('/v1/tasks', token, { agentId: agent.id, goal: '', attachments: [
+      { name: 'notes.md', mimeType: 'text/markdown', base64: Buffer.from('# ملاحظة\nنص تجريبي').toString('base64') },
+      { name: 'pixel.png', mimeType: 'image/png', base64: binary },
+    ] });
+    assert.equal(withFiles.status, 201);
+    const fileTask = await task(withFiles.body.id, token);
+    assert.equal(fileTask.messages[0].content, '');
+    assert.equal(fileTask.attachments.length, 2);
+    assert.equal(fileTask.artifacts.length, 0);
+    assert.equal(fileTask.attachments[1].size, 8);
+    const inputDownload = await call(`/v1/tasks/${fileTask.id}/artifacts/${fileTask.attachments[1].id}/download`, token);
+    assert.equal(inputDownload.status, 200);
+    const binaryResponse = await fetch(`${baseUrl}/v1/tasks/${fileTask.id}/artifacts/${fileTask.attachments[1].id}/download`, { headers: { authorization: `Bearer ${token}` } });
+    assert.equal(Buffer.from(await binaryResponse.arrayBuffer()).toString('base64'), binary);
+    assert.equal((await call(`/v1/artifacts/${fileTask.attachments[0].id}`, otherToken)).status, 404);
+    assert.equal((await call(`/v1/tasks/${fileTask.id}`, otherToken)).status, 404);
+    assert.equal((await post('/v1/tasks', token, { agentId: agent.id, goal: '', attachments: [] })).status, 400);
+    assert.equal((await post('/v1/tasks', token, { agentId: agent.id, goal: 'مرفق', attachments: [{ name: '../escape.md', mimeType: 'text/markdown', base64: 'YQ==' }] })).status, 400);
+    assert.equal((await post('/v1/tasks', token, { agentId: agent.id, goal: 'مرفق', attachments: [{ name: 'bad.png', mimeType: 'image/png', base64: 'not base64!' }] })).status, 400);
+    assert.equal((await post('/v1/tasks', token, { agentId: agent.id, goal: 'مرفق', attachments: [{ name: 'large.bin', mimeType: 'application/octet-stream', base64: Buffer.alloc(10 * 1024 * 1024 + 1).toString('base64') }] })).status, 400);
 
     const running = await post('/v1/tasks', token, { agentId: agent.id, goal: 'اكتب ملاحظة' });
     const stopped = await post(`/v1/tasks/${running.body.id}/cancel`, token, {});

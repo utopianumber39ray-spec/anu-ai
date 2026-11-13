@@ -24,7 +24,7 @@ Order:
 
 ## Runtime disclosure
 - `bubblewrap` is described as “مساحة معزولة”; restricted Node is “عملية مقيدة”. Do not claim all sandbox modes are equally strong.
-- Local engine is “المحرك المحلي”; it handles supported plans, notes, calculations, and files without claiming general cloud AI or web research.
+- Local engine is “المحرك المحلي”; it handles calculations and file receipt/preview without claiming general language understanding, cloud AI, or web research. Open language tasks require a configured model.
 - A configured model displays its actual name. Explain that model keys remain on the host and are not injected into the task sandbox.
 - If external web search is not configured, do not offer a toggle implying that it works.
 

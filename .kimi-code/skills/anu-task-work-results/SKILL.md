@@ -13,11 +13,10 @@ description: Task history, search/filtering, inline progress, execution details,
 - Empty search says no matching work and offers “مسح البحث”. Empty history offers the real chat action.
 - Do not use a stat dashboard, fake charts, or separate cards for every count.
 
-## Progress in conversation
-- Active work appears in the same transcript as the request, with the agent's current step, genuine progress percentage, and stop action.
-- Use `task.progress` for the track width; do not animate a made-up indeterminate percentage.
-- Show the latest event summary first, with an optional real link to execution detail. Do not print every internal tool call by default.
-- Stop calls `cancelTask`, shows pending state, and replaces the display only after the server state changes. Cancellation does not pretend to undo prior work.
+## Activity in conversation
+- Active work appears only as the agent's animated avatar and a small “يعمل…” notice. Do not show current steps, percentages, tool calls, completion cards, or execution timelines in chat.
+- Stop and real progress live on the task detail/history route. Stop calls `cancelTask` and replaces state only after the server reflects it.
+- Completed agent replies stay inline with their output files; input attachments stay with the user's message.
 
 ## Detail page hierarchy
 1. Back, short task title, agent and status.
@@ -29,8 +28,8 @@ description: Task history, search/filtering, inline progress, execution details,
 ## Results and artifacts
 - Result text is selectable, uses a comfortable 16px/28px Arabic body, and is not hidden below a long timeline.
 - Render Markdown headings, lists, and code as readable native text; never expose raw `#`, `-`, or backtick formatting as the primary result UI. Preserve the original Markdown in downloadable artifacts.
-- Files have a document icon, real filename, size, and “تنزيل” on web or “مشاركة” on native.
-- Web download creates a Blob from the artifact content with its real MIME type and revokes the object URL after use.
+- Files have a document icon, real filename, size, and a clear open action. `/file/:id` previews Markdown, CSV, JSON, text/code, common web images, and PDF; native PDF uses platform preview/share and unsupported binaries get an honest fallback.
+- Web download creates a Blob from the artifact content with its real MIME type and revokes the object URL after use. Input artifacts are Base64 even for textual MIME types; output artifacts are server-produced text.
 - Do not show file cards before artifacts exist. Partial output is identified as partial, never as a completed final result.
 
 ## Loading and errors
@@ -39,7 +38,8 @@ description: Task history, search/filtering, inline progress, execution details,
 - A server restart failure remains visible as failure, not an indefinite running spinner.
 
 ## Acceptance
-- Calculate `(8 + 4) * 2`, see 24, open detail, download `result.md`, and verify the file contains 24.
+- Calculate `(8 + 4) * 2`, see 24, open detail, and verify the persisted result. A calculation must not manufacture an unnecessary file.
+- Attach a real Markdown note containing 24, open its preview, download the original `notes.md`, and verify that its contents match.
 - Cancel a second task and verify terminal cancelled state after reload.
 - Search for an existing goal, a nonexistent string, and combine search with every filter.
 - Verify the result is visible without crossing a screen-long timeline on a 390px phone.

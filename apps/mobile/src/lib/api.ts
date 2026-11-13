@@ -1,6 +1,6 @@
 import { Platform } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
-import type { AgentInput, Bootstrap, Memory, Message, Settings, Task, TaskDetail } from '@anu/shared';
+import type { AgentInput, Artifact, AttachmentInput, Bootstrap, Memory, Message, Settings, Task, TaskDetail } from '@anu/shared';
 
 const TOKEN_KEY = 'anu.session';
 const URL_KEY = 'anu.api-url';
@@ -92,8 +92,9 @@ export class AnuApi {
   }
   duplicateAgent(id: string) { return this.request<import('@anu/shared').Agent>(`/v1/agents/${id}/duplicate`, { method: 'POST' }); }
   archiveAgent(id: string) { return this.request<{ ok: boolean }>(`/v1/agents/${id}/archive`, { method: 'POST' }); }
-  createTask(agentId: string, goal: string) { return this.request<Task>('/v1/tasks', { method: 'POST', body: { agentId, goal } }); }
+  createTask(agentId: string, goal: string, attachments: AttachmentInput[] = []) { return this.request<Task>('/v1/tasks', { method: 'POST', body: { agentId, goal, attachments } }); }
   task(id: string) { return this.request<TaskDetail>(`/v1/tasks/${id}`); }
+  artifact(id: string) { return this.request<Artifact>(`/v1/artifacts/${id}`); }
   cancelTask(id: string) { return this.request<Task>(`/v1/tasks/${id}/cancel`, { method: 'POST' }); }
   memories(agentId: string) { return this.request<{ memories: Memory[] }>(`/v1/agents/${agentId}/memories`); }
   addMemory(agentId: string, content: string) { return this.request<Memory>(`/v1/agents/${agentId}/memories`, { method: 'POST', body: { content } }); }
@@ -138,7 +139,12 @@ export class AnuApi {
 function readError(code: unknown, status: number) {
   const messages: Record<string, string> = {
     UNAUTHORIZED: 'انتهت الجلسة. أعد الاتصال من إعدادات الحساب.',
-    INVALID_TASK: 'اكتب مهمة واضحة قبل الإرسال.',
+    INVALID_TASK: 'اكتب رسالة أو أرفق ملفًا قبل الإرسال.',
+    INVALID_ATTACHMENTS: 'يمكنك إرفاق 10 ملفات كحد أقصى.',
+    INVALID_FILE_NAME: 'اسم أحد الملفات غير صالح.',
+    INVALID_FILE_CONTENT: 'تعذر قراءة أحد الملفات أو أنه أكبر من 10 ميغابايت.',
+    ATTACHMENTS_TOO_LARGE: 'حجم المرفقات الإجمالي أكبر من 25 ميغابايت.',
+    FILE_TYPE_NOT_ALLOWED: 'صيغة أحد الملفات غير مدعومة.',
     INVALID_AGENT: 'أدخل اسم الوكيل ودوره.',
     NOT_FOUND: 'هذا العنصر لم يعد متاحًا.',
   };

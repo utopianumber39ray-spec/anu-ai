@@ -4,14 +4,14 @@ import { useApp } from './state/app-state';
 
 export const palette = {
   light: {
-    background: '#FFFFFF', surface: '#F6F6F4', elevated: '#FFFFFF', ink: '#20211F',
-    muted: '#73756F', border: '#E8E8E3', accent: '#20211F', accentHover: '#3A3C37', accentSoft: '#EEEFEA',
-    onAccent: '#FFFFFF', userBubble: '#EDF2E9', focus: '#20211F', warm: '#98712D', danger: '#B2433B', success: '#487258',
+    background: '#FCFCFA', surface: '#F2F3F0', elevated: '#FFFFFF', ink: '#1D211E',
+    muted: '#6B706A', border: '#E3E6DF', accent: '#20241F', accentHover: '#3B413A', accentSoft: '#E9EDE5',
+    onAccent: '#FFFFFF', userBubble: '#007AFF', onUserBubble: '#FFFFFF', agentBubble: '#E9E9EB', focus: '#20241F', warm: '#98712D', danger: '#B2433B', success: '#487258',
   },
   dark: {
-    background: '#191A18', surface: '#242522', elevated: '#2B2C29', ink: '#F3F3EE',
-    muted: '#A5A79E', border: '#363832', accent: '#F1F2EC', accentHover: '#DCDED6', accentSoft: '#30322C',
-    onAccent: '#1C1D1A', userBubble: '#30392B', focus: '#F3F3EE', warm: '#D8B579', danger: '#E9A293', success: '#A4C69E',
+    background: '#171A18', surface: '#232723', elevated: '#292E29', ink: '#F4F5F0',
+    muted: '#A9AEA4', border: '#363C35', accent: '#F1F3EB', accentHover: '#DDE3D7', accentSoft: '#30372E',
+    onAccent: '#1C211B', userBubble: '#0A84FF', onUserBubble: '#FFFFFF', agentBubble: '#2C2C2E', focus: '#F3F3EE', warm: '#D8B579', danger: '#E9A293', success: '#A4C69E',
   },
 } as const;
 

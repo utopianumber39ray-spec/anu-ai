@@ -1,35 +1,50 @@
 ---
 name: anu-conversation
-description: Persistent agent conversation, composer, inline work, message grouping, and real response states. Read before changing the home/chat screen.
+description: Persistent iMessage-style agent conversation, message bubbles, attachments, composer, and real response states. Read before changing the home/chat screen.
 ---
 
 # ANU conversation
 
 ## Primary principle
-Chat is the main work interface, not a greeting beside an agent picker. Every agent owns a durable conversation, selected with `/?agent=<id>` and backed by `GET /v1/agents/:agentId/messages`. The user must be able to leave, return, reload, and find the same messages and results.
+Chat is the main work interface, not a greeting beside an agent picker. Every agent owns a durable conversation, selected with `/?agent=<id>` and backed by `GET /v1/agents/:agentId/messages`. The user can leave, return, reload, and find the same messages, attachments, and results.
 
 ## Screen anatomy
-1. A restrained 64px header with roster/back, a small agent avatar, name and short role, and edit. The identity opens its real profile/editor. Do not show technical IDs or runtime jargon.
-2. A scrollable transcript centered in a 760px maximum column, with generous top/bottom breathing room.
-3. An empty state containing one soft geometric avatar, one short invitation, and at most three concrete starter prompts. No giant marketing hero or separate agent card.
-4. A single soft, rounded composer in normal flex flow above the safe area. There is no bottom tab bar. Keep input and circular send control inside the same surface, without a separate keyboard hint row on mobile.
-5. An optional small sending/error status. Errors stay near the composer and offer retry without deleting the draft.
+1. A compact 88px header: roster/back at the far right, centered avatar and agent name, and edit at the far left. The centered identity opens the real profile/editor.
+2. An independently scrolling transcript centered in an 840px maximum column. A short conversation collects immediately above the composer; longer history scrolls naturally. Do not insert a large gap between the latest reply and the composer.
+3. An empty state containing one soft geometric avatar, one short invitation, and at most three concrete starter prompts. No marketing hero or separate agent card.
+4. A normal-flow composer above the safe area. There is no bottom tab bar. Keep draft errors and attachments above the message capsule without deleting the draft.
+5. Conversation content is ordinary messages and files, never an execution dashboard.
 
-## Message rules
-- User messages use a right-aligned rounded bubble with a contrasting but calm background; preserve line breaks and allow selection.
-- Agent content is left visually subordinate to identity: use a small avatar, soft surface or open text, and a 25–28px line height.
+## iMessage message language
+- Visual sides do not mirror with Arabic: outgoing user messages remain at the right, incoming agent messages at the left. Arabic prose inside either bubble stays right-aligned with `writingDirection: 'rtl'`; row containers use LTR only to pin the bubbles.
+- Outgoing bubbles use `#007AFF` in light mode and `#0A84FF` in dark mode with white text. Incoming bubbles use `#E9E9EB` in light mode and `#2C2C2E` in dark mode with normal ink text.
+- Use the shared `MessageBubble` component. Bubbles have a 20px radius, 14px horizontal and 8px vertical padding, a compact lower-corner radius, and a small SVG tail on the appropriate outside edge. Do not substitute rectangular cards, status cards, bordered quotes, or full-width response panels.
+- Message text is the bundled `Anu Arabic` (Noto Sans Arabic) at 17px/26px. This preserves Apple's 17px message scale while adding the line height Arabic shaping needs. `MarkdownText compact` uses the same scale for responses.
+- Incoming work has a small 28px agent avatar in an outside gutter; the outgoing side has no redundant user avatar. Keep the message itself visually stronger than identity and motion.
+- Preserve line breaks and text selection. Input attachments stay beneath their outgoing request; output files stay with the agent's natural reply.
 - Show the same user request once. Associate subsequent work with its `taskId`; do not print duplicate event messages as separate generic replies.
 - Keep the latest user message and active work visible. Auto-scroll only on a send/new incoming work, not on every polling update.
-- The transcript may contain messages, progress, structured task results, and files. Do not send the user to a separate route just to discover whether work finished.
+
+## Conversation content
+- The transcript contains only the user's message, a lightweight “الوكيل يعمل…” notice, the agent's natural reply, and real files. No completion card, percentage, current step, tool call, chain of thought, or execution timeline belongs here; those stay on the task detail/history route.
+- A failed or cancelled request gets one honest natural-language reply. Never turn cancellation into success.
 - Fetch details only when needed. Poll active work with cancellation and stop polling after a terminal state. A failed poll retains old messages and displays a recoverable notice.
 
 ## Composer rules
-- Arabic placeholder is specific: “اكتب ما تريد إنجازه…” and does not pretend unsupported attachments or voice exist.
-- Multiline field, 56px minimum and approximately 120px maximum height; text starts at the top with comfortable padding.
-- A 44–48px high-contrast send button has label “أرسل المهمة”. It is disabled for blank input or while the first submission is pending.
+- Arabic placeholder is “اكتب رسالة…”.
+- The message capsule is 52px minimum height with a 26px radius. It expands only for real multiline input, up to approximately 120px; do not leave a tall empty text area for a one-line message.
+- The circular send button is inside the capsule at its far right. It is 44×44px, uses the outgoing blue only when sending is possible, and has the accessible name “أرسل الرسالة”. Blank input or pending first submission disables it.
+- A separate circular 44×44px `+` attachment button sits immediately to the left of the capsule. It opens the real document picker; do not put attachment/tool configuration in the agent creator.
 - Web: Enter sends; Shift+Enter inserts a newline. Native: send with the explicit button. Do not send twice from keypress plus submit handlers.
+- DOM/tab order follows the visual row: input → send → attachments. All controls have a visible keyboard focus ring.
 - Preserve the draft on API failure. Clear only after the server accepts the task.
 - While work is running, the user may send a new independent task; do not display an artificial approval gate.
+
+## Attachments and files
+- The document picker supports up to 10 files, 10MiB per file, and 25MiB total. Strip a picker-provided Data URL prefix before sending Base64.
+- Attachment rows show the actual name, size, file type, and a clear open action. They open `/file/:id`, not a fabricated download.
+- Previews render Markdown, CSV tables, formatted JSON, plain text/code, PNG/JPEG/WebP/GIF, and PDF. Web PDF uses the browser's real PDF viewer; native PDF opens through the platform preview/share path. Unsupported binary formats get an honest download/share fallback.
+- Input artifacts contain Base64 even when their MIME is textual. Decode them with the shared file helpers before display. Output artifacts remain server-produced text.
 
 ## Data contract
 - Add and use typed `api.agent(id)` and `api.messages(id)` functions.
@@ -39,8 +54,9 @@ Chat is the main work interface, not a greeting beside an agent picker. Every ag
 
 ## Acceptance
 - Create an agent and land directly in its conversation.
-- Send a calculation and see its progress and actual result in the thread.
-- Open the task for full steps and download the real generated file.
-- Reload the app and verify the same message/result is present.
-- Switch agents and confirm no messages leak between them.
-- Test 320/390/768/1440, long Arabic text, keyboard sending, dark mode, and reduced motion.
+- Send a calculation and see only a working notice followed by its actual natural-language result in the thread.
+- Assert outgoing bubbles are physically right of incoming bubbles, including Arabic.
+- Assert a useful one-line input width, far-right send, separate far-left `+`, and input → send → attachment keyboard order.
+- Attach real MD/CSV/JSON/PNG/PDF files, open each preview, verify PDF has visible document content, and verify a downloaded file's bytes/content.
+- Reload the app and verify the same message/result is present. Switch agents and confirm no messages leak between them.
+- Test 320/390/768/1440, long Arabic text, keyboard sending, dark mode, 200% zoom, and reduced motion.
