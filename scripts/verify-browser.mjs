@@ -136,6 +136,11 @@ try {
   const taskId = (await inlineResult.getAttribute('data-testid')).replace('conversation-result-', '');
   const userBubble = await testId(`user-bubble-${taskId}`).boundingBox(); const agentBubble = await testId(`agent-bubble-${taskId}`).boundingBox();
   assert.ok(userBubble && agentBubble && userBubble.x > agentBubble.x, `iMessage sides are wrong: ${JSON.stringify({ userBubble, agentBubble })}`);
+  const outgoing = testId(`user-bubble-${taskId}`);
+  assert.equal(await outgoing.locator('svg').count(), 0, 'User bubbles must not have decorative tails');
+  assert.equal(await outgoing.evaluate(element => getComputedStyle(element).borderRadius), '18px');
+  assert.match(await outgoing.locator('div').first().evaluate(element => getComputedStyle(element).fontFamily), /-apple-system/);
+  assert.equal(await outgoing.locator('div').first().evaluate(element => getComputedStyle(element).lineHeight), '24px');
   assert.equal((await api('/v1/bootstrap')).tasks.filter(task => task.agentId === agent.id).length, 1);
   assert.equal((await api(`/v1/tasks/${taskId}`)).artifacts.length, 0, 'Calculation manufactured an unnecessary file');
   await shot('chat-result-phone'); await open(`/?agent=${agent.id}`);

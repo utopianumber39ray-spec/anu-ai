@@ -23,18 +23,18 @@ Use `apps/mobile/src/theme.ts`; do not introduce local interface color systems, 
 - Conversation roles are deliberately distinct from general surfaces: outgoing `#007AFF` light / `#0A84FF` dark with white text; incoming `#E9E9EB` light / `#2C2C2E` dark with the theme's ink.
 - Use success green only for genuine completion/presence. Use warm amber only for actual activity. Use danger red for actual errors or stopping, not decoration.
 - Spacing uses the 4/8/12/16/24/32/48 scale. Content gaps are normally 24; related labels and controls use 8–12.
-- Radius roles: 8 for small controls/rows, 14 for buttons/fields/cards, 20 for message bubbles, 22 for major avatar previews, and 26 for the one-line message capsule. Pills are only for tiny status labels or filter controls.
+- Radius roles: 8 for small controls/rows, 14 for buttons/fields/cards, 18 for message bubbles, 22 for major avatar previews, and 26 for the one-line message capsule. Pills are only for tiny status labels or filter controls.
 - No default shadows. Separate content with space and thin borders, not floating cards everywhere.
 
 ## Arabic typography
-- Bundle and load the variable Noto Sans Arabic font through Expo Font. The family is `Anu Arabic`; keep its OFL license beside the font. Do not use system fallback for Arabic. SF Arabic is Apple's system font and must not be bundled as an application font.
+- Bundle and load the variable Noto Sans Arabic font through Expo Font. The family is `Anu Arabic`; keep its OFL license beside the font. In message text, prefer Apple's native system font on Apple devices and supporting web platforms through `messageFont`, with `Anu Arabic` as the explicit fallback elsewhere. Never bundle or copy SF Arabic.
 - General body text is 16px or larger, line-height 25–28. Supporting text may be 13px, line-height 20–22.
-- Message text is 17px/26px in both bubbles. The 17px size follows Apple's Body/message scale; the extra leading keeps Arabic ascenders, descenders, and diacritics legible.
+- Message text is 17px/24px at weight 400 in both bubbles, for the user's text, Markdown responses, the composer, and empty-state prompts. This follows Apple's message scale while keeping Arabic ascenders, descenders, and diacritics legible.
 - Screen titles are 28px/42px, weight 500. Section headings are 19px, weight 500. Avoid heavy bold, oversized greetings, and landing-page hero typography.
 - Brand is uppercase ANU with modest tracking. Numbers and Latin model names must remain legible inside RTL text.
 - Arabic text is right aligned and uses `writingDirection: 'rtl'`; URLs and code may be left aligned with `writingDirection: 'ltr'`.
 - Bubble position is not text direction: user bubbles always sit at the right and agent bubbles at the left, in Arabic and English alike. Never mirror those semantic sides when changing locale.
-- Do not rely on system font fallbacks to produce Arabic. Do not mix unrelated Arabic fonts.
+- Use `messageFont` for message-related text rather than introducing another Arabic font or relying on an unlisted generic fallback.
 
 ## Component discipline
 - The screen owns its hierarchy; cards are not a default container. Prefer open sections with borders.

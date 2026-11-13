@@ -40,10 +40,10 @@ Observed details from Apple's official conversation images and documentation:
 - Apple's Body text style is 17px with a default 22px line height at the default Dynamic Type setting. Apple documents SF Arabic as a system font; proprietary Apple system fonts are not redistributed in ANU.
 
 ANU's implementation decisions:
-- Use the licensed, bundled Noto Sans Arabic as `Anu Arabic`, rather than copying SF Arabic or relying on missing platform fonts.
-- Preserve Apple's 17px message size and use 26px line height to prevent Arabic glyph and diacritic crowding. General application body text remains 16–19px according to role.
+- Use Apple's native system font on Apple devices and supporting web platforms, with the licensed, bundled Noto Sans Arabic as `Anu Arabic` elsewhere. Do not copy or redistribute SF Arabic.
+- Preserve Apple's 17px message size and use 24px line height to prevent Arabic glyph and diacritic crowding. General application body text remains 16–19px according to role.
 - Use light outgoing `#007AFF` / incoming `#E9E9EB`, and dark outgoing `#0A84FF` / incoming `#2C2C2E`. Keep Arabic prose right-aligned inside the bubbles while their physical positions remain outgoing right / incoming left.
-- Implement a shared bubble with a 20px radius and a real SVG tail, an incoming avatar gutter, a 52px one-line composer capsule, a separate left `+`, and a far-right circular send action.
+- Implement a shared bubble with an 18px radius on every corner and no tail, an incoming avatar gutter, a 52px one-line composer capsule, a separate left `+`, and a far-right circular send action.
 - Collect short conversations above the composer; let longer transcripts scroll. Avoid a tall empty message rectangle or an artificial gap after the latest reply.
 - Keep task progress, tool calls, and execution history out of the conversation. Only natural messages, an honest working notice, and real files appear there.
 

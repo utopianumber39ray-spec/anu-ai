@@ -1,4 +1,4 @@
-import { useColorScheme } from 'react-native';
+import { Platform, useColorScheme } from 'react-native';
 import { useSystemReducedMotion } from './hooks/use-system-reduced-motion';
 import { useApp } from './state/app-state';
 
@@ -17,10 +17,15 @@ export const palette = {
 
 export type Colors = (typeof palette)[keyof typeof palette];
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32, huge: 48 } as const;
-export const radius = { sm: 8, md: 14, lg: 22 } as const;
+export const radius = { sm: 8, md: 14, message: 18, lg: 22 } as const;
 export const type = { small: 13, body: 16, lead: 19, title: 28, hero: 28 } as const;
 export const lineHeight = { small: 20, body: 26, lead: 30, title: 42, hero: 42 } as const;
 export const font = 'Anu Arabic';
+export const messageFont = Platform.select({
+  ios: 'System',
+  web: '-apple-system, BlinkMacSystemFont, "SF Arabic", "Anu Arabic", sans-serif',
+  default: font,
+});
 
 export function useTheme(): { colors: Colors; dark: boolean; reducedMotion: boolean } {
   const system = useColorScheme();

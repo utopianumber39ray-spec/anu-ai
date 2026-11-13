@@ -18,8 +18,8 @@ Chat is the main work interface, not a greeting beside an agent picker. Every ag
 ## iMessage message language
 - Visual sides do not mirror with Arabic: outgoing user messages remain at the right, incoming agent messages at the left. Arabic prose inside either bubble stays right-aligned with `writingDirection: 'rtl'`; row containers use LTR only to pin the bubbles.
 - Outgoing bubbles use `#007AFF` in light mode and `#0A84FF` in dark mode with white text. Incoming bubbles use `#E9E9EB` in light mode and `#2C2C2E` in dark mode with normal ink text.
-- Use the shared `MessageBubble` component. Bubbles have a 20px radius, 14px horizontal and 8px vertical padding, a compact lower-corner radius, and a small SVG tail on the appropriate outside edge. Do not substitute rectangular cards, status cards, bordered quotes, or full-width response panels.
-- Message text is the bundled `Anu Arabic` (Noto Sans Arabic) at 17px/26px. This preserves Apple's 17px message scale while adding the line height Arabic shaping needs. `MarkdownText compact` uses the same scale for responses.
+- Use the shared `MessageBubble` component. Bubbles have an 18px radius on every corner, 12px horizontal and 8px vertical padding, and no tail or special lower-corner treatment. Do not substitute rectangular cards, status cards, bordered quotes, or full-width response panels.
+- Message text uses Apple's native system font on Apple devices and supporting web platforms, with the bundled `Anu Arabic` (Noto Sans Arabic) as the explicit fallback. It is 17px/24px at weight 400. `MarkdownText compact` uses the same scale for responses. Never bundle or copy SF Arabic.
 - Incoming work has a small 28px agent avatar in an outside gutter; the outgoing side has no redundant user avatar. Keep the message itself visually stronger than identity and motion.
 - Preserve line breaks and text selection. Input attachments stay beneath their outgoing request; output files stay with the agent's natural reply.
 - Show the same user request once. Associate subsequent work with its `taskId`; do not print duplicate event messages as separate generic replies.

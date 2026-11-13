@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 import type { Agent, Task, TaskDetail } from '@anu/shared';
-import { font, space, type, useTheme } from '../theme';
+import { messageFont, space, useTheme } from '../theme';
 import { AgentAvatar } from './agent-avatar';
 import { MarkdownText } from './markdown-text';
 import { AttachmentCard } from './attachment-card';
@@ -27,7 +27,7 @@ const styles = StyleSheet.create({
   wrap: { flexDirection: 'row', alignItems: 'flex-end', alignSelf: 'flex-start', gap: space.sm, maxWidth: '92%', writingDirection: 'ltr' },
   avatar: { width: 28, paddingBottom: 2 },
   work: { flexShrink: 1, minWidth: 0, maxWidth: 700, gap: space.sm, alignItems: 'flex-start' },
-  working: { fontFamily: font, fontSize: type.small, lineHeight: 22, textAlign: 'right', writingDirection: 'rtl' },
-  result: { fontFamily: font, fontSize: 17, lineHeight: 26, textAlign: 'right', writingDirection: 'rtl' },
+  working: { fontFamily: messageFont, fontSize: 15, lineHeight: 22, fontWeight: '400', textAlign: 'right', writingDirection: 'rtl' },
+  result: { fontFamily: messageFont, fontSize: 17, lineHeight: 24, fontWeight: '400', textAlign: 'right', writingDirection: 'rtl' },
   files: { gap: space.sm },
 });

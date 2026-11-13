@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
-import { font, radius, space, type, useTheme } from '../theme';
+import { font, messageFont, radius, space, type, useTheme } from '../theme';
 
 type Block =
   | { kind: 'heading'; level: number; text: string }
@@ -15,7 +15,7 @@ export function MarkdownText({ children, testID, compact = false }: { children: 
   return <View testID={testID} style={[styles.document, compact && styles.compactDocument]}>{blocks.map((block, index) => {
     if (block.kind === 'heading') return <Text key={index} accessibilityRole="header" selectable style={[styles.heading, block.level === 1 ? styles.title : block.level === 2 ? styles.section : styles.subsection, { color: colors.ink }]}>{inlineText(block.text)}</Text>;
     if (block.kind === 'list') return <View key={index} style={styles.list}>{block.items.map((item, itemIndex) => <View key={itemIndex} style={styles.listItem}>
-      <Text selectable style={[styles.marker, { color: colors.muted }]}>{block.ordered ? `${itemIndex + 1}.` : '•'}</Text>
+      <Text selectable style={[styles.marker, compact && styles.compactBody, { color: colors.muted }]}>{block.ordered ? `${itemIndex + 1}.` : '•'}</Text>
       <Text selectable style={[body, styles.listText, { color: colors.ink }]}>{inlineText(item)}</Text>
     </View>)}</View>;
     if (block.kind === 'code') return <View key={index} style={[styles.codeBlock, { backgroundColor: colors.elevated, borderColor: colors.border }]}><Text selectable style={[styles.code, { color: colors.ink }]}>{block.text}</Text></View>;
@@ -71,7 +71,7 @@ function inlineText(text: string): ReactNode[] {
 const styles = StyleSheet.create({
   document: { gap: space.md },
   compactDocument: { gap: space.sm },
-  compactBody: { fontSize: 17, lineHeight: 26 },
+  compactBody: { fontFamily: messageFont, fontSize: 17, lineHeight: 24, fontWeight: '400' },
   heading: { fontFamily: font, textAlign: 'right', writingDirection: 'rtl', fontWeight: '600' },
   title: { fontSize: 21, lineHeight: 32 },
   section: { fontSize: 18, lineHeight: 28 },
