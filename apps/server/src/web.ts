@@ -8,6 +8,7 @@ import type { Store } from './db.js';
 import type { Harness } from './harness.js';
 import { createSkill, deleteSkill, getSkill, listSkills, updateSkill } from './skills.js';
 import { deleteRoutine, getRoutine, listRoutines, updateRoutine } from './routines.js';
+import { attachmentInputs } from './app.js';
 
 const COOKIE = 'anu_session';
 const shapes = new Set(['rounded', 'hex', 'diamond', 'oval', 'capsule', 'arch', 'shield', 'cube', 'crystal', 'spark', 'kite', 'octagon']);
@@ -111,8 +112,9 @@ function webSkill(skill: Skill) {
     createdAt: timestamp(skill.createdAt) ?? Date.now(), updatedAt: timestamp(skill.updatedAt) ?? Date.now() };
 }
 
-function rowsFor(store: Store, userId: string, botId: string) {
-  const conversation = store.defaultConversation(userId, botId);
+function rowsFor(store: Store, userId: string, botId: string, conversationId?: string) {
+  const conversation = conversationId ? store.conversation(userId, conversationId) : store.defaultConversation(userId, botId);
+  if (!conversation || conversation.agentId !== botId) return null;
   const generation = timestamp(conversation.createdAt) ?? 1;
   const tasks = store.tasks(userId).filter(task => task.conversationId === conversation.id);
   const messages = store.messages(userId, botId, conversation.id).map(message => ({ message, at: timestamp(message.createdAt) ?? 0 }));
@@ -125,14 +127,16 @@ function rowsFor(store: Store, userId: string, botId: string) {
     const common = { botId, generation, seq: index + 1, updatedSeq: entry.at, createdAt: entry.at };
     if (entry.kind === 'message') {
       const message: Message = entry.message;
-      return { ...common, kind: 'message', body: { type: 'message', role: message.role === 'user' ? 'user' : 'assistant', text: message.content } };
+      const attachments = message.taskId && message.role === 'user' ? store.artifacts(userId, message.taskId).filter(file => file.kind === 'input')
+        .map(file => ({ id: file.id, name: file.name, mimeType: file.mimeType, size: file.size })) : [];
+      return { ...common, kind: 'message', body: { type: 'message', role: message.role === 'user' ? 'user' : 'assistant', text: message.content, ...(attachments.length ? { attachments } : {}) } };
     }
     return { ...common, kind: 'tool-call', body: {
       type: 'tool-call', callId: entry.event.id, name: entry.event.kind, label: entry.event.title,
       status: entry.event.status === 'active' ? 'running' : entry.event.status === 'error' ? 'error' : 'done', summary: entry.event.detail,
     } };
   });
-  return { generation, rows };
+  return { generation, conversationId: conversation.id, rows };
 }
 
 function computer() {
@@ -208,15 +212,33 @@ export function registerWebRoutes(app: FastifyInstance, store: Store, harness: H
     const agent = requireAgent(store, request, reply);
     return agent ? rowsFor(store, request.userId, agent.id) : undefined;
   });
+  app.get('/api/bots/:botId/conversations', secured, async (request, reply) => {
+    const agent = requireAgent(store, request, reply);
+    if (!agent) return;
+    const active = store.defaultConversation(request.userId, agent.id);
+    return { conversations: store.conversationHistory(request.userId, agent.id).map(conversation => ({
+      id: conversation.id, title: conversation.title, createdAt: timestamp(conversation.createdAt) ?? Date.now(),
+      lastMessageAt: timestamp(conversation.lastMessageAt) ?? Date.now(), active: conversation.id === active.id,
+    })) };
+  });
+  app.post('/api/bots/:botId/conversations/:conversationId', secured, async (request, reply) => {
+    const agent = requireAgent(store, request, reply);
+    if (!agent) return;
+    return store.selectConversation(request.userId, agent.id, param(request, 'conversationId'))
+      ? { ok: true } : reply.code(404).send({ error: 'Conversation not found' });
+  });
   app.post('/api/bots/:botId/messages', secured, async (request, reply) => {
     const agent = requireAgent(store, request, reply);
     if (!agent) return;
-    const text = String(body(request.body).text ?? '').trim().slice(0, 5000);
-    if (!text) return reply.code(400).send({ error: 'Message is required' });
-    const task = store.createTask(request.userId, agent.id, text);
+    const input = body(request.body);
+    const attachments = attachmentInputs(input.attachments);
+    const text = String(input.text ?? '').trim().slice(0, 5000) || (attachments.length ? 'راجع الملفات المرفقة' : '');
+    if (!text) return reply.code(400).send({ error: 'Message or attachment is required' });
+    const task = store.createTask(request.userId, agent.id, text, attachments);
     harness.enqueue(task.id);
-    const { rows } = rowsFor(store, request.userId, agent.id);
-    return reply.code(201).send({ row: rows.find(row => row.body.type === 'message' && row.body.role === 'user' && row.body.text === text) ?? rows[rows.length - 1] });
+    const { rows } = rowsFor(store, request.userId, agent.id)!;
+    const row = [...rows].reverse().find(item => item.kind === 'message');
+    return reply.code(201).send({ row });
   });
   app.post('/api/bots/:botId/interrupt', secured, async (request, reply) => {
     const agent = requireAgent(store, request, reply);

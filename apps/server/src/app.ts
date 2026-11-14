@@ -336,7 +336,7 @@ function stringValue(value: unknown, max: number) {
 function param(request: FastifyRequest, name: string) {
   return String((request.params as Record<string, unknown>)[name] ?? '');
 }
-function attachmentInputs(value: unknown): AttachmentInput[] {
+export function attachmentInputs(value: unknown): AttachmentInput[] {
   if (value === undefined) return [];
   if (!Array.isArray(value) || value.length > 10) throw new Error('INVALID_ATTACHMENTS');
   let total = 0;

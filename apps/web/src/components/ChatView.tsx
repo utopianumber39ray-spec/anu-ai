@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { BotAvatarFor } from '../avatar/BotAvatar';
 import { api } from '../lib/api';
 import { botVars } from '../lib/colors';
@@ -19,7 +19,16 @@ export function ChatView() {
   const set = useStore((s) => s.set);
   const [menu, setMenu] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const [sentSeq, setSentSeq] = useState<number | null>(null);
+  const sentTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const rows = useMemo(() => sortedRows(transcript), [transcript]);
+  useEffect(() => () => clearTimeout(sentTimer.current), []);
+  useEffect(() => { setSentSeq(null); clearTimeout(sentTimer.current); }, [bot?.id]);
+  const sent = (seq: number) => {
+    setSentSeq(seq);
+    clearTimeout(sentTimer.current);
+    sentTimer.current = setTimeout(() => setSentSeq(null), 650);
+  };
 
   if (!bot) {
     return (
@@ -33,9 +42,9 @@ export function ChatView() {
 
   return (
     <main className="chat" style={botVars(bot.avatarColor)}>
-      <Transcript bot={bot} rows={rows} live={live} loaded={!!transcript?.loaded} />
+      <Transcript bot={bot} rows={rows} live={live} loaded={!!transcript?.loaded} sentSeq={sentSeq} />
       <VoiceCallBar />
-      <Composer bot={bot} running={!!live?.isRunning} />
+      <Composer bot={bot} running={!!live?.isRunning} onSent={sent} />
       <header className="chat__header">
         <MobileBackButton />
         <span className="chat__pill-anchor">
@@ -50,7 +59,8 @@ export function ChatView() {
               items={[
                 { label: detailsOpen ? 'Hide details' : 'Show details', hint: '⇧⌘,', onSelect: () => set({ detailsOpen: !detailsOpen }) },
                 { label: 'Open computer', onSelect: () => set({ viewerOpen: true }) },
-                { label: 'New conversation', onSelect: () => api.fresh(bot.id).then(() => flash('Started a new conversation')).catch((e) => flash(e.message)) },
+                { label: 'Conversations', onSelect: () => set({ modal: 'conversations' }) },
+                { label: 'New conversation', onSelect: () => api.fresh(bot.id).then(() => useStore.getState().loadRows(bot.id)).then(() => flash('Started a new conversation')).catch((e) => flash(e.message)) },
                 { label: 'Bot settings', onSelect: () => useConfigUI.getState().openBotSettings(bot.id) },
               ]}
             />

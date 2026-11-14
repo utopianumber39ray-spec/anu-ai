@@ -21,6 +21,8 @@ async function req<T>(method: string, path: string, body?: unknown): Promise<T> 
 }
 
 export interface AppsResponse { apps: Toolkit[]; connected: string[]; categories: string[]; total: number }
+export interface ConversationSummary { id: string; title: string; createdAt: number; lastMessageAt: number; active: boolean }
+export interface AttachmentInput { name: string; mimeType: string; base64: string }
 
 export interface RoomMember { id: string; name: string; label: string; avatarShape: string; avatarColor: string }
 
@@ -32,10 +34,12 @@ export const api = {
   bots: () => req<{ bots: Bot[]; live: LiveState[] }>('GET', '/bots'),
   createBot: (b: Pick<Bot, 'name' | 'description' | 'avatarShape' | 'avatarColor' | 'mode'>) => req<{ bot: Bot }>('POST', '/bots', b),
   markRead: (id: string) => req<{ ok: true }>('POST', `/bots/${id}/read`),
-  rows: (id: string) => req<{ generation: number; rows: Row[] }>('GET', `/bots/${id}/rows`),
-  send: (id: string, text: string) => req<{ row: Row }>('POST', `/bots/${id}/messages`, { text }),
+  rows: (id: string) => req<{ generation: number; conversationId: string; rows: Row[] }>('GET', `/bots/${id}/rows`),
+  send: (id: string, text: string, attachments: AttachmentInput[] = []) => req<{ row: Row }>('POST', `/bots/${id}/messages`, { text, attachments }),
   interrupt: (id: string) => req<{ ok: true }>('POST', `/bots/${id}/interrupt`),
   fresh: (id: string) => req<{ ok: true }>('POST', `/bots/${id}/fresh`),
+  conversations: (id: string) => req<{ conversations: ConversationSummary[] }>('GET', `/bots/${id}/conversations`),
+  selectConversation: (id: string, conversationId: string) => req<{ ok: true }>('POST', `/bots/${id}/conversations/${conversationId}`, {}),
 
   approve: (approvalId: string, decision: 'allow' | 'always' | 'deny') => req<{ ok: true }>('POST', `/approvals/${approvalId}`, { decision }),
   answer: (id: string, seq: number, answer: string) => req<{ ok: true }>('POST', `/bots/${id}/cards/${seq}/answer`, { answer }),

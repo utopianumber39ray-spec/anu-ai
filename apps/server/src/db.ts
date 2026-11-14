@@ -313,6 +313,20 @@ export class Store {
     return this.all('SELECT * FROM conversations WHERE user_id=? AND agent_id=? AND archived=0 ORDER BY last_message_at DESC', userId, agentId).map(fromConversation);
   }
 
+  conversationHistory(userId: string, agentId: string): Conversation[] {
+    return this.all('SELECT * FROM conversations WHERE user_id=? AND agent_id=? ORDER BY last_message_at DESC', userId, agentId).map(fromConversation);
+  }
+
+  selectConversation(userId: string, agentId: string, conversationId: string): Conversation | null {
+    const selected = this.conversation(userId, conversationId);
+    if (!selected || selected.agentId !== agentId) return null;
+    this.transaction(() => {
+      this.run('UPDATE conversations SET archived=1,updated_at=? WHERE user_id=? AND agent_id=?', now(), userId, agentId);
+      this.run('UPDATE conversations SET archived=0,updated_at=? WHERE id=? AND user_id=?', now(), conversationId, userId);
+    });
+    return this.conversation(userId, conversationId);
+  }
+
   conversation(userId: string, conversationId: string): Conversation | null {
     const row = this.one('SELECT * FROM conversations WHERE id=? AND user_id=?', conversationId, userId);
     return row ? fromConversation(row) : null;

@@ -10,6 +10,7 @@ import { ConnectAppsModal } from './components/modals/ConnectAppsModal';
 import { CreateBotModal } from './components/modals/CreateBotModal';
 import { CreateGroupModal } from './components/modals/CreateGroupModal';
 import { SearchModal } from './components/modals/SearchModal';
+import { ConversationsModal } from './components/modals/ConversationsModal';
 import { ConfigLayer } from './components/config/ConfigLayer';
 import { TasksView } from './components/config/TasksView';
 import { useConfigUI } from './configStore';
@@ -22,7 +23,8 @@ function Shell() {
   const mobileChatOpen = useStore((s) => s.mobileChatOpen);
   const mobile = useMobileLayout();
   const collapsed = useStore((s) => s.sidebarCollapsed) && !mobile;
-  const hasBot = useStore((s) => !!s.selectedBotId);
+  const selectedBot = useStore((s) => s.bots.find((bot) => bot.id === s.selectedBotId));
+  const hasBot = !!selectedBot;
   const view = useConfigUI((s) => s.view);
 
   useEffect(() => {
@@ -70,6 +72,7 @@ function Shell() {
       {modal === 'group' && <CreateGroupModal />}
       {modal === 'search' && <SearchModal />}
       {modal === 'apps' && <ConnectAppsModal />}
+      {modal === 'conversations' && selectedBot && <ConversationsModal bot={selectedBot} />}
       {viewerOpen && <ComputerViewer />}
       <ConfigLayer />
     </div>

@@ -4,10 +4,14 @@ export type IconName =
   | 'apps' | 'arrow_down' | 'chat_filled' | 'check' | 'chev_down' | 'chev_right' | 'clock' | 'close'
   | 'composer_plus' | 'copy' | 'edit' | 'file' | 'mic' | 'paperclip' | 'plus' | 'record' | 'save'
   | 'search' | 'share' | 'sidebar' | 'slack' | 'star' | 'voice_a' | 'voice_b'
+  | 'camera' | 'image' | 'tasks'
   // inline extras not in the icon font export
   | 'arrow_up' | 'arrow_right' | 'stop' | 'more' | 'monitor' | 'refresh';
 
 const INLINE: Partial<Record<IconName, string>> = {
+  camera: 'M9 5.5 10.4 3h3.2L15 5.5h3.5A3.5 3.5 0 0 1 22 9v8.5a3.5 3.5 0 0 1-3.5 3.5h-13A3.5 3.5 0 0 1 2 17.5V9a3.5 3.5 0 0 1 3.5-3.5H9Zm3 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9Zm0-2a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5Z',
+  image: 'M4.5 3h15A2.5 2.5 0 0 1 22 5.5v13a2.5 2.5 0 0 1-2.5 2.5h-15A2.5 2.5 0 0 1 2 18.5v-13A2.5 2.5 0 0 1 4.5 3Zm0 2a.5.5 0 0 0-.5.5v9.8l4.3-4.3a1 1 0 0 1 1.4 0l3.3 3.3 2.3-2.3a1 1 0 0 1 1.4 0l3.6 3.6V5.5a.5.5 0 0 0-.5-.5h-15ZM20 18.2l-3.8-3.8-2.3 2.3a1 1 0 0 1-1.4 0l-3.3-3.3L4 18.6c.13.25.31.4.5.4h15a.5.5 0 0 0 .5-.5v-.3ZM8 10a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z',
+  tasks: 'M10.6 5.3a1 1 0 0 1 .1 1.4l-4.4 5a1 1 0 0 1-1.5 0L3.3 10a1 1 0 1 1 1.5-1.4l.7.8 3.7-4.2a1 1 0 0 1 1.4-.1ZM13 7a1 1 0 1 0 0 2h7a1 1 0 1 0 0-2h-7Zm-2.4 6.3a1 1 0 0 1 .1 1.4l-4.4 5a1 1 0 0 1-1.5 0l-1.5-1.7a1 1 0 0 1 1.5-1.4l.7.8 3.7-4.2a1 1 0 0 1 1.4-.1ZM13 15a1 1 0 1 0 0 2h7a1 1 0 1 0 0-2h-7Z',
   arrow_right: 'M5 12a1 1 0 0 1 1-1h10.2l-4.3-4.3a1 1 0 0 1 1.4-1.4l6 6a1 1 0 0 1 0 1.4l-6 6a1 1 0 0 1-1.4-1.4l4.3-4.3H6a1 1 0 0 1-1-1Z',
   arrow_up: 'M12 4.5a1 1 0 0 1 .7.3l6 6a1 1 0 0 1-1.4 1.4L13 7.9V19a1 1 0 1 1-2 0V7.9l-4.3 4.3a1 1 0 1 1-1.4-1.4l6-6a1 1 0 0 1 .7-.3Z',
   stop: 'M7 6h10a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1Z',

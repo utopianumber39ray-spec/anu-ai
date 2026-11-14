@@ -6,6 +6,7 @@ import { configApi, type ComputerDetails } from '../../lib/configApi';
 import { relativeShort } from '../../lib/time';
 import { useConfigUI, type AppSection, type Theme } from '../../configStore';
 import { useStore } from '../../store';
+import { useMobileLayout } from '../../lib/mobileLayout';
 import { computerStatusText } from '../DetailsPanel';
 import { Icon } from '../Icon';
 import { ToolkitLogo } from '../ToolkitLogo';
@@ -25,33 +26,46 @@ export function AppSettings() {
   const section = useConfigUI((s) => s.appSettings);
   const close = useConfigUI((s) => s.closeAppSettings);
   const open = useConfigUI((s) => s.openAppSettings);
+  const mobile = useMobileLayout();
+  const menu = mobile && section === 'menu';
   useEffect(() => {
-    const k = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.querySelector('.modal-root')) { e.preventDefault(); close(); } };
+    const k = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || document.querySelector('.modal-root')) return;
+      e.preventDefault();
+      if (mobile && useConfigUI.getState().appSettings !== 'menu') open('menu');
+      else close();
+    };
     window.addEventListener('keydown', k);
     return () => window.removeEventListener('keydown', k);
-  }, [close]);
+  }, [close, open, mobile]);
   if (!section) return null;
   return createPortal(
-    <div className="app-settings" role="dialog" aria-modal="true" aria-label="Settings">
-      <aside className="app-settings__nav">
-        <button type="button" className="app-settings__back" onClick={close}><Glyph name="arrow_left" size={14} /> Back to Bots</button>
-        <div className="app-settings__heading">Settings</div>
-        {SECTIONS.map((s) => (
-          <button key={s.id} type="button" className={`cfg-nav__item${section === s.id ? ' is-active' : ''}`} onClick={() => open(s.id)} aria-current={section === s.id || undefined}>
-            {s.label}
-          </button>
-        ))}
-      </aside>
-      <div className="app-settings__main">
-        <button type="button" className="app-settings__close icon-btn" onClick={close} aria-label="Close settings" title="Close (Esc)"><Icon name="close" opacity={0.8} /></button>
-        <div className="app-settings__page">
-          {section === 'general' && <GeneralSection />}
-          {section === 'computer' && <ComputerSection />}
-          {section === 'permissions' && <PermissionsSection />}
-          {section === 'apps' && <AppsSection />}
-          {section === 'account' && <AccountSection />}
+    <div className={`app-settings${mobile ? ' is-mobile' : ''}${menu ? ' is-menu' : ''}`} role="dialog" aria-modal="true" aria-label="Settings">
+      {(!mobile || menu) && (
+        <aside className="app-settings__nav">
+          <button type="button" className="app-settings__back" onClick={close}><Glyph name="arrow_left" size={14} /> Back to Bots</button>
+          <div className="app-settings__heading">Settings</div>
+          {SECTIONS.map((s) => (
+            <button key={s.id} type="button" className={`cfg-nav__item${section === s.id ? ' is-active' : ''}`} onClick={() => open(s.id)} aria-current={section === s.id || undefined}>
+              {s.label}{mobile && <Icon name="chev_right" size={14} opacity={0.56} />}
+            </button>
+          ))}
+          {mobile && <button type="button" className="app-settings__close icon-btn" onClick={close} aria-label="Close settings" title="Close (Esc)"><Icon name="close" opacity={0.8} /></button>}
+        </aside>
+      )}
+      {!menu && section !== 'menu' && (
+        <div className="app-settings__main">
+          {mobile && <button type="button" className="app-settings__back app-settings__section-back" onClick={() => open('menu')}><Glyph name="arrow_left" size={14} /> Settings</button>}
+          <button type="button" className="app-settings__close icon-btn" onClick={close} aria-label="Close settings" title="Close (Esc)"><Icon name="close" opacity={0.8} /></button>
+          <div className="app-settings__page">
+            {section === 'general' && <GeneralSection />}
+            {section === 'computer' && <ComputerSection />}
+            {section === 'permissions' && <PermissionsSection />}
+            {section === 'apps' && <AppsSection />}
+            {section === 'account' && <AccountSection />}
+          </div>
         </div>
-      </div>
+      )}
     </div>,
     document.body,
   );

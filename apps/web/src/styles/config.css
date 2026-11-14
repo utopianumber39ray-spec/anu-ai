@@ -208,9 +208,27 @@
 
 @media (max-width: 760px) {
   .cfg-grid { grid-template-columns: 1fr; }
-  .cfg-nav { width: 132px; }
-  .app-settings__nav { width: 180px; }
 }
+
+.app-settings.is-mobile .app-settings__nav { position: relative; width: 100%; padding: 16px 12px; border-right: 0; }
+.app-settings.is-mobile .app-settings__heading { padding-top: 12px; font-size: 17px; color: var(--color-text-primary); }
+.app-settings.is-mobile .cfg-nav__item { height: 48px; padding: 0 12px; }
+.app-settings.is-mobile .app-settings__close { top: 16px; right: 12px; }
+.app-settings.is-mobile .app-settings__main { width: 100%; }
+.app-settings.is-mobile .app-settings__section-back { position: absolute; left: 12px; top: 18px; z-index: 1; margin: 0; }
+.app-settings.is-mobile .app-settings__page { gap: 24px; padding: 68px 20px 40px; }
+.app-settings.is-mobile .app-settings__head h1 { font-size: 20px; }
+.app-settings.is-mobile .theme-tiles { gap: 8px; }
+.app-settings.is-mobile .theme-tile__art { width: 132px; height: 84px; }
+.app-settings.is-mobile .cfg-row { flex-wrap: wrap; }
+.app-settings.is-mobile .cfg-row__text { min-width: 140px; }
+body:has(.app.is-mobile-layout) .modal-root:has(.bot-settings) { padding: 12px; }
+body:has(.app.is-mobile-layout) .bot-settings { width: 100%; height: 100%; max-width: 100%; max-height: 100%; }
+body:has(.app.is-mobile-layout) .bot-settings__body { flex-direction: column; }
+body:has(.app.is-mobile-layout) .bot-settings .cfg-nav { width: 100%; flex-direction: row; overflow-x: auto; padding: 8px; border-right: 0; border-bottom: 0.5px solid var(--color-border-tertiary); }
+body:has(.app.is-mobile-layout) .bot-settings .cfg-nav__item { width: auto; flex-shrink: 0; }
+body:has(.app.is-mobile-layout) .bot-settings .cfg-page { padding: 16px; }
+body:has(.app.is-mobile-preview) .app-settings { inset: 50% auto auto 50%; width: min(390px, 100vw); height: min(844px, 100dvh); transform: translate(-50%, -50%); border-radius: 24px; overflow: hidden; }
 
 /* knob contrasts with the "on" track (matters for black bots in dark mode) */
 .toggle.is-on .toggle__knob { background: var(--bot-on-action, #FFFFFF); }

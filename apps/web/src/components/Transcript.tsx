@@ -32,7 +32,7 @@ function buildItems(rows: Row[]): Item[] {
       continue;
     }
     if (b.type === 'message') {
-      if (!b.text && !b.streaming) continue;
+      if (!b.text && !b.streaming && !b.attachments?.length) continue;
       const side = b.role === 'user' && (!b.from || b.from.kind === 'voice') ? 'right' : 'left';
       const sender = b.from ? `${b.from.kind}:${b.from.id}` : b.role;
       const lastRow = last?.kind === 'group' ? last.rows[last.rows.length - 1] : null;
@@ -54,12 +54,28 @@ function cornerClass(i: number, n: number) {
   return ' is-mid';
 }
 
-const Bubble = memo(function Bubble({ row, side, pos }: { row: Row; side: 'left' | 'right'; pos: string }) {
+const Bubble = memo(function Bubble({ row, side, pos, isNew }: { row: Row; side: 'left' | 'right'; pos: string; isNew: boolean }) {
   const b = row.body as MessageBody;
   return (
-    <div className={`bubble-wrap is-${side}`}>
+    <div className={`bubble-wrap is-${side}${isNew ? ' is-new' : ''}`} data-row-seq={row.seq}>
       <div className={`bubble is-${side === 'right' ? 'user' : 'agent'}${pos}${b.streaming ? ' is-streaming' : ''}`}>
         {side === 'right' ? <div className="bubble__plain">{b.text}</div> : <Markdown text={b.text || ' '} />}
+        {b.attachments && b.attachments.length > 0 && (
+          <div className="bubble__attachments">
+            {b.attachments.map((file) => file.mimeType.startsWith('image/') ? (
+              <a key={file.id} className="bubble__attachment-image" href={`/api/artifacts/${file.id}/download`} download={file.name} aria-label={`Download ${file.name}`}>
+                <img src={`/api/artifacts/${file.id}/download`} alt={file.name} loading="lazy" />
+                <span className="bubble__attachment-name">{file.name}</span>
+              </a>
+            ) : (
+              <a key={file.id} className="bubble__attachment" href={`/api/artifacts/${file.id}/download`} download={file.name}>
+                <Icon name="file" size={18} opacity={0.76} />
+                <span className="bubble__attachment-name">{file.name}</span>
+                <span className="bubble__attachment-size">{file.size < 1024 ? `${file.size} B` : `${Math.ceil(file.size / 1024)} KB`}</span>
+              </a>
+            ))}
+          </div>
+        )}
         {b.citations && b.citations.length > 0 && (
           <div className="bubble__cites">
             {b.citations.slice(0, 6).map((c, i) => {
@@ -123,9 +139,9 @@ function SystemRow({ row }: { row: Row }) {
   return null;
 }
 
-interface Props { bot: Bot; rows: Row[]; live: LiveState | undefined; loaded: boolean }
+interface Props { bot: Bot; rows: Row[]; live: LiveState | undefined; loaded: boolean; sentSeq: number | null }
 
-export function Transcript({ bot, rows, live, loaded }: Props) {
+export function Transcript({ bot, rows, live, loaded, sentSeq }: Props) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const stick = useRef(true);
   const [showJump, setShowJump] = useState(false);
@@ -179,7 +195,7 @@ export function Transcript({ bot, rows, live, loaded }: Props) {
                 <div key={it.key} className={`group is-${it.side}`}>
                   {it.from && <SenderLabel from={it.from} />}
                   {it.rows.map((r, i) => (
-                    <Fragment key={r.seq}><Bubble row={r} side={it.side} pos={cornerClass(i, it.rows.length)} /></Fragment>
+                    <Fragment key={r.seq}><Bubble row={r} side={it.side} pos={cornerClass(i, it.rows.length)} isNew={r.seq === sentSeq} /></Fragment>
                   ))}
                 </div>
               );
