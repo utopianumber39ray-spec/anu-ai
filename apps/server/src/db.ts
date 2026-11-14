@@ -1,7 +1,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import type { Agent, AgentInput, Artifact, AttachmentInput, Memory, Message, Settings, Task, TaskEvent, TaskStatus, User } from '@anu/shared';
+import type { Agent, AgentInput, Artifact, AttachmentInput, Conversation, Memory, Message, Settings, Task, TaskEvent, TaskStatus, User } from '@anu/shared';
 
 export const now = () => new Date().toISOString();
 export const id = (prefix: string) => `${prefix}_${crypto.randomUUID()}`;
@@ -22,9 +22,15 @@ CREATE TABLE IF NOT EXISTS agents (
   created_at TEXT NOT NULL, updated_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS agents_user_idx ON agents(user_id, archived, created_at);
+CREATE TABLE IF NOT EXISTS conversations (
+  id TEXT PRIMARY KEY, user_id TEXT NOT NULL, agent_id TEXT NOT NULL,
+  title TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+  last_message_at TEXT NOT NULL, archived INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS conversations_agent_idx ON conversations(user_id, agent_id, archived, last_message_at DESC);
 CREATE TABLE IF NOT EXISTS tasks (
   id TEXT PRIMARY KEY, user_id TEXT NOT NULL, agent_id TEXT NOT NULL,
-  title TEXT NOT NULL, goal TEXT NOT NULL, status TEXT NOT NULL,
+  conversation_id TEXT NOT NULL DEFAULT '', title TEXT NOT NULL, goal TEXT NOT NULL, status TEXT NOT NULL,
   progress INTEGER NOT NULL DEFAULT 0, current_step TEXT NOT NULL DEFAULT '',
   result TEXT, error TEXT, cancel_requested INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL, updated_at TEXT NOT NULL, completed_at TEXT
@@ -38,7 +44,7 @@ CREATE TABLE IF NOT EXISTS task_events (
 CREATE INDEX IF NOT EXISTS events_task_idx ON task_events(task_id, seq);
 CREATE TABLE IF NOT EXISTS messages (
   id TEXT PRIMARY KEY, task_id TEXT, user_id TEXT NOT NULL, agent_id TEXT NOT NULL,
-  role TEXT NOT NULL, content TEXT NOT NULL, created_at TEXT NOT NULL
+  conversation_id TEXT NOT NULL DEFAULT '', role TEXT NOT NULL, content TEXT NOT NULL, created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS messages_agent_idx ON messages(agent_id, created_at);
 CREATE TABLE IF NOT EXISTS artifacts (
@@ -48,8 +54,23 @@ CREATE TABLE IF NOT EXISTS artifacts (
 );
 CREATE TABLE IF NOT EXISTS memories (
   id TEXT PRIMARY KEY, user_id TEXT NOT NULL, agent_id TEXT NOT NULL,
-  content TEXT NOT NULL, created_at TEXT NOT NULL
+  content TEXT NOT NULL, source TEXT NOT NULL DEFAULT 'manual', created_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS skills (
+  id TEXT PRIMARY KEY, user_id TEXT NOT NULL, agent_id TEXT NOT NULL,
+  name TEXT NOT NULL, description TEXT NOT NULL, instructions TEXT NOT NULL,
+  created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS skills_agent_idx ON skills(user_id, agent_id, created_at);
+CREATE TABLE IF NOT EXISTS routines (
+  id TEXT PRIMARY KEY, user_id TEXT NOT NULL, agent_id TEXT NOT NULL,
+  name TEXT NOT NULL, prompt TEXT NOT NULL, schedule TEXT NOT NULL,
+  time TEXT NOT NULL, weekday INTEGER NOT NULL DEFAULT 0, timezone TEXT NOT NULL,
+  enabled INTEGER NOT NULL DEFAULT 1, last_run_at TEXT, next_run_at TEXT NOT NULL,
+  created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS routines_due_idx ON routines(enabled, next_run_at);
+CREATE INDEX IF NOT EXISTS routines_agent_idx ON routines(user_id, agent_id, created_at);
 CREATE TABLE IF NOT EXISTS settings (
   user_id TEXT PRIMARY KEY, theme TEXT NOT NULL, language TEXT NOT NULL,
   haptics INTEGER NOT NULL, reduced_motion INTEGER NOT NULL
@@ -71,10 +92,18 @@ function fromAgent(row: Row): Agent {
   };
 }
 
-function fromTask(row: Row): Task {
+function fromConversation(row: Row): Conversation {
   return {
     id: text(row.id), userId: text(row.user_id), agentId: text(row.agent_id), title: text(row.title),
-    goal: text(row.goal), status: text(row.status) as Task['status'], progress: Number(row.progress),
+    createdAt: text(row.created_at), updatedAt: text(row.updated_at), lastMessageAt: text(row.last_message_at),
+    archived: bool(row.archived),
+  };
+}
+
+function fromTask(row: Row): Task {
+  return {
+    id: text(row.id), userId: text(row.user_id), agentId: text(row.agent_id), conversationId: text(row.conversation_id),
+    title: text(row.title), goal: text(row.goal), status: text(row.status) as Task['status'], progress: Number(row.progress),
     currentStep: text(row.current_step), result: row.result === null ? null : text(row.result),
     error: row.error === null ? null : text(row.error), createdAt: text(row.created_at),
     updatedAt: text(row.updated_at), completedAt: row.completed_at ? text(row.completed_at) : null,
@@ -87,7 +116,7 @@ function fromEvent(row: Row): TaskEvent {
 }
 
 function fromMessage(row: Row): Message {
-  return { id: text(row.id), taskId: row.task_id ? text(row.task_id) : null, agentId: text(row.agent_id),
+  return { id: text(row.id), taskId: row.task_id ? text(row.task_id) : null, conversationId: text(row.conversation_id), agentId: text(row.agent_id),
     role: text(row.role) as Message['role'], content: text(row.content), createdAt: text(row.created_at) };
 }
 
@@ -97,7 +126,7 @@ function fromArtifact(row: Row): Artifact {
 }
 
 function fromMemory(row: Row): Memory {
-  return { id: text(row.id), agentId: text(row.agent_id), content: text(row.content), createdAt: text(row.created_at) };
+  return { id: text(row.id), agentId: text(row.agent_id), content: text(row.content), source: text(row.source || 'manual') as Memory['source'], createdAt: text(row.created_at) };
 }
 
 export class Store {
@@ -108,8 +137,30 @@ export class Store {
     this.db = new DatabaseSync(path);
     this.db.exec('PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000;');
     this.db.exec(schema);
-    const columns = this.db.prepare('PRAGMA table_info(artifacts)').all().map(row => String(row.name));
-    if (!columns.includes('kind')) this.db.exec("ALTER TABLE artifacts ADD COLUMN kind TEXT NOT NULL DEFAULT 'output'");
+    this.migrate();
+    this.db.exec('CREATE INDEX IF NOT EXISTS tasks_conversation_idx ON tasks(conversation_id, created_at); CREATE INDEX IF NOT EXISTS messages_conversation_idx ON messages(conversation_id, created_at);');
+  }
+
+  private migrate() {
+    const additions: Record<string, string[]> = {
+      artifacts: ["kind TEXT NOT NULL DEFAULT 'output'"],
+      tasks: ["conversation_id TEXT NOT NULL DEFAULT ''"],
+      messages: ["conversation_id TEXT NOT NULL DEFAULT ''"],
+      memories: ["source TEXT NOT NULL DEFAULT 'manual'"],
+    };
+    for (const [table, columns] of Object.entries(additions)) {
+      const existing = this.db.prepare(`PRAGMA table_info(${table})`).all().map(row => String(row.name));
+      for (const definition of columns) {
+        const name = definition.split(' ')[0];
+        if (!existing.includes(name)) this.db.exec(`ALTER TABLE ${table} ADD COLUMN ${definition}`);
+      }
+    }
+    const agents = this.db.prepare('SELECT id,user_id,created_at FROM agents').all();
+    this.transaction(() => {
+      for (const agent of agents) this.ensureDefaultConversation(String(agent.user_id), String(agent.id), String(agent.created_at));
+      this.db.exec("UPDATE tasks SET conversation_id=(SELECT id FROM conversations WHERE conversations.user_id=tasks.user_id AND conversations.agent_id=tasks.agent_id ORDER BY created_at LIMIT 1) WHERE conversation_id=''");
+      this.db.exec("UPDATE messages SET conversation_id=(SELECT id FROM conversations WHERE conversations.user_id=messages.user_id AND conversations.agent_id=messages.agent_id ORDER BY created_at LIMIT 1) WHERE conversation_id=''");
+    });
   }
 
   private one<T extends Row = Row>(sql: string, ...params: Params): T | undefined {
@@ -179,6 +230,7 @@ export class Store {
       this.run(`INSERT INTO agents (id,user_id,name,role,instructions,personality,color,shape,tools,is_primary,pinned,archived,created_at,updated_at)
         VALUES (?,?,?,?,?,?,?,?,?,?,0,0,?,?)`, agentId, userId, input.name.trim(), input.role.trim(), input.instructions.trim(),
         input.personality, input.color, input.shape, JSON.stringify(input.tools), input.isPrimary ? 1 : 0, timestamp, timestamp);
+      this.insertConversation(userId, agentId, 'محادثة جديدة', timestamp, `conv_${agentId}_default`);
     });
     return this.agent(userId, agentId)!;
   }
@@ -205,15 +257,56 @@ export class Store {
     this.run('UPDATE agents SET archived=1,updated_at=? WHERE id=? AND user_id=?', now(), agentId, userId);
   }
 
-  createTask(userId: string, agentId: string, goal: string, attachments: AttachmentInput[] = []): Task {
+  private insertConversation(userId: string, agentId: string, title: string, timestamp: string, conversationId = id('conv')) {
+    this.run('INSERT INTO conversations (id,user_id,agent_id,title,created_at,updated_at,last_message_at,archived) VALUES (?,?,?,?,?,?,?,0)',
+      conversationId, userId, agentId, title, timestamp, timestamp, timestamp);
+    return conversationId;
+  }
+
+  private ensureDefaultConversation(userId: string, agentId: string, timestamp = now()) {
+    const existing = this.one('SELECT * FROM conversations WHERE user_id=? AND agent_id=? ORDER BY created_at LIMIT 1', userId, agentId);
+    if (existing) return fromConversation(existing);
+    const conversationId = this.insertConversation(userId, agentId, 'محادثة جديدة', timestamp, `conv_${agentId}_default`);
+    return this.conversation(userId, conversationId)!;
+  }
+
+  defaultConversation(userId: string, agentId: string): Conversation {
+    return this.ensureDefaultConversation(userId, agentId);
+  }
+
+  conversations(userId: string, agentId: string): Conversation[] {
+    return this.all('SELECT * FROM conversations WHERE user_id=? AND agent_id=? AND archived=0 ORDER BY last_message_at DESC', userId, agentId).map(fromConversation);
+  }
+
+  conversation(userId: string, conversationId: string): Conversation | null {
+    const row = this.one('SELECT * FROM conversations WHERE id=? AND user_id=?', conversationId, userId);
+    return row ? fromConversation(row) : null;
+  }
+
+  createConversation(userId: string, agentId: string, title = 'محادثة جديدة'): Conversation {
+    const timestamp = now();
+    const conversationId = this.insertConversation(userId, agentId, title.trim() || 'محادثة جديدة', timestamp);
+    return this.conversation(userId, conversationId)!;
+  }
+
+  updateConversation(userId: string, conversationId: string, patch: { title?: string; archived?: boolean }): Conversation | null {
+    const current = this.conversation(userId, conversationId);
+    if (!current) return null;
+    this.run('UPDATE conversations SET title=?,archived=?,updated_at=? WHERE id=? AND user_id=?',
+      patch.title?.trim() || current.title, patch.archived === undefined ? (current.archived ? 1 : 0) : (patch.archived ? 1 : 0), now(), conversationId, userId);
+    return this.conversation(userId, conversationId);
+  }
+
+  createTask(userId: string, agentId: string, goal: string, attachments: AttachmentInput[] = [], conversationId?: string): Task {
     const taskId = id('task');
     const title = goal.trim().replace(/\s+/g, ' ').slice(0, 72) || 'مرفقات للمراجعة';
     const createdAt = now();
+    const conversation = conversationId ? this.conversation(userId, conversationId) : this.defaultConversation(userId, agentId);
+    if (!conversation || conversation.agentId !== agentId || conversation.archived) throw new Error('INVALID_CONVERSATION');
     this.transaction(() => {
-      this.run('INSERT INTO tasks (id,user_id,agent_id,title,goal,status,progress,current_step,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)',
-        taskId, userId, agentId, title, goal, 'queued', 0, 'في قائمة العمل', createdAt, createdAt);
-      this.run('INSERT INTO messages (id,user_id,agent_id,task_id,role,content,created_at) VALUES (?,?,?,?,?,?,?)',
-        id('msg'), userId, agentId, taskId, 'user', goal, createdAt);
+      this.run('INSERT INTO tasks (id,user_id,agent_id,conversation_id,title,goal,status,progress,current_step,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
+        taskId, userId, agentId, conversation.id, title, goal, 'queued', 0, 'في قائمة العمل', createdAt, createdAt);
+      this.addMessage(userId, agentId, taskId, 'user', goal, conversation.id);
       for (const file of attachments) this.addArtifact(userId, taskId, file.name, file.mimeType, file.base64, 'input');
     });
     return this.task(userId, taskId)!;
@@ -256,16 +349,24 @@ export class Store {
     return this.all('SELECT * FROM task_events WHERE task_id=? AND task_id IN (SELECT id FROM tasks WHERE user_id=?) ORDER BY seq', taskId, userId).map(fromEvent);
   }
 
-  addMessage(userId: string, agentId: string, taskId: string | null, role: 'user' | 'agent', content: string): Message {
+  addMessage(userId: string, agentId: string, taskId: string | null, role: 'user' | 'agent', content: string, conversationId?: string): Message {
     const messageId = id('msg');
     const createdAt = now();
-    this.run('INSERT INTO messages (id,user_id,agent_id,task_id,role,content,created_at) VALUES (?,?,?,?,?,?,?)',
-      messageId, userId, agentId, taskId, role, content, createdAt);
-    return { id: messageId, taskId, agentId, role, content, createdAt };
+    const task = taskId ? this.task(userId, taskId) : null;
+    const conversation = conversationId ? this.conversation(userId, conversationId) : task ? this.conversation(userId, task.conversationId) : this.defaultConversation(userId, agentId);
+    if (!conversation || conversation.agentId !== agentId) throw new Error('INVALID_CONVERSATION');
+    this.run('INSERT INTO messages (id,user_id,agent_id,task_id,conversation_id,role,content,created_at) VALUES (?,?,?,?,?,?,?,?)',
+      messageId, userId, agentId, taskId, conversation.id, role, content, createdAt);
+    const title = conversation.title === 'محادثة جديدة' && role === 'user' && content.trim()
+      ? content.trim().replace(/\s+/g, ' ').slice(0, 60) : conversation.title;
+    this.run('UPDATE conversations SET title=?,updated_at=?,last_message_at=? WHERE id=?', title, createdAt, createdAt, conversation.id);
+    return { id: messageId, taskId, conversationId: conversation.id, agentId, role, content, createdAt };
   }
 
-  messages(userId: string, agentId: string): Message[] {
-    return this.all('SELECT * FROM messages WHERE user_id=? AND agent_id=? ORDER BY created_at LIMIT 200', userId, agentId).map(fromMessage);
+  messages(userId: string, agentId: string, conversationId?: string): Message[] {
+    const scope = conversationId ? 'AND conversation_id=?' : '';
+    const params = conversationId ? [userId, agentId, conversationId] : [userId, agentId];
+    return this.all(`SELECT * FROM (SELECT * FROM messages WHERE user_id=? AND agent_id=? ${scope} ORDER BY created_at DESC,id DESC LIMIT 200) ORDER BY created_at,id`, ...params).map(fromMessage);
   }
 
   taskMessages(userId: string, taskId: string): Message[] {
@@ -292,9 +393,9 @@ export class Store {
     return this.all('SELECT * FROM memories WHERE user_id=? AND agent_id=? ORDER BY created_at DESC LIMIT 50', userId, agentId).map(fromMemory);
   }
 
-  addMemory(userId: string, agentId: string, content: string): Memory {
-    const memory = { id: id('mem'), agentId, content, createdAt: now() };
-    this.run('INSERT INTO memories (id,user_id,agent_id,content,created_at) VALUES (?,?,?,?,?)', memory.id, userId, agentId, content, memory.createdAt);
+  addMemory(userId: string, agentId: string, content: string, source: Memory['source'] = 'manual'): Memory {
+    const memory = { id: id('mem'), agentId, content, source, createdAt: now() };
+    this.run('INSERT INTO memories (id,user_id,agent_id,content,source,created_at) VALUES (?,?,?,?,?,?)', memory.id, userId, agentId, content, source, memory.createdAt);
     return memory;
   }
 

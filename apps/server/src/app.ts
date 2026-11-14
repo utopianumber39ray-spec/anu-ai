@@ -2,11 +2,14 @@ import Fastify, { type FastifyReply, type FastifyRequest } from 'fastify';
 import cors from '@fastify/cors';
 import { createHash, randomBytes } from 'node:crypto';
 import { dirname, resolve } from 'node:path';
-import type { AgentInput, AgentShape, AttachmentInput, Bootstrap, Settings, TaskDetail } from '@anu/shared';
+import type { AgentInput, AgentShape, AttachmentInput, Bootstrap, Message, RoutineInput, SearchResults, Settings, TaskDetail } from '@anu/shared';
 import { Store } from './db.js';
 import { Harness } from './harness.js';
 import { HostServices } from './host.js';
 import { Sandbox, type SandboxMode } from './harness/sandbox.js';
+import { conversationMessages, createConversation, exportConversation, getConversation, listConversations, updateConversation } from './conversations.js';
+import { createSkill, deleteSkill, getSkill, listSkills, updateSkill } from './skills.js';
+import { createRoutine, deleteRoutine, getRoutine, listRoutines, RoutineScheduler, runRoutine as runRoutineRecord, updateRoutine } from './routines.js';
 
 const allowedTools = new Set(['notes', 'planner', 'calculator', 'files', 'web']);
 const shapes = new Set(['orb', 'pebble', 'arch', 'bloom', 'cube', 'spark']);
@@ -36,10 +39,20 @@ export async function createApp(options: AppOptions = {}) {
   );
   const harness = new Harness(store, sandbox, host, options.concurrency ?? 2);
   harness.recover();
+  const runRoutineTask = (routine: RoutineInput & { id: string; userId: string; agentId: string }) => {
+    if (!store.agent(routine.userId, routine.agentId)) return null;
+    const conversation = store.defaultConversation(routine.userId, routine.agentId);
+    const task = store.createTask(routine.userId, routine.agentId, routine.prompt, [], conversation.id);
+    harness.enqueue(task.id);
+    return task;
+  };
+  const routines = new RoutineScheduler({ store, run: runRoutineTask });
+  routines.start();
   const app = Fastify({ logger: false, bodyLimit: 36_000_000 });
   app.decorateRequest('userId', '');
   await app.register(cors, { origin: true, methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'] });
   app.addHook('onClose', async () => {
+    routines.stop();
     await harness.close();
     store.close();
   });
@@ -129,7 +142,87 @@ export async function createApp(options: AppOptions = {}) {
   app.get('/v1/agents/:agentId/messages', { preHandler: auth }, async (request, reply) => {
     const agentId = param(request, 'agentId');
     if (!store.agent(request.userId, agentId)) return reply.code(404).send({ error: 'NOT_FOUND' });
+    const conversationId = String((request.query as Record<string, unknown>).conversationId ?? '');
+    if (conversationId) {
+      const messages = conversationMessages(store, request.userId, conversationId, agentId);
+      return messages ? { messages } : reply.code(404).send({ error: 'NOT_FOUND' });
+    }
     return { messages: store.messages(request.userId, agentId) };
+  });
+  app.get('/v1/agents/:agentId/conversations', { preHandler: auth }, async (request, reply) => {
+    const agentId = param(request, 'agentId');
+    if (!store.agent(request.userId, agentId)) return reply.code(404).send({ error: 'NOT_FOUND' });
+    return { conversations: listConversations(store, request.userId, agentId) };
+  });
+  app.post('/v1/agents/:agentId/conversations', { preHandler: auth }, async (request, reply) => {
+    const agentId = param(request, 'agentId');
+    if (!store.agent(request.userId, agentId)) return reply.code(404).send({ error: 'NOT_FOUND' });
+    return reply.code(201).send(createConversation(store, request.userId, agentId, object(request.body ?? {})));
+  });
+  app.get('/v1/conversations/:conversationId', { preHandler: auth }, async (request, reply) => {
+    const conversationId = param(request, 'conversationId');
+    const conversation = getConversation(store, request.userId, conversationId);
+    if (!conversation) return reply.code(404).send({ error: 'NOT_FOUND' });
+    return { conversation, messages: conversationMessages(store, request.userId, conversationId) };
+  });
+  app.patch('/v1/conversations/:conversationId', { preHandler: auth }, async (request, reply) => {
+    const conversation = updateConversation(store, request.userId, param(request, 'conversationId'), object(request.body));
+    return conversation ?? reply.code(404).send({ error: 'NOT_FOUND' });
+  });
+  app.get('/v1/conversations/:conversationId/export', { preHandler: auth }, async (request, reply) => {
+    const query = object(request.query);
+    const format = query.format === 'text' ? 'text' : 'markdown';
+    const exported = exportConversation(store, request.userId, param(request, 'conversationId'), format);
+    if (!exported) return reply.code(404).send({ error: 'NOT_FOUND' });
+    return reply.type(exported.contentType)
+      .header('content-disposition', `attachment; filename="conversation"; filename*=UTF-8''${encodeURIComponent(exported.filename)}`)
+      .send(exported.content);
+  });
+  app.get('/v1/agents/:agentId/skills', { preHandler: auth }, async (request, reply) => {
+    const agentId = param(request, 'agentId');
+    if (!store.agent(request.userId, agentId)) return reply.code(404).send({ error: 'NOT_FOUND' });
+    return { skills: listSkills(store, request.userId, agentId) };
+  });
+  app.post('/v1/agents/:agentId/skills', { preHandler: auth }, async (request, reply) => {
+    const agentId = param(request, 'agentId');
+    if (!store.agent(request.userId, agentId)) return reply.code(404).send({ error: 'NOT_FOUND' });
+    return reply.code(201).send(createSkill(store, request.userId, agentId, request.body));
+  });
+  app.patch('/v1/skills/:skillId', { preHandler: auth }, async (request, reply) => {
+    const skillId = param(request, 'skillId');
+    const row = store.db.prepare('SELECT agent_id FROM skills WHERE id=? AND user_id=?').get(skillId, request.userId);
+    if (!row) return reply.code(404).send({ error: 'NOT_FOUND' });
+    return updateSkill(store, request.userId, String(row.agent_id), skillId, request.body);
+  });
+  app.delete('/v1/skills/:skillId', { preHandler: auth }, async (request, reply) => {
+    const skillId = param(request, 'skillId');
+    const row = store.db.prepare('SELECT agent_id FROM skills WHERE id=? AND user_id=?').get(skillId, request.userId);
+    if (!row) return reply.code(404).send({ error: 'NOT_FOUND' });
+    deleteSkill(store, request.userId, String(row.agent_id), skillId);
+    return { ok: true };
+  });
+  app.get('/v1/agents/:agentId/routines', { preHandler: auth }, async (request, reply) => {
+    const agentId = param(request, 'agentId');
+    if (!store.agent(request.userId, agentId)) return reply.code(404).send({ error: 'NOT_FOUND' });
+    return { routines: listRoutines(store, request.userId, agentId) };
+  });
+  app.post('/v1/agents/:agentId/routines', { preHandler: auth }, async (request, reply) => {
+    const agentId = param(request, 'agentId');
+    if (!store.agent(request.userId, agentId)) return reply.code(404).send({ error: 'NOT_FOUND' });
+    return reply.code(201).send(createRoutine(store, request.userId, agentId, object(request.body) as unknown as RoutineInput));
+  });
+  app.patch('/v1/routines/:routineId', { preHandler: auth }, async (request, reply) => {
+    const routine = updateRoutine(store, request.userId, param(request, 'routineId'), object(request.body));
+    return routine ?? reply.code(404).send({ error: 'NOT_FOUND' });
+  });
+  app.delete('/v1/routines/:routineId', { preHandler: auth }, async (request, reply) => {
+    if (!getRoutine(store, request.userId, param(request, 'routineId'))) return reply.code(404).send({ error: 'NOT_FOUND' });
+    deleteRoutine(store, request.userId, param(request, 'routineId'));
+    return { ok: true };
+  });
+  app.post('/v1/routines/:routineId/run', { preHandler: auth }, async (request, reply) => {
+    const task = runRoutineRecord(store, request.userId, param(request, 'routineId'), runRoutineTask);
+    return task ?? reply.code(404).send({ error: 'NOT_FOUND' });
   });
   app.get('/v1/agents/:agentId/memories', { preHandler: auth }, async (request, reply) => {
     const agentId = param(request, 'agentId');
@@ -161,7 +254,8 @@ export async function createApp(options: AppOptions = {}) {
     const attachments = attachmentInputs(body.attachments);
     if (!agentId || (!goal && !attachments.length)) throw new Error('INVALID_TASK');
     if (!store.agent(request.userId, agentId)) return reply.code(404).send({ error: 'NOT_FOUND' });
-    const task = store.createTask(request.userId, agentId, goal, attachments);
+    const conversationId = body.conversationId === undefined ? undefined : stringValue(body.conversationId, 120);
+    const task = store.createTask(request.userId, agentId, goal, attachments, conversationId);
     harness.enqueue(task.id);
     return reply.code(201).send(task);
   });
@@ -188,6 +282,24 @@ export async function createApp(options: AppOptions = {}) {
     return reply.type(artifact.mimeType)
       .header('content-disposition', `attachment; filename="download"; filename*=UTF-8''${encodeURIComponent(artifact.name)}`)
       .send(artifact.kind === 'input' ? Buffer.from(artifact.content, 'base64') : artifact.content);
+  });
+
+  app.get('/v1/search', { preHandler: auth }, async request => {
+    const query = stringValue((request.query as Record<string, unknown>).q, 120).toLocaleLowerCase();
+    const empty: SearchResults = { agents: [], conversations: [], messages: [], tasks: [] };
+    if (!query) return empty;
+    const agents = store.agents(request.userId);
+    const includes = (value: string) => value.toLocaleLowerCase().includes(query);
+    const messages: Message[] = agents.flatMap(agent => store.messages(request.userId, agent.id))
+      .filter(message => includes(message.content))
+      .sort((left, right) => right.createdAt.localeCompare(left.createdAt)).slice(0, 20);
+    return {
+      agents: agents.filter(agent => includes(`${agent.name} ${agent.role}`)).slice(0, 20),
+      conversations: agents.flatMap(agent => store.conversations(request.userId, agent.id))
+        .filter(conversation => includes(conversation.title)).slice(0, 20),
+      messages,
+      tasks: store.tasks(request.userId).filter(task => includes(`${task.title} ${task.goal}`)).slice(0, 20),
+    } satisfies SearchResults;
   });
 
   app.patch('/v1/settings', { preHandler: auth }, async request => {

@@ -1,6 +1,7 @@
 import type { Store } from './db.js';
 import type { HostServices } from './host.js';
 import { Sandbox } from './harness/sandbox.js';
+import { extractLearnedMemories } from './memory.js';
 
 export class Harness {
   private readonly queue: string[] = [];
@@ -16,12 +17,12 @@ export class Harness {
   ) {}
 
   recover() {
-    this.store.db.prepare("SELECT id,user_id,agent_id FROM tasks WHERE status IN ('queued','running')").all().forEach(row => {
+    this.store.db.prepare("SELECT id,user_id,agent_id,conversation_id FROM tasks WHERE status IN ('queued','running')").all().forEach(row => {
       const detail = 'توقف الخادم قبل اكتمال المهمة. أعد إرسالها عندما تكون جاهزًا.';
       const taskId = String(row.id);
       this.store.event(taskId, 'error', 'انقطع التنفيذ', detail, 'error');
       this.store.updateTask(taskId, 'failed', 'توقف بسبب إعادة تشغيل الخادم', 0, null, detail);
-      this.store.addMessage(String(row.user_id), String(row.agent_id ?? ''), taskId, 'agent', detail);
+      this.store.addMessage(String(row.user_id), String(row.agent_id ?? ''), taskId, 'agent', detail, String(row.conversation_id));
     });
   }
 
@@ -57,7 +58,7 @@ export class Harness {
     this.queue.splice(0, this.queue.length, ...this.queue.filter(id => id !== taskId));
     this.store.updateTask(taskId, 'cancelled', 'أوقفت المهمة', 0, null, null);
     this.store.event(taskId, 'error', 'تم إيقاف المهمة', 'أوقفت المهمة قبل بدء التنفيذ.', 'error');
-    this.store.addMessage(task.userId, task.agentId, taskId, 'agent', 'تم إيقاف المهمة.');
+    this.store.addMessage(task.userId, task.agentId, taskId, 'agent', 'تم إيقاف المهمة.', task.conversationId);
   }
 
   private pump() {
@@ -82,17 +83,25 @@ export class Harness {
       const detail = 'الوكيل لم يعد متاحًا. اختر وكيلًا آخر وأعد إرسال المهمة.';
       this.store.updateTask(taskId, 'failed', 'تعذر بدء المهمة', 0, null, detail);
       this.store.event(taskId, 'error', 'الوكيل غير متاح', detail, 'error');
-      this.store.addMessage(task.userId, task.agentId, taskId, 'agent', detail);
+      this.store.addMessage(task.userId, task.agentId, taskId, 'agent', detail, task.conversationId);
       return;
     }
     this.active.add(taskId);
     this.store.updateTask(taskId, 'running', 'فهم الهدف', 4);
     this.store.event(taskId, 'step', 'بدأ العمل', `يعمل ${agent.name} على مهمتك الآن.`, 'active');
     try {
+      const history = this.store.messages(task.userId, agent.id, task.conversationId)
+        .filter(message => message.taskId !== taskId)
+        .slice(-16)
+        .map(message => ({ role: message.role, content: message.content }));
+      const skills = this.store.db.prepare('SELECT name,description,instructions FROM skills WHERE user_id=? AND agent_id=? ORDER BY created_at LIMIT 20')
+        .all(task.userId, agent.id).map(row => ({ name: String(row.name), description: String(row.description), instructions: String(row.instructions) }));
       const output = await this.runSandbox(taskId, {
         title: task.title,
         goal: task.goal,
         modelEnabled: this.host.modelEnabled,
+        history,
+        skills,
         memories: this.store.memories(task.userId, agent.id).map(memory => memory.content),
         attachments: this.store.artifacts(task.userId, taskId).filter(file => file.kind === 'input'),
         agent: {
@@ -109,7 +118,9 @@ export class Harness {
       });
       for (const artifact of output.artifacts) this.store.addArtifact(task.userId, taskId, artifact.name, artifact.mimeType, artifact.content, 'output');
       this.store.updateTask(taskId, 'completed', 'اكتمل العمل', 100, output.result);
-      this.store.addMessage(task.userId, task.agentId, taskId, 'agent', output.result);
+      this.store.addMessage(task.userId, task.agentId, taskId, 'agent', output.result, task.conversationId);
+      void extractLearnedMemories({ store: this.store, host: this.host, userId: task.userId, agentId: task.agentId, taskId, conversationId: task.conversationId })
+        .catch(error => console.warn('ANU_MEMORY_LEARNING_FAILED', error instanceof Error ? error.message : String(error)));
     } catch (error) {
       const current = this.store.taskById(taskId);
       const cancelled = Boolean(current?.cancelRequested) || error instanceof Error && error.message === 'CANCELLED';
@@ -117,7 +128,7 @@ export class Harness {
       const detail = cancelled ? 'أوقفت المهمة بناءً على طلبك.' : friendlyError(error);
       this.store.updateTask(taskId, cancelled ? 'cancelled' : 'failed', cancelled ? 'أوقفت المهمة' : 'تعذر إكمال المهمة', cancelled ? 0 : 100, null, cancelled ? null : detail);
       this.store.event(taskId, 'error', cancelled ? 'تم إيقاف المهمة' : 'تعذر إكمال المهمة', detail, 'error');
-      this.store.addMessage(task.userId, task.agentId, taskId, 'agent', cancelled ? 'تم إيقاف المهمة.' : 'تعذر إكمال المهمة. يمكنك إعادة المحاولة.');
+      this.store.addMessage(task.userId, task.agentId, taskId, 'agent', cancelled ? 'تم إيقاف المهمة.' : 'تعذر إكمال المهمة. يمكنك إعادة المحاولة.', task.conversationId);
     } finally {
       this.active.delete(taskId);
       this.pump();

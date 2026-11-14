@@ -37,10 +37,26 @@ export interface AgentInput {
   isPrimary?: boolean;
 }
 
+export interface Conversation {
+  id: string;
+  userId: string;
+  agentId: string;
+  title: string;
+  createdAt: string;
+  updatedAt: string;
+  lastMessageAt: string;
+  archived: boolean;
+}
+
+export interface ConversationInput {
+  title?: string;
+}
+
 export interface Task {
   id: string;
   userId: string;
   agentId: string;
+  conversationId: string;
   title: string;
   goal: string;
   status: 'queued' | 'running' | 'completed' | 'failed' | 'cancelled';
@@ -84,6 +100,7 @@ export interface AttachmentInput {
 export interface Message {
   id: string;
   taskId: string | null;
+  conversationId: string;
   agentId: string;
   role: 'user' | 'agent';
   content: string;
@@ -94,7 +111,58 @@ export interface Memory {
   id: string;
   agentId: string;
   content: string;
+  source: 'manual' | 'learned';
   createdAt: string;
+}
+
+export interface Skill {
+  id: string;
+  agentId: string;
+  name: string;
+  description: string;
+  instructions: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SkillInput {
+  name: string;
+  description: string;
+  instructions: string;
+}
+
+export interface Routine {
+  id: string;
+  userId: string;
+  agentId: string;
+  name: string;
+  prompt: string;
+  schedule: 'daily' | 'weekly';
+  time: string;
+  weekday: number;
+  timezone: string;
+  enabled: boolean;
+  lastRunAt: string | null;
+  nextRunAt: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface RoutineInput {
+  name: string;
+  prompt: string;
+  schedule: 'daily' | 'weekly';
+  time: string;
+  weekday?: number;
+  timezone?: string;
+  enabled?: boolean;
+}
+
+export interface SearchResults {
+  agents: Agent[];
+  conversations: Conversation[];
+  messages: Message[];
+  tasks: Task[];
 }
 
 export interface Settings {
@@ -123,4 +191,5 @@ export interface TaskInput {
   agentId: string;
   goal: string;
   attachments: AttachmentInput[];
+  conversationId?: string;
 }

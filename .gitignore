@@ -1,13 +1,8 @@
 node_modules/
-.expo/
 dist/
-web-build/
 data/
-.playwright-mcp/
 test-results/
 coverage/
-.taste-skill/
-.unlazy/
 .env
 .env.*
 !.env.example
