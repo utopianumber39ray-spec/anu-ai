@@ -19,6 +19,8 @@
 .create-modal form { display: flex; flex-direction: column; min-height: 0; }
 .create-modal__body { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 16px; overflow-y: auto; }
 .create-modal__name { width: 407px; max-width: 100%; text-align: center; }
+.create-modal__job { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; width: 407px; max-width: 100%; color: var(--color-text-secondary); font-size: 12px; line-height: 16px; }
+.create-modal__job textarea { width: 100%; min-height: 68px; resize: vertical; line-height: 20px; }
 .shape-grid { display: flex; flex-direction: column; gap: 8px; padding: 6px 0; width: 407px; max-width: 100%; }
 .shape-grid__row { display: flex; justify-content: center; gap: 8px; }
 .shape-cell { display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 12px; }

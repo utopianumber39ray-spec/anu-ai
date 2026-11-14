@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import type { Bot, ComputerState, LiveState, Routine, Row, ServerEvent, User } from '@shared/types';
 import { api } from './lib/api';
+import { isMobileLayout } from './lib/mobileLayout';
 
 export type ModalKind = 'create' | 'search' | 'apps' | 'group' | null;
 
@@ -97,11 +98,11 @@ export const useStore = create<State>((set, get) => ({
   },
 
   openMobileChat() {
-    set({ mobileChatOpen: true, ...(window.matchMedia('(max-width: 600px)').matches ? { detailsOpen: false } : {}) });
+    set({ mobileChatOpen: true, ...(isMobileLayout() ? { detailsOpen: false } : {}) });
   },
 
   closeMobileChat() {
-    set({ mobileChatOpen: false, ...(window.matchMedia('(max-width: 600px)').matches ? { detailsOpen: false } : {}) });
+    set({ mobileChatOpen: false, ...(isMobileLayout() ? { detailsOpen: false } : {}) });
   },
 
   async loadRows(id) {

@@ -193,10 +193,11 @@ export function registerWebRoutes(app: FastifyInstance, store: Store, harness: H
   app.post('/api/bots', secured, async (request, reply) => {
     const input = body(request.body);
     const name = String(input.name ?? '').trim().slice(0, 60);
+    const job = String(input.description ?? '').trim().slice(0, 500);
     if (!name) return reply.code(400).send({ error: 'Bot name is required' });
     const agent = store.createAgent(request.userId, {
-      name, role: 'Your personal assistant. Hand it a task and it will see it through.',
-      instructions: 'Help the user complete practical tasks clearly and honestly.', personality: 'Calm and precise',
+      name, role: job || 'Your personal assistant. Hand it a task and it will see it through.',
+      instructions: job || 'Help the user complete practical tasks clearly and honestly.', personality: 'Calm and precise',
       color: colorHex(input.avatarColor), shape: shapeName(input.avatarShape), tools: ['notes', 'planner', 'calculator', 'files', 'web'],
     });
     store.updateAgentMeta(request.userId, agent.id, { mode: input.mode === 'teammate' ? 'teammate' : 'personal' });

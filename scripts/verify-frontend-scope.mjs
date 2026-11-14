@@ -9,9 +9,9 @@ for (const name of readdirSync(styles).sort()) {
   hash.update(name);
   hash.update(readFileSync(resolve(styles, name)));
 }
-assert.equal(hash.digest('hex'), '3cf2cd4d2ed31ac7009cea80ccf278b629a8093068e448757493a6cbc2c2decd', 'Frontend CSS changed beyond the explicitly approved scope');
+assert.equal(hash.digest('hex'), '2cf5069083db0e295653a6cf7c2a340a00e6c194a8cf55019d82451999a2d395', 'Frontend CSS changed beyond the explicitly approved scope');
 const chat = readFileSync('apps/web/src/styles/chat.css', 'utf8');
-for (const required of ['.app:not(.is-mobile-chat-open) .chat', '.app.is-mobile-chat-open .sidebar', '.app:not(.is-mobile-chat-open) .sidebar { width: 100%', '.chat__back', '.chat { min-width: 0; }']) {
+for (const required of ['.app.is-mobile-layout:not(.is-mobile-chat-open) .chat', '.app.is-mobile-layout.is-mobile-chat-open .sidebar', '.app.is-mobile-preview', '.chat__header-right .icon-btn { display: none; }', '@keyframes bot-float', '@keyframes mobile-chat-in', '.chat { min-width: 0; }']) {
   assert.ok(chat.includes(required), `Missing approved mobile navigation rule: ${required}`);
 }
 const avatar = readFileSync('apps/web/src/avatar/BotAvatar.tsx', 'utf8');

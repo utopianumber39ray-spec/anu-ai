@@ -5,10 +5,10 @@ export type IconName =
   | 'composer_plus' | 'copy' | 'edit' | 'file' | 'mic' | 'paperclip' | 'plus' | 'record' | 'save'
   | 'search' | 'share' | 'sidebar' | 'slack' | 'star' | 'voice_a' | 'voice_b'
   // inline extras not in the icon font export
-  | 'arrow_up' | 'arrow_left' | 'stop' | 'more' | 'monitor' | 'refresh';
+  | 'arrow_up' | 'arrow_right' | 'stop' | 'more' | 'monitor' | 'refresh';
 
 const INLINE: Partial<Record<IconName, string>> = {
-  arrow_left: 'M19 12a1 1 0 0 1-1 1H7.8l4.3 4.3a1 1 0 0 1-1.4 1.4l-6-6a1 1 0 0 1 0-1.4l6-6a1 1 0 0 1 1.4 1.4L7.8 11H18a1 1 0 0 1 1 1Z',
+  arrow_right: 'M5 12a1 1 0 0 1 1-1h10.2l-4.3-4.3a1 1 0 0 1 1.4-1.4l6 6a1 1 0 0 1 0 1.4l-6 6a1 1 0 0 1-1.4-1.4l4.3-4.3H6a1 1 0 0 1-1-1Z',
   arrow_up: 'M12 4.5a1 1 0 0 1 .7.3l6 6a1 1 0 0 1-1.4 1.4L13 7.9V19a1 1 0 1 1-2 0V7.9l-4.3 4.3a1 1 0 1 1-1.4-1.4l6-6a1 1 0 0 1 .7-.3Z',
   stop: 'M7 6h10a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1Z',
   more: 'M5 10.25a1.75 1.75 0 1 1 0 3.5 1.75 1.75 0 0 1 0-3.5Zm7 0a1.75 1.75 0 1 1 0 3.5 1.75 1.75 0 0 1 0-3.5Zm7 0a1.75 1.75 0 1 1 0 3.5 1.75 1.75 0 0 1 0-3.5Z',

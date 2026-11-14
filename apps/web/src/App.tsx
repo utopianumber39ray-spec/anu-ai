@@ -13,17 +13,21 @@ import { SearchModal } from './components/modals/SearchModal';
 import { ConfigLayer } from './components/config/ConfigLayer';
 import { TasksView } from './components/config/TasksView';
 import { useConfigUI } from './configStore';
-import { useMediaQuery } from './lib/useMediaQuery';
+import { mobilePreview, useMobileLayout } from './lib/mobileLayout';
 
 function Shell() {
   const detailsOpen = useStore((s) => s.detailsOpen);
   const modal = useStore((s) => s.modal);
   const viewerOpen = useStore((s) => s.viewerOpen);
   const mobileChatOpen = useStore((s) => s.mobileChatOpen);
-  const mobile = useMediaQuery('(max-width: 600px)');
+  const mobile = useMobileLayout();
   const collapsed = useStore((s) => s.sidebarCollapsed) && !mobile;
   const hasBot = useStore((s) => !!s.selectedBotId);
   const view = useConfigUI((s) => s.view);
+
+  useEffect(() => {
+    if (mobile) useStore.getState().closeMobileChat();
+  }, [mobile]);
 
   useEffect(() => {
     const st = useStore.getState();
@@ -58,7 +62,7 @@ function Shell() {
   }, []);
 
   return (
-    <div className={`app${collapsed ? ' is-sidebar-collapsed' : ''}${mobileChatOpen || view === 'tasks' ? ' is-mobile-chat-open' : ''}${detailsOpen && hasBot && view === 'chat' ? ' has-details' : ''}`}>
+    <div className={`app${mobile ? ' is-mobile-layout' : ''}${mobilePreview ? ' is-mobile-preview' : ''}${collapsed ? ' is-sidebar-collapsed' : ''}${mobileChatOpen || view === 'tasks' ? ' is-mobile-chat-open' : ''}${detailsOpen && hasBot && view === 'chat' ? ' has-details' : ''}`}>
       <Sidebar />
       {view === 'tasks' ? <TasksView /> : <ChatView />}
       {detailsOpen && hasBot && view === 'chat' && <DetailsPanel />}

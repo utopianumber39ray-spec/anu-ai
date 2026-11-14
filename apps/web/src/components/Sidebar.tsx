@@ -5,7 +5,7 @@ import type { Bot } from '@shared/types';
 import { BotAvatarFor } from '../avatar/BotAvatar';
 import { displayName, useStore } from '../store';
 import { api } from '../lib/api';
-import { useMediaQuery } from '../lib/useMediaQuery';
+import { useMobileLayout } from '../lib/mobileLayout';
 import { Icon } from './Icon';
 import { Menu } from './Menu';
 
@@ -44,7 +44,7 @@ export function Sidebar() {
   const inTasks = useConfigUI((s) => s.view === 'tasks');
   const selectedBotId = inTasks ? null : storeSelectedBotId; // nothing highlighted while the Tasks view is open
   const user = useStore((s) => s.user);
-  const mobile = useMediaQuery('(max-width: 600px)');
+  const mobile = useMobileLayout();
   const collapsed = useStore((s) => s.sidebarCollapsed) && !mobile;
   const set = useStore((s) => s.set);
   const storeSelectBot = useStore((s) => s.selectBot);

@@ -58,6 +58,7 @@ try {
     assert.equal(await shapeChoices.nth(index).locator('path[fill="#FFFFFF"]:not([stroke])').count(), 1, 'Eye holes must reveal the white underlay');
   }
   assert.ok(await page.evaluate(() => !!document.querySelector('[role="dialog"]')?.contains(document.activeElement)), 'Dialog does not contain keyboard focus');
+  assert.equal(await page.locator('.create-modal__preview').evaluate(el => getComputedStyle(el).animationName), 'bot-float');
   await page.screenshot({ path: resolve(shots, 'geometry-picker.png'), fullPage: true });
   await page.keyboard.press('Escape');
   await dialog.waitFor({ state: 'hidden' });
@@ -65,9 +66,11 @@ try {
   assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('aria-label')), 'New Bot');
   await newBotButton.click();
   await page.getByRole('textbox', { name: 'Bot name' }).fill('Geometry Bot');
+  await page.getByRole('textbox', { name: 'Upcoming', exact: true }).fill('Check geometric calculations');
   await page.getByRole('radio', { name: 'diamond', exact: true }).click();
   await page.getByRole('button', { name: 'Create', exact: true }).click();
   await page.getByRole('textbox', { name: 'Message Geometry Bot', exact: true }).waitFor({ state: 'visible' });
+  await page.locator('.chat').getByText('Check geometric calculations', { exact: true }).waitFor({ state: 'visible' });
 
   await layout(page, 'desktop');
   await page.locator('.account__btn').click();
@@ -81,7 +84,8 @@ try {
   await page.setViewportSize({ width: 768, height: 1024 });
   await layout(page, 'tablet');
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByRole('button', { name: 'Back to Bots', exact: true }).click();
+  await page.locator('.sidebar').waitFor({ state: 'visible' });
+  assert.equal(await page.getByRole('button', { name: 'Back to Bots', exact: true }).isVisible(), false, 'Switching to phone must open the Bots home');
   assert.equal(await page.getByRole('textbox', { name: /^Message / }).count(), 0, 'Phone home must not show a compressed chat rail');
   assert.equal(await page.locator('.sidebar').evaluate(el => el.getBoundingClientRect().width), 390);
   assert.equal(await page.locator('.traffic-lights').count(), 0);
@@ -91,6 +95,8 @@ try {
   await page.getByRole('button', { name: 'New Bot', exact: true }).click();
   const mobileCreate = page.getByRole('dialog', { name: 'Create New Bot' });
   await mobileCreate.waitFor({ state: 'visible' });
+  await page.waitForTimeout(250);
+  assert.ok(await mobileCreate.getByRole('textbox', { name: 'Upcoming', exact: true }).isVisible(), 'Bot job field is missing on phone');
   const createBox = await mobileCreate.boundingBox();
   assert.ok(createBox && createBox.x >= 0 && createBox.x + createBox.width <= 390, 'Phone New Bot dialog is outside the viewport');
   await page.screenshot({ path: resolve(shots, 'phone-create.png'), fullPage: true });
@@ -100,17 +106,23 @@ try {
   await layout(page, 'phone');
   const chatBox = await page.locator('.chat').boundingBox();
   assert.equal(chatBox?.width, 390, 'Phone chat must fill the viewport without a bot rail');
-  await page.getByRole('button', { name: 'Back to Bots', exact: true }).click();
+  const backButton = page.getByRole('button', { name: 'Back to Bots', exact: true });
+  const backBox = await backButton.boundingBox();
+  assert.ok(backBox && backBox.x > 300, 'Phone back button must be on the right');
+  assert.equal(await page.getByRole('button', { name: 'Show details', exact: true }).isVisible(), false, 'Phone must hide the desktop details button');
+  await backButton.click();
   await page.locator('.bot-row').filter({ hasText: 'Geometry Bot' }).click();
   const mobileComposer = page.getByRole('textbox', { name: 'Message Geometry Bot', exact: true });
   await mobileComposer.fill('احسب 2 * 3');
   await mobileComposer.press('Enter');
   await page.locator('.chat').getByText('الناتج', { exact: false }).first().waitFor({ state: 'visible', timeout: 20000 });
-  await page.getByRole('button', { name: 'Show details' }).click();
+  await page.locator('.chat__pill').click();
+  await page.getByRole('menuitem', { name: 'Show details' }).click();
   await page.waitForTimeout(250);
   const mobileDetails = page.getByRole('complementary', { name: 'Conversation details' });
   const detailsBox = await mobileDetails.boundingBox();
   assert.ok(detailsBox && detailsBox.x >= 0 && detailsBox.x + detailsBox.width <= 390, 'Phone details panel is outside the viewport');
+  assert.equal(await page.getByText('Add to Slack', { exact: false }).count(), 0, 'Slack must be removed from bot settings');
   await page.screenshot({ path: resolve(shots, 'phone-details.png'), fullPage: true });
   await page.getByRole('button', { name: 'Close details' }).click();
   await page.reload({ waitUntil: 'networkidle' });
@@ -119,6 +131,19 @@ try {
   await page.locator('.bot-row').filter({ hasText: 'Geometry Bot' }).click();
   await page.getByRole('textbox', { name: /^Message / }).waitFor({ state: 'visible', timeout: 15000 });
   assert.equal(await page.getByRole('button', { name: 'Continue with email' }).count(), 0);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`${base}/?view=mobile`, { waitUntil: 'networkidle' });
+  await page.locator('.bot-row').filter({ hasText: 'Geometry Bot' }).waitFor({ state: 'visible', timeout: 15000 });
+  const previewBox = await page.locator('.app').boundingBox();
+  assert.equal(previewBox?.width, 390, 'Desktop phone preview must be 390px wide');
+  assert.ok(previewBox && previewBox.x > 0, 'Desktop phone preview must be centred');
+  const previewSize = await page.evaluate(() => ({ viewport: innerHeight, page: document.documentElement.scrollHeight }));
+  assert.ok(previewSize.page <= previewSize.viewport + 1, `Desktop phone preview has vertical overflow: ${JSON.stringify(previewSize)}`);
+  assert.equal(await page.getByRole('textbox', { name: /^Message / }).count(), 0, 'Desktop phone preview must start on the Bots home');
+  await page.screenshot({ path: resolve(shots, 'desktop-mobile-preview.png'), fullPage: true });
+  await page.locator('.bot-row').filter({ hasText: 'Geometry Bot' }).click();
+  await page.getByRole('textbox', { name: 'Message Geometry Bot', exact: true }).waitFor({ state: 'visible' });
+  await page.screenshot({ path: resolve(shots, 'desktop-mobile-preview-chat.png'), fullPage: true });
   assert.deepEqual(errors, [], errors.join('\n'));
   console.log('ANU_UI_VERIFIED');
 } finally {

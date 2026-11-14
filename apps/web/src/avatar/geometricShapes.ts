@@ -24,7 +24,7 @@ function roundedPolygon(points: Point[], radius: number) {
 }
 
 function eye(cx: number, cy: number) {
-  return `M${cx - 2} ${cy - 11}C${cx + 3} ${cy - 13} ${cx + 7} ${cy - 10} ${cx + 8} ${cy - 7}L${cx + 16} ${cy + 8}C${cx + 18} ${cy + 13} ${cx + 14} ${cy + 16} ${cx + 10} ${cy + 15}C${cx + 7} ${cy + 14} ${cx + 5} ${cy + 12} ${cx + 4} ${cy + 9}L${cx - 4} ${cy - 6}C${cx - 6} ${cy - 10} ${cx - 5} ${cy - 12} ${cx - 2} ${cy - 11}Z`;
+  return `M${cx - 3} ${cy - 10}C${cx - 6} ${cy - 12} ${cx - 9} ${cy - 10} ${cx - 8} ${cy - 6}L${cx + 1} ${cy + 9}C${cx + 3} ${cy + 13} ${cx + 8} ${cy + 13} ${cx + 10} ${cy + 9}L${cx + 1} ${cy - 7}C${cx} ${cy - 10} ${cx - 1} ${cy - 11} ${cx - 3} ${cy - 10}Z`;
 }
 
 function hull(points: Point[]): Point[] {
@@ -42,16 +42,16 @@ function hull(points: Point[]): Point[] {
   return [...half(sorted), ...half([...sorted].reverse())];
 }
 
-function solid(face: Point[], radius = 6): ShapeDef {
-  const front = face.map(([x, y]): Point => [64 + x + y * 0.15, 80 + y]);
-  const back = front.map(([x, y]): Point => [x + 28, y - 24]);
+function solid(face: Point[], radius = 8): ShapeDef {
+  const front = face.map(([x, y]): Point => [58 + x + y * 0.22, 86 + y]);
+  const back = front.map(([x, y]): Point => [x + 24, y - 18]);
   const depth = hull([...front, ...back]);
   const left = Math.min(...depth.map(p => p[0]));
   const right = Math.max(...depth.map(p => p[0]));
   const top = Math.min(...depth.map(p => p[1]));
   const bottom = Math.max(...depth.map(p => p[1]));
   const outline = roundedPolygon(depth.map(([x, y]): Point => [15 + (x - left) * 114 / (right - left), 20 + (y - top) * 104 / (bottom - top)]), radius);
-  const eyes = `${eye(69, 72)}${eye(89, 64)}`;
+  const eyes = `${eye(61, 70)}${eye(89, 62)}`;
   return { viewBox, d: `${outline}${eyes}`, outline, eyes };
 }
 
@@ -60,18 +60,18 @@ function ellipse(rx: number, ry: number): Point[] {
 }
 
 export const GEOMETRIC_SHAPES: Record<string, ShapeDef> = {
-  rounded: solid([[-32, -32], [32, -32], [32, 32], [-32, 32]], 8),
+  rounded: solid([[-32, -32], [32, -32], [32, 32], [-32, 32]], 10),
   hex: solid([[-35, -24], [0, -40], [35, -24], [35, 24], [0, 40], [-35, 24]]),
-  diamond: solid([[0, -43], [38, 0], [0, 43], [-38, 0]], 7),
-  oval: solid(ellipse(35, 42), 4),
-  capsule: solid(ellipse(43, 30), 4),
-  arch: solid([[-35, 39], [-35, 0], ...Array.from({ length: 13 }, (_, i): Point => [Math.cos(Math.PI - i * Math.PI / 12) * 35, -Math.sin(Math.PI - i * Math.PI / 12) * 39]), [35, 39]], 5),
+  diamond: solid([[0, -43], [44, 0], [0, 43], [-44, 0]], 7),
+  oval: solid(ellipse(35, 42), 5),
+  capsule: solid(ellipse(43, 30), 5),
+  arch: solid([[-35, 39], [-35, 0], ...Array.from({ length: 13 }, (_, i): Point => [Math.cos(Math.PI - i * Math.PI / 12) * 35, -Math.sin(Math.PI - i * Math.PI / 12) * 39]), [35, 39]], 8),
   shield: solid([[-35, -30], [0, -41], [35, -30], [35, 12], [0, 43], [-35, 12]], 7),
-  cube: solid([[0, -42], [37, -21], [37, 21], [0, 42], [-37, 21], [-37, -21]], 5),
-  crystal: solid([[0, -44], [30, -22], [37, 19], [15, 43], [-15, 43], [-37, 19], [-30, -22]], 5),
+  cube: solid([[0, -42], [37, -21], [37, 21], [0, 42], [-37, 21], [-37, -21]], 6),
+  crystal: solid([[0, -44], [30, -22], [37, 19], [15, 43], [-15, 43], [-37, 19], [-30, -22]], 6),
   prism: solid([[0, -44], [41, 34], [18, 42], [-18, 42], [-41, 34]], 7),
   kite: solid([[0, -44], [36, -7], [12, 43], [-12, 43], [-36, -7]], 7),
-  octagon: solid([[-21, -39], [21, -39], [39, -21], [39, 21], [21, 39], [-21, 39], [-39, 21], [-39, -21]], 6),
+  octagon: solid([[-21, -39], [21, -39], [39, -21], [39, 21], [21, 39], [-21, 39], [-39, 21], [-39, -21]], 7),
 };
 
 export const LEGACY_SHAPE_MAP: Record<string, string> = {

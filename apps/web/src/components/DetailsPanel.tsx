@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react';
 import type { Bot, ComputerState, Routine } from '@shared/types';
 import { BotAvatarFor } from '../avatar/BotAvatar';
-import { api, openPopup } from '../lib/api';
+import { api } from '../lib/api';
 import { botVars } from '../lib/colors';
 import { displayName, useSelectedBot, useStore } from '../store';
 import { Icon } from './Icon';
-import { ToolkitLogo } from './ToolkitLogo';
 import { VoiceSettings } from './VoiceSettings';
 import { MembersCard } from './MembersCard';
 import { useConfigUI } from '../configStore';
@@ -119,13 +118,7 @@ export function DetailsPanel() {
   const routines = useStore((s) => (bot ? s.routines[bot.id] : undefined));
   const set = useStore((s) => s.set);
   const [tab, setTab] = useState<'activity' | 'tasks' | 'library'>('activity');
-  const [hideSuggested, setHideSuggested] = useState(() => { try { return localStorage.getItem('grokbot.hideSuggested') === '1'; } catch { return false; } });
   if (!bot) return null;
-
-  const addSlack = async () => {
-    const popup = openPopup('about:blank');
-    try { const { redirectUrl } = await api.connect('slack'); if (popup) popup.location.href = redirectUrl; } catch { popup?.close(); }
-  };
 
   return (
     <aside className="details" style={botVars(bot.avatarColor)} aria-label="Conversation details">
@@ -166,21 +159,6 @@ export function DetailsPanel() {
               <section>
                 <div className="section-label">Members</div>
                 <MembersCard room={bot} />
-              </section>
-            )}
-            {bot.kind !== 'room' && !hideSuggested && (
-              <section>
-                <div className="section-label section-label--row">
-                  <span>Suggested</span>
-                  <button type="button" className="link-btn link-btn--small" onClick={() => { setHideSuggested(true); try { localStorage.setItem('grokbot.hideSuggested', '1'); } catch { /* ignore */ } }}>Hide</button>
-                </div>
-                <div className="panel-card">
-                  <button type="button" className="panel-row panel-row--link" onClick={addSlack}>
-                    <span className="panel-row__glyph"><ToolkitLogo name="Slack" logo="/assets/icons/slack.svg" size={16} radius={4} /></span>
-                    <span className="panel-row__title" style={{ flex: 1 }}>Add to Slack</span>
-                    <Icon name="chev_right" size={12} opacity={0.56} />
-                  </button>
-                </div>
               </section>
             )}
             {bot.kind !== 'room' && (

@@ -13,6 +13,7 @@ const COLOR_ROWS = [COLOR_ORDER.slice(0, 6), COLOR_ORDER.slice(6)];
 export function CreateBotModal() {
   const setModal = useStore((s) => s.setModal);
   const [name, setName] = useState('');
+  const [job, setJob] = useState('');
   const [shape, setShape] = useState<AvatarShape>('rounded');
   const [color, setColor] = useState<AvatarColor>('orange');
   const [mode, setMode] = useState<Bot['mode']>('personal');
@@ -25,7 +26,7 @@ export function CreateBotModal() {
     if (!canCreate) return;
     setBusy(true); setError(null);
     try {
-      const { bot } = await api.createBot({ name: name.trim(), avatarShape: shape, avatarColor: color, mode });
+      const { bot } = await api.createBot({ name: name.trim(), description: job.trim(), avatarShape: shape, avatarColor: color, mode });
       const st = useStore.getState();
       st.set({ bots: st.bots.some((b) => b.id === bot.id) ? st.bots : [...st.bots, bot] });
       st.selectBot(bot.id);
@@ -55,6 +56,18 @@ export function CreateBotModal() {
             autoFocus
             aria-label="Bot name"
           />
+          <label className="create-modal__job">
+            <span>Upcoming</span>
+            <textarea
+              className="text-input"
+              placeholder="What should this Bot do?"
+              value={job}
+              maxLength={500}
+              rows={3}
+              onChange={(e) => setJob(e.target.value)}
+              aria-label="Upcoming"
+            />
+          </label>
           <div className="shape-grid" role="radiogroup" aria-label="Character shape">
             {ROWS.map((row, i) => (
               <div key={i} className="shape-grid__row">
