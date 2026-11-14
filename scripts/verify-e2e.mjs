@@ -42,6 +42,8 @@ const completed = await finished(task.data.id, token);
 assert.equal(completed.status, 'completed', JSON.stringify(completed));
 assert.equal(completed.result, 'الناتج **24**');
 assert.ok(completed.events.length >= 3);
+assert.ok(completed.events.some(event => event.title === 'يتحقق من الحساب'));
+assert.ok(completed.events.some(event => event.title === 'يرتب النتيجة'));
 assert.ok(completed.messages.length === 2);
 assert.equal(completed.artifacts.length, 0);
 const fileTask = await post('/v1/tasks', token, { agentId: created.data.id, goal: 'راجع الملف', attachments: [{ name: 'notes.md', mimeType: 'text/markdown', base64: Buffer.from('# ملاحظة\nالناتج 24').toString('base64') }] });

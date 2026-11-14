@@ -25,6 +25,23 @@ Observed principles:
 - Execution happens in a cloud computer with files, apps, browser, and terminal.
 - Official mobile screenshots use a scan-friendly roster, plain search, compact profile surfaces, neutral response groups, and a persistent message field. A task reply does not need to expose a chain of thought or a technical event stream.
 
+## Direct package and source inspection
+
+In addition to store imagery, the supplied [Cue XAPK](https://files.catbox.moe/ezz5wc.xapk) was unpacked locally and the independent [grokbot-clone source](https://github.com/nickvasilescu/grokbot-clone) was inspected at commit `7ee6a7e`. These are different artifacts: the XAPK is the official Cue package `ai.manus.agents`, version `26.18.14` (`441`), while the repository is an independent Grok-inspired web implementation, not xAI's official source.
+
+Cue package evidence:
+- Flutter assets and Android resources were extracted without executing the application. `FontManifest.json` contains Inter weights 100–900 for interface text, Material Icons, Lucide, and KaTeX. It contains no bundled Arabic UI font, so Arabic platform fallback cannot be identified as Inter from this package alone.
+- `keyboard_send_light.svg` and its disabled variant are 32×32px; `plus.svg` is 22×22px. `typing_loading_light.json` is a 150×60 three-dot animation at 60fps. Avatar construction separates silhouette and facial-expression assets.
+- Strings and typed request names expose durable agent CRUD, agent conversations, direct messages, file upload/download, memory updates, task updates, and creation through chat. The native UI logic is compiled Flutter AOT, so numerical Flutter widget layout values were not invented from binary strings; screenshots and explicit asset sizes remain the visual evidence.
+
+grokbot-clone source evidence:
+- `web/src/styles/tokens.css`: system/SF Pro/Segoe UI/Inter font stack, 14px base, 15px messages, 18px bubbles, 22px composer radius.
+- `web/src/styles/chat.css`: 60px header; 960px transcript; message text 15/22 with 12px horizontal and 7px vertical bubble padding; 44px composer with integrated add action and a 28px send visual; a 20px activity avatar and a single 14/20 activity line.
+- `Transcript.tsx`: chronological row model, five-minute same-sender grouping, streaming replacement rather than duplicate replies, bottom pinning, and activity hidden while the assistant response streams. Tool details are collapsible; ANU deliberately keeps them out of chat altogether.
+- `Composer.tsx`: per-bot drafts, auto-growing one-line input, Enter to send/Shift+Enter for newline, add menu, and send/stop actions.
+- `CreateBotModal.tsx`: name, shape, color, and personal/teammate choice before optional advanced bot settings; no tool-permission checklist in initial creation.
+- `server/src/agent/loop.ts` and `lib/events.ts`: per-bot serial execution, model/tool loop, persisted rows, and live status transported over one reconnecting Server-Sent Events stream. ANU uses its existing bounded sandbox, polling, and no-approval personal-task model rather than importing this repository's shared-VM or approval architecture.
+
 ## Apple Messages: concrete conversation references
 
 Primary sources:
@@ -40,12 +57,13 @@ Observed details from Apple's official conversation images and documentation:
 - Apple's Body text style is 17px with a default 22px line height at the default Dynamic Type setting. Apple documents SF Arabic as a system font; proprietary Apple system fonts are not redistributed in ANU.
 
 ANU's implementation decisions:
-- Use Apple's native system font on Apple devices and supporting web platforms, with the licensed, bundled Noto Sans Arabic as `Anu Arabic` elsewhere. Do not copy or redistribute SF Arabic.
-- Preserve Apple's 17px message size and use 24px line height to prevent Arabic glyph and diacritic crowding. General application body text remains 16–19px according to role.
+- Use the licensed bundled Alexandria font as `Anu Arabic`; keep its OFL license beside it. Do not claim it is the proprietary font of Cue, Grok Bot, or Apple, and do not copy SF Arabic.
+- Use 16px message text with 24px line height for Arabic legibility on phones. General application body text remains 16px or larger by role.
 - Use light outgoing `#007AFF` / incoming `#E9E9EB`, and dark outgoing `#0A84FF` / incoming `#2C2C2E`. Keep Arabic prose right-aligned inside the bubbles while their physical positions remain outgoing right / incoming left.
-- Implement a shared bubble with an 18px radius on every corner and no tail, an incoming avatar gutter, a 52px one-line composer capsule, a separate left `+`, and a far-right circular send action.
+- Implement a shared bubble with a 16px radius on every corner and no tail, an incoming avatar gutter, a 48px one-line composer capsule, an integrated left `+` with a thin divider, and a 32px send visual inside a 44px accessible target.
 - Collect short conversations above the composer; let longer transcripts scroll. Avoid a tall empty message rectangle or an artificial gap after the latest reply.
-- Keep task progress, tool calls, and execution history out of the conversation. Only natural messages, an honest working notice, and real files appear there.
+- Keep task progress, tool names, and execution history out of the conversation. One natural activity line explains current work; then real messages and real files appear there.
+- Detailed direct-inspection records are separated into `docs/cue-analysis.md` and `docs/grokbot-clone-analysis.md`.
 
 ## ANU product decisions
 

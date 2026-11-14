@@ -121,12 +121,15 @@ async function modelResult(job) {
     { role: 'user', content: job.goal },
   ];
   for (let round = 0; round < 8; round++) {
+    if (round > 0) send({ type: 'event', kind: 'step', title: 'يرتب النتيجة', detail: '', progress: Math.min(55 + round * 5, 85), currentStep: 'يرتب النتيجة' });
     const response = await hostCall('model', { messages, tools: modelTools(job.agent) });
     const message = response?.choices?.[0]?.message;
     if (!message) throw new Error('MODEL_INVALID_RESPONSE');
     messages.push(message);
     if (!message.tool_calls?.length) return message.content || 'لم يُرجع النموذج نتيجة.';
     for (const call of message.tool_calls.slice(0, 6)) {
+      const currentStep = { calculate: 'يتحقق من الحساب', web_search: 'يبحث عن المعلومات', read_file: 'يراجع الملف', write_file: 'يجهز الملف' }[call.function.name] ?? 'يكوّن الإجابة';
+      send({ type: 'event', kind: 'step', title: currentStep, detail: '', progress: Math.min(55 + round * 5, 85), currentStep });
       let output;
       try {
         const args = JSON.parse(call.function.arguments || '{}');
@@ -149,9 +152,13 @@ async function main(job) {
     if (bytes.length > 10 * 1024 * 1024) throw new Error('FILE_TOO_LARGE');
     writeFileSync(resolve(process.cwd(), name), bytes);
   }
-  send({ type: 'event', kind: 'step', title: 'يعمل الآن', detail: '', progress: 35, currentStep: 'يعمل الآن' });
+  if (job.attachments?.length) send({ type: 'event', kind: 'step', title: 'يراجع المرفقات', detail: '', progress: 25, currentStep: 'يراجع المرفقات' });
+  else send({ type: 'event', kind: 'step', title: 'يعمل الآن', detail: '', progress: 25, currentStep: 'يعمل الآن' });
   await sleep(job.delayMs ?? 120);
+  if (job.modelEnabled) send({ type: 'event', kind: 'step', title: 'يكوّن الإجابة', detail: '', progress: 45, currentStep: 'يكوّن الإجابة' });
+  else if (job.agent.tools.includes('calculator') && calculate(job.goal)) send({ type: 'event', kind: 'step', title: 'يتحقق من الحساب', detail: '', progress: 55, currentStep: 'يتحقق من الحساب' });
   const result = job.modelEnabled ? await modelResult(job) : localResult(job);
+  send({ type: 'event', kind: 'step', title: 'يرتب النتيجة', detail: '', progress: 90, currentStep: 'يرتب النتيجة' });
   send({ type: 'event', kind: 'step', title: 'أرسل الرد', detail: '', progress: 100, currentStep: 'اكتمل العمل', status: 'done' });
   send({ type: 'result', result });
 }

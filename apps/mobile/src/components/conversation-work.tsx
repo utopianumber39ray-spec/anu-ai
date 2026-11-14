@@ -6,20 +6,38 @@ import { MarkdownText } from './markdown-text';
 import { AttachmentCard } from './attachment-card';
 import { MessageBubble } from './message-bubble';
 
-export function ConversationActivity({ agent }: { agent: Agent }) {
+const activityDetails: Record<string, string> = {
+  'في قائمة العمل': 'طلبك في قائمة العمل، وسأبدأ به فورًا.',
+  'فهم الهدف': 'أقرأ طلبك وأحدد النتيجة المطلوبة.',
+  'يعمل الآن': 'أجهز مساحة العمل وأبدأ التنفيذ.',
+  'يكوّن الإجابة': 'أصيغ الإجابة وأراجع ما يلزم لإكمالها.',
+  'يتحقق من الحساب': 'أتحقق من الحساب ودقة النتيجة.',
+  'يبحث عن المعلومات': 'أبحث عن المعلومات اللازمة للإجابة.',
+  'يراجع الملف': 'أراجع محتوى الملف المرتبط بالطلب.',
+  'يجهز الملف': 'أجهز الملف الذي سأسلمه مع النتيجة.',
+  'يراجع المرفقات': 'أجهز المرفقات لتتمكن من معاينتها.',
+  'يرتب النتيجة': 'أرتب النتيجة النهائية الآن.',
+};
+
+export function ConversationActivity({ agent, tasks }: { agent: Agent; tasks: Task[] }) {
   const { colors } = useTheme();
-  return <View testID="conversation-activity" style={styles.activity}>
-    <AgentAvatar {...agent} size={28} working />
-    <Text accessibilityRole="status" style={[styles.working, { color: colors.muted }]}>{agent.name} يعمل…</Text>
+  const current = tasks.find(task => task.status === 'running') ?? tasks[0];
+  const detail = activityDetails[current.currentStep] ?? 'أواصل تنفيذ طلبك وأرتب النتيجة.';
+  return <View testID="conversation-activity" accessibilityRole="status" style={styles.activity}>
+    <AgentAvatar {...agent} size={24} working />
+    <View style={styles.activityText}>
+      <Text style={[styles.working, { color: colors.ink }]}>{agent.name} يعمل…</Text>
+      <Text testID="conversation-activity-detail" style={[styles.activityDetail, { color: colors.muted }]}>{detail}</Text>
+    </View>
   </View>;
 }
 
-export function ConversationWork({ agent, task }: { agent: Agent; task: Task & Partial<Pick<TaskDetail, 'artifacts' | 'attachments' | 'messages'>> }) {
+export function ConversationWork({ agent, task, showAvatar = true }: { agent: Agent; task: Task & Partial<Pick<TaskDetail, 'artifacts' | 'attachments' | 'messages'>>; showAvatar?: boolean }) {
   const { colors } = useTheme();
   const content = task.messages?.find(message => message.role === 'agent')?.content ?? task.result;
   const artifacts = task.artifacts?.filter(file => file.kind === 'output') ?? [];
   return <View testID={`conversation-agent-${task.id}`} style={styles.wrap}>
-    <View style={styles.avatar}><AgentAvatar {...agent} size={28} working={false} /></View>
+    {showAvatar ? <View style={styles.avatar}><AgentAvatar {...agent} size={24} working={false} /></View> : null}
     <View style={styles.work}>
       {content ? <MessageBubble side="incoming" testID={`agent-bubble-${task.id}`}><MarkdownText compact testID={`conversation-result-${task.id}`}>{content}</MarkdownText></MessageBubble> : null}
       {task.status === 'failed' && !content ? <MessageBubble side="incoming"><Text accessibilityRole="alert" style={[styles.result, { color: colors.ink }]}>لم أتمكن من إكمال هذا الطلب. يمكنك إعادة المحاولة.</Text></MessageBubble> : null}
@@ -30,11 +48,13 @@ export function ConversationWork({ agent, task }: { agent: Agent; task: Task & P
 }
 
 const styles = StyleSheet.create({
-  activity: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: space.sm, minHeight: 36, paddingHorizontal: space.xs, writingDirection: 'ltr' },
+  activity: { flexDirection: 'row', alignItems: 'flex-start', alignSelf: 'flex-start', gap: space.sm, maxWidth: '92%', paddingHorizontal: space.xs, writingDirection: 'ltr' },
+  activityText: { flexShrink: 1, minWidth: 0, gap: 2 },
+  activityDetail: { fontFamily: messageFont, fontSize: 13, lineHeight: 20, fontWeight: '400', textAlign: 'right', writingDirection: 'rtl' },
   wrap: { flexDirection: 'row', alignItems: 'flex-end', alignSelf: 'flex-start', gap: space.sm, maxWidth: '92%', writingDirection: 'ltr' },
-  avatar: { width: 28, paddingBottom: 2 },
+  avatar: { width: 24, paddingBottom: 2 },
   work: { flexShrink: 1, minWidth: 0, gap: space.sm, alignItems: 'flex-start' },
-  working: { fontFamily: messageFont, fontSize: 15, lineHeight: 22, fontWeight: '400', textAlign: 'right', writingDirection: 'rtl' },
-  result: { fontFamily: messageFont, fontSize: 17, lineHeight: 24, fontWeight: '400', textAlign: 'right', writingDirection: 'rtl' },
+  working: { fontFamily: messageFont, fontSize: 14, lineHeight: 20, fontWeight: '500', textAlign: 'right', writingDirection: 'rtl' },
+  result: { fontFamily: messageFont, fontSize: 16, lineHeight: 24, fontWeight: '400', textAlign: 'right', writingDirection: 'rtl' },
   files: { gap: space.sm },
 });

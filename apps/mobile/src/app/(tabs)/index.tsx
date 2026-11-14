@@ -86,6 +86,18 @@ function Conversation({ agent, bootstrap }: { agent: Agent; bootstrap: Bootstrap
     .filter((task, index, all) => task.agentId === agentId && ['queued', 'running'].includes(task.status) && all.findIndex(other => other.id === task.id) === index)
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id)), [bootstrap.tasks, details, agentId]);
   const activeKey = useMemo(() => activeTasks.map(task => task.id).sort().join(','), [activeTasks]);
+  const avatarIds = useMemo(() => {
+    const visible = new Set<string>();
+    const running = new Set(activeTasks.map(task => task.id));
+    let agentSide = false;
+    for (const message of messages) {
+      if (message.role === 'user') { agentSide = false; continue; }
+      if (message.taskId && running.has(message.taskId)) { agentSide = false; continue; }
+      if (!agentSide) visible.add(message.id);
+      agentSide = true;
+    }
+    return visible;
+  }, [messages, activeTasks]);
 
   useEffect(() => {
     if (!activeKey) return;
@@ -143,7 +155,7 @@ function Conversation({ agent, bootstrap }: { agent: Agent; bootstrap: Bootstrap
     <View style={styles.header}>
       <IconButton testID="all-agents" icon="arrow-forward" label="كل الوكلاء" onPress={() => router.push('/agents')} />
       <Pressable testID="current-agent" accessibilityRole="button" accessibilityLabel={`تفاصيل ${agent.name}`} onPress={() => router.push(`/agent/${agent.id}`)} style={({ hovered, pressed }) => [styles.identity, { backgroundColor: hovered ? colors.surface : 'transparent', opacity: pressed ? 0.65 : 1 }]}>
-        <AgentAvatar {...agent} size={40} />
+        <View style={styles.headerAvatar}><AgentAvatar {...agent} size={28} working={false} /></View>
         <Text numberOfLines={1} style={[styles.name, { color: colors.ink }]}>{agent.name}</Text>
       </Pressable>
       <IconButton testID="open-agents" icon="create-outline" label="تعديل الوكيل" onPress={() => router.push(`/agent/${agent.id}`)} />
@@ -164,13 +176,13 @@ function Conversation({ agent, bootstrap }: { agent: Agent; bootstrap: Bootstrap
           {message.content ? <MessageBubble side="outgoing" testID={`user-bubble-${message.taskId ?? message.id}`}><Text selectable style={[styles.userText, { color: colors.onUserBubble }]}>{message.content}</Text></MessageBubble> : null}
           {task?.attachments.length ? <View style={styles.attachments}>{task.attachments.map(file => <AttachmentCard key={file.id} file={file} />)}</View> : null}
         </View>;
-        if (message.taskId && task) return activeTasks.some(active => active.id === task.id) ? null : <ConversationWork key={`work-${task.id}`} agent={agent} task={task} />;
-        return <View key={message.id} style={styles.agentMessage}><AgentAvatar {...agent} size={28} working={false} /><MessageBubble side="incoming"><MarkdownText compact>{message.content}</MarkdownText></MessageBubble></View>;
+        if (message.taskId && task) return activeTasks.some(active => active.id === task.id) ? null : <ConversationWork key={`work-${task.id}`} agent={agent} task={task} showAvatar={avatarIds.has(message.id)} />;
+        return <View key={message.id} style={styles.agentMessage}>{avatarIds.has(message.id) ? <AgentAvatar {...agent} size={24} working={false} /> : null}<MessageBubble side="incoming"><MarkdownText compact>{message.content}</MarkdownText></MessageBubble></View>;
       })}
-      {activeTasks.length ? <ConversationActivity agent={agent} /> : null}
+      {activeTasks.length ? <ConversationActivity agent={agent} tasks={activeTasks} /> : null}
       {conversationError ? <View style={styles.conversationError}><Text accessibilityRole="alert" style={[styles.error, { color: colors.danger }]}>{conversationError}</Text><Pressable accessibilityRole="button" accessibilityLabel="إعادة تحميل المحادثة" onPress={() => { setConversationLoading(true); void loadMessages(agent.id); }} style={styles.retry}><Text style={[styles.retryText, { color: colors.ink }]}>إعادة المحاولة</Text></Pressable></View> : null}
     </ScrollView>
-    <View style={[styles.composerArea, { paddingBottom: Math.max(insets.bottom, space.md) }]}>
+    <View style={[styles.composerArea, { paddingBottom: Math.max(insets.bottom, space.sm) }]}>
       <View style={styles.composerContent}>
         {submitError ? <View style={styles.submitErrorRow}><Text accessibilityRole="alert" style={[styles.error, styles.submitError, { color: colors.danger }]}>{submitError}</Text><Pressable accessibilityRole="button" accessibilityLabel="إعادة إرسال الرسالة" disabled={sending} onPress={() => { void send(); }} style={styles.retry}><Text style={[styles.retryText, { color: colors.ink }]}>أعد الإرسال</Text></Pressable></View> : null}
         {draftFiles.length ? <View style={styles.draftFiles}>{draftFiles.map((file, index) => <View key={`${file.name}-${index}`} style={[styles.draftFile, { backgroundColor: colors.surface }]}><Ionicons name="document-outline" size={16} color={colors.muted} /><Text numberOfLines={1} style={[styles.draftName, { color: colors.ink }]}>{file.name}</Text><Pressable accessibilityRole="button" accessibilityLabel={`إزالة ${file.name}`} onPress={() => setDraftFiles(current => current.filter((_, itemIndex) => itemIndex !== index))} style={styles.remove}><Ionicons name="close" size={17} color={colors.muted} /></Pressable></View>)}</View> : null}
@@ -178,13 +190,16 @@ function Conversation({ agent, bootstrap }: { agent: Agent; bootstrap: Bootstrap
           <View style={[styles.inputShell, { backgroundColor: colors.surface, borderColor: composerFocused ? colors.focus : colors.border }]}>
             <TextInput ref={inputRef} testID="goal-input" accessibilityLabel="رسالتك" multiline numberOfLines={1} value={goal} onChangeText={value => { setGoal(value); if (submitError) setSubmitError(''); }} maxLength={5000} placeholder="اكتب رسالة…" placeholderTextColor={colors.muted} onKeyPress={keyPress} submitBehavior={Platform.OS === 'web' ? 'submit' : 'newline'}
               onFocus={() => setComposerFocused(true)} onBlur={() => setComposerFocused(false)} style={[styles.input, { color: colors.ink }]} textAlignVertical="center" />
-            <Pressable testID="submit-task" accessibilityRole="button" accessibilityLabel="أرسل الرسالة" accessibilityState={{ disabled: !canSend || sending, busy: sending }} disabled={!canSend || sending} onPress={() => { void send(); }} style={({ pressed, hovered }) => [styles.send, { backgroundColor: canSend ? colors.userBubble : colors.border, opacity: sending ? 0.65 : pressed ? 0.7 : hovered ? 0.88 : 1 }]}>
-              {sending ? <ActivityIndicator size="small" color={colors.onUserBubble} /> : <Ionicons name="arrow-up" size={21} color={canSend ? colors.onUserBubble : colors.muted} />}
+            <Pressable testID="submit-task" accessibilityRole="button" accessibilityLabel="أرسل الرسالة" accessibilityState={{ disabled: !canSend || sending, busy: sending }} disabled={!canSend || sending} onPress={() => { void send(); }} style={({ pressed, hovered }) => [styles.send, { opacity: sending ? 0.65 : pressed ? 0.7 : hovered ? 0.88 : 1 }]}>
+              <View style={[styles.sendVisual, { backgroundColor: canSend ? colors.userBubble : colors.border }]}>
+                {sending ? <ActivityIndicator size="small" color={colors.onUserBubble} /> : <Ionicons name="arrow-up" size={18} color={canSend ? colors.onUserBubble : colors.muted} />}
+              </View>
             </Pressable>
+            <Pressable testID="attach-files" accessibilityRole="button" accessibilityLabel="إرفاق ملفات" accessibilityState={{ disabled: picking || sending, busy: picking }} disabled={picking || sending} onPress={() => { void attach(); }} style={({ hovered, pressed }) => [styles.attach, { backgroundColor: hovered ? colors.accentSoft : 'transparent', opacity: pressed || picking ? 0.5 : 1 }]}>
+              {picking ? <ActivityIndicator size="small" color={colors.muted} /> : <Ionicons name="add" size={20} color={colors.ink} />}
+            </Pressable>
+            <View pointerEvents="none" style={[styles.attachDivider, { backgroundColor: colors.border }]} />
           </View>
-          <Pressable testID="attach-files" accessibilityRole="button" accessibilityLabel="إرفاق ملفات" accessibilityState={{ disabled: picking || sending, busy: picking }} disabled={picking || sending} onPress={() => { void attach(); }} style={({ hovered, pressed }) => [styles.attach, { backgroundColor: hovered ? colors.accentSoft : colors.surface, opacity: pressed || picking ? 0.5 : 1 }]}>
-            {picking ? <ActivityIndicator size="small" color={colors.muted} /> : <Ionicons name="add" size={26} color={colors.ink} />}
-          </Pressable>
         </View>
       </View>
     </View>
@@ -193,17 +208,18 @@ function Conversation({ agent, bootstrap }: { agent: Agent; bootstrap: Bootstrap
 
 const styles = StyleSheet.create({
   screen: { flex: 1 }, initial: { flex: 1, justifyContent: 'center' }, initialContent: { width: '100%', maxWidth: 700, alignSelf: 'center', padding: space.xl },
-  header: { width: '100%', maxWidth: 960, minHeight: 72, paddingHorizontal: space.sm, flexDirection: 'row', alignItems: 'center', alignSelf: 'center', gap: space.xs },
-  identity: { flex: 1, minWidth: 0, minHeight: 64, flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2, padding: space.xs, borderRadius: radius.md },
-  name: { maxWidth: '100%', fontFamily: messageFont, fontSize: 15, lineHeight: 22, fontWeight: '600', textAlign: 'center', writingDirection: 'rtl' },
-  transcript: { flex: 1, overflow: 'hidden' }, transcriptContent: { width: '100%', maxWidth: 960, alignSelf: 'center', paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: space.lg, gap: space.sm, writingDirection: 'ltr' }, emptyTranscript: { flexGrow: 1, justifyContent: 'center' }, populatedTranscript: { flexGrow: 1, justifyContent: 'flex-end' },
-  empty: { alignItems: 'center', gap: space.xl, paddingBottom: space.xl }, emptyText: { gap: space.sm, alignItems: 'center' }, emptyTitle: { fontFamily: messageFont, fontSize: 26, lineHeight: 38, fontWeight: '500', textAlign: 'center', writingDirection: 'rtl' }, emptySubtitle: { fontFamily: messageFont, fontSize: 15, lineHeight: 25, textAlign: 'center', writingDirection: 'rtl' },
-  suggestions: { width: '100%', maxWidth: 500, gap: space.sm }, suggestion: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md, borderRadius: radius.message, paddingHorizontal: space.lg, paddingVertical: space.md }, suggestionText: { flex: 1, fontFamily: messageFont, fontSize: 15, lineHeight: 24, textAlign: 'right', writingDirection: 'rtl' },
-  userRow: { width: '100%', alignItems: 'flex-end', paddingLeft: space.huge, gap: 6 }, userText: { fontFamily: messageFont, fontSize: 17, lineHeight: 24, fontWeight: '400', textAlign: 'right', writingDirection: 'rtl' },
+  header: { width: '100%', maxWidth: 960, height: 56, paddingHorizontal: space.sm, flexDirection: 'row', alignItems: 'center', alignSelf: 'center', gap: space.xs },
+  identity: { flex: 1, minWidth: 0, height: 52, flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 1, padding: 2, borderRadius: radius.md },
+  headerAvatar: { width: 28, height: 28 },
+  name: { maxWidth: '100%', fontFamily: messageFont, fontSize: 14, lineHeight: 19, fontWeight: '500', textAlign: 'center', writingDirection: 'rtl' },
+  transcript: { flex: 1, overflow: 'hidden' }, transcriptContent: { width: '100%', maxWidth: 960, alignSelf: 'center', paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: space.md, gap: space.sm, writingDirection: 'ltr' }, emptyTranscript: { flexGrow: 1, justifyContent: 'center' }, populatedTranscript: { flexGrow: 1, justifyContent: 'flex-end' },
+  empty: { alignItems: 'center', gap: space.lg, paddingBottom: space.xl }, emptyText: { gap: space.xs, alignItems: 'center' }, emptyTitle: { fontFamily: messageFont, fontSize: 24, lineHeight: 36, fontWeight: '500', textAlign: 'center', writingDirection: 'rtl' }, emptySubtitle: { fontFamily: messageFont, fontSize: 14, lineHeight: 22, textAlign: 'center', writingDirection: 'rtl' },
+  suggestions: { width: '100%', maxWidth: 500, gap: space.sm }, suggestion: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md, borderRadius: radius.message, paddingHorizontal: space.lg, paddingVertical: space.sm }, suggestionText: { flex: 1, fontFamily: messageFont, fontSize: 14, lineHeight: 22, textAlign: 'right', writingDirection: 'rtl' },
+  userRow: { width: '100%', alignItems: 'flex-end', paddingLeft: space.huge, gap: 6 }, userText: { fontFamily: messageFont, fontSize: 16, lineHeight: 24, fontWeight: '400', textAlign: 'right', writingDirection: 'rtl' },
   attachments: { width: '100%', alignItems: 'flex-end', gap: space.sm }, agentMessage: { flexDirection: 'row', alignItems: 'flex-end', alignSelf: 'flex-start', gap: space.sm, maxWidth: '92%', writingDirection: 'ltr' },
   conversationError: { alignItems: 'center', gap: space.sm }, error: { fontFamily: font, fontSize: type.small, lineHeight: 22, textAlign: 'right', writingDirection: 'rtl' }, retry: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space.lg }, retryText: { fontFamily: font, fontSize: type.small, fontWeight: '500', textDecorationLine: 'underline' },
-  composerArea: { paddingHorizontal: space.md, paddingTop: space.sm }, composerContent: { width: '100%', maxWidth: 960, alignSelf: 'center', gap: space.sm }, submitErrorRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm }, submitError: { flex: 1 },
+  composerArea: { paddingHorizontal: space.md, paddingTop: space.xs }, composerContent: { width: '100%', maxWidth: 960, alignSelf: 'center', gap: space.sm }, submitErrorRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm }, submitError: { flex: 1 },
   draftFiles: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }, draftFile: { maxWidth: '100%', flexDirection: 'row', alignItems: 'center', gap: space.xs, borderRadius: radius.sm, paddingRight: space.md }, draftName: { maxWidth: 220, fontFamily: font, fontSize: type.small, lineHeight: 20, textAlign: 'left', writingDirection: 'ltr' }, remove: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  composer: { minHeight: 52, flexDirection: 'row', alignItems: 'flex-end', gap: space.sm }, inputShell: { flex: 1, minWidth: 0, minHeight: 52, borderWidth: 1, borderRadius: 26, flexDirection: 'row', alignItems: 'flex-end', writingDirection: 'ltr', padding: space.xs }, input: { flex: 1, minWidth: 0, minHeight: 44, maxHeight: 120, paddingHorizontal: space.md, paddingVertical: 10, fontFamily: messageFont, fontSize: 17, lineHeight: 24, fontWeight: '400', textAlign: 'right', writingDirection: 'rtl' }, send: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', flexShrink: 0 }, attach: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
+  composer: { minHeight: 48, flexDirection: 'row', alignItems: 'flex-end' }, inputShell: { flex: 1, minWidth: 0, minHeight: 48, borderWidth: 1, borderRadius: 24, flexDirection: 'row', alignItems: 'flex-end', writingDirection: 'ltr', padding: 2 }, input: { flex: 1, minWidth: 0, minHeight: 40, maxHeight: 112, marginLeft: 48, paddingHorizontal: space.md, paddingVertical: space.sm, fontFamily: messageFont, fontSize: 16, lineHeight: 24, fontWeight: '400', textAlign: 'right', writingDirection: 'rtl' }, send: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', flexShrink: 0 }, sendVisual: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' }, attach: { position: 'absolute', left: 2, bottom: 2, zIndex: 1, width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' }, attachDivider: { position: 'absolute', left: 46, top: 12, bottom: 12, width: 1 },
   createFirst: { minHeight: 48, borderRadius: radius.md, paddingHorizontal: space.xl, justifyContent: 'center' }, createFirstText: { fontFamily: font, fontSize: type.body, fontWeight: '500' },
 });

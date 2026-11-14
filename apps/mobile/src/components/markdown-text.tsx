@@ -71,7 +71,7 @@ function inlineText(text: string): ReactNode[] {
 const styles = StyleSheet.create({
   document: { gap: space.md },
   compactDocument: { gap: space.sm },
-  compactBody: { fontFamily: messageFont, fontSize: 17, lineHeight: 24, fontWeight: '400' },
+  compactBody: { fontFamily: messageFont, fontSize: 16, lineHeight: 24, fontWeight: '400' },
   heading: { fontFamily: font, textAlign: 'right', writingDirection: 'rtl', fontWeight: '600' },
   title: { fontSize: 21, lineHeight: 32 },
   section: { fontSize: 18, lineHeight: 28 },

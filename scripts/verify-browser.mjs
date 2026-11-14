@@ -138,8 +138,8 @@ try {
   assert.ok(userBubble && agentBubble && userBubble.x > agentBubble.x, `iMessage sides are wrong: ${JSON.stringify({ userBubble, agentBubble })}`);
   const outgoing = testId(`user-bubble-${taskId}`);
   assert.equal(await outgoing.locator('svg').count(), 0, 'User bubbles must not have decorative tails');
-  assert.equal(await outgoing.evaluate(element => getComputedStyle(element).borderRadius), '18px');
-  assert.match(await outgoing.locator('div').first().evaluate(element => getComputedStyle(element).fontFamily), /-apple-system/);
+  assert.equal(await outgoing.evaluate(element => getComputedStyle(element).borderRadius), '16px');
+  assert.match(await outgoing.locator('div').first().evaluate(element => getComputedStyle(element).fontFamily), /Anu Arabic/);
   assert.equal(await outgoing.locator('div').first().evaluate(element => getComputedStyle(element).lineHeight), '24px');
   assert.equal(await testId(`agent-bubble-${taskId}`).evaluate(element => getComputedStyle(element).maxWidth), '100%', 'Incoming width must be constrained once by its row, not nested percentages');
   assert.equal(await page.locator(`[data-testid="conversation-result-${taskId}"]:visible`).count(), 1, 'A task must have exactly one visible result');
@@ -147,6 +147,7 @@ try {
   assert.equal((await api(`/v1/tasks/${taskId}`)).artifacts.length, 0, 'Calculation manufactured an unnecessary file');
   await shot('chat-result-phone'); await open(`/?agent=${agent.id}`);
   await page.locator(`[data-testid="conversation-result-${taskId}"]`).waitFor();
+  await shot('chat-result-reloaded-phone');
 
   await page.goto(`${baseUrl}/task/${taskId}`, { waitUntil: 'domcontentloaded' }); await testId('task-result').waitFor();
   assert.equal(await testId('task-result').innerText(), 'الناتج 24'); await shot('task-result-phone');
@@ -205,7 +206,9 @@ try {
   await open(`/?agent=${agent.id}`);
   await testId('conversation-activity').waitFor();
   assert.equal(await testId('conversation-activity').count(), 1, 'Concurrent tasks must share one working indicator');
-  assert.equal(await testId('conversation-activity').innerText(), `${agent.name} يعمل…`, 'The agent working message must not repeat');
+  assert.match(await testId('conversation-activity').innerText(), new RegExp(`^${agent.name} يعمل…`), 'The agent working message must not repeat');
+  assert.ok((await testId('conversation-activity-detail').innerText()).length > 12, 'Activity must explain the current work in natural language');
+  assert.match(await testId('conversation-activity-detail').innerText(), /^(طلبك في قائمة العمل|أقرأ طلبك|أجهز مساحة العمل|أصيغ الإجابة|أتحقق من الحساب|أبحث عن المعلومات|أراجع الملف|أجهز الملف|أراجع المرفقات|أرتب النتيجة)/, 'Activity description must come from the task’s real current state');
   await shot('chat-active-phone');
   const stopActive = await fetch(`${apiUrl}/v1/tasks/${active.id}/cancel`, { method: 'POST', headers: { authorization: `Bearer ${authToken}` } });
   assert.equal(stopActive.status, 200); await terminal(active.id, 'cancelled');

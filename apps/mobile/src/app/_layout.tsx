@@ -34,7 +34,7 @@ function AppStack() {
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
-    'Anu Arabic': require('../../assets/fonts/NotoSansArabic.ttf'),
+    'Anu Arabic': require('../../assets/fonts/Alexandria.ttf'),
   });
 
   useEffect(() => {
