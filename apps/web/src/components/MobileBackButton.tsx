@@ -1,0 +1,12 @@
+import { useConfigUI } from '../configStore';
+import { useStore } from '../store';
+import { Icon } from './Icon';
+
+export function MobileBackButton() {
+  const closeMobileChat = useStore((s) => s.closeMobileChat);
+  return (
+    <button type="button" className="chat__back icon-btn icon-btn--bordered" onClick={() => { useConfigUI.getState().setView('chat'); closeMobileChat(); }} aria-label="Back to Bots" title="Back to Bots">
+      <Icon name="arrow_left" size={19} />
+    </button>
+  );
+}

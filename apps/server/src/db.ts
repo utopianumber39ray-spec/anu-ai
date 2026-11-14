@@ -147,6 +147,8 @@ export class Store {
       tasks: ["conversation_id TEXT NOT NULL DEFAULT ''"],
       messages: ["conversation_id TEXT NOT NULL DEFAULT ''"],
       memories: ["source TEXT NOT NULL DEFAULT 'manual'"],
+      users: ["email TEXT"],
+      agents: ["web_meta TEXT NOT NULL DEFAULT '{}'"],
     };
     for (const [table, columns] of Object.entries(additions)) {
       const existing = this.db.prepare(`PRAGMA table_info(${table})`).all().map(row => String(row.name));
@@ -177,11 +179,22 @@ export class Store {
     catch (error) { this.db.exec('ROLLBACK'); throw error; }
   }
 
-  createUser(name: string): User {
+  createUser(name: string, email?: string): User {
     const user = { id: id('usr'), name: name.trim() || 'مستخدم ANU', createdAt: now() };
-    this.run('INSERT INTO users (id,name,created_at) VALUES (?,?,?)', user.id, user.name, user.createdAt);
+    this.run('INSERT INTO users (id,name,email,created_at) VALUES (?,?,?,?)', user.id, user.name, email ?? null, user.createdAt);
     this.run('INSERT INTO settings (user_id,theme,language,haptics,reduced_motion) VALUES (?,?,?,?,?)', user.id, 'system', 'ar', 1, 0);
     return user;
+  }
+
+  webUser(email: string, name: string): User {
+    const normalized = email.trim().toLocaleLowerCase();
+    const existing = this.one('SELECT id FROM users WHERE email=?', normalized);
+    if (existing) return this.user(text(existing.id))!;
+    return this.createUser(name || normalized.split('@')[0], normalized);
+  }
+
+  userEmail(userId: string): string {
+    return text(this.one('SELECT email FROM users WHERE id=?', userId)?.email);
   }
 
   user(userId: string): User | null {
@@ -197,6 +210,23 @@ export class Store {
   sessionUser(tokenHash: string): string | null {
     const row = this.one('SELECT user_id FROM sessions WHERE token_hash=? AND expires_at>?', tokenHash, now());
     return row ? text(row.user_id) : null;
+  }
+
+  deleteSession(tokenHash: string) {
+    this.run('DELETE FROM sessions WHERE token_hash=?', tokenHash);
+  }
+
+  agentMeta(userId: string, agentId: string): Record<string, unknown> {
+    const raw = text(this.one('SELECT web_meta FROM agents WHERE id=? AND user_id=?', agentId, userId)?.web_meta);
+    try {
+      const value: unknown = JSON.parse(raw || '{}');
+      return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
+    } catch { return {}; }
+  }
+
+  updateAgentMeta(userId: string, agentId: string, patch: Record<string, unknown>) {
+    const next = { ...this.agentMeta(userId, agentId), ...patch };
+    this.run('UPDATE agents SET web_meta=?,updated_at=? WHERE id=? AND user_id=?', JSON.stringify(next), now(), agentId, userId);
   }
 
   settings(userId: string): Settings {
@@ -264,7 +294,7 @@ export class Store {
   }
 
   private ensureDefaultConversation(userId: string, agentId: string, timestamp = now()) {
-    const existing = this.one('SELECT * FROM conversations WHERE user_id=? AND agent_id=? ORDER BY created_at LIMIT 1', userId, agentId);
+    const existing = this.one('SELECT * FROM conversations WHERE user_id=? AND agent_id=? AND archived=0 ORDER BY created_at DESC LIMIT 1', userId, agentId);
     if (existing) return fromConversation(existing);
     const conversationId = this.insertConversation(userId, agentId, 'محادثة جديدة', timestamp, `conv_${agentId}_default`);
     return this.conversation(userId, conversationId)!;
@@ -272,6 +302,11 @@ export class Store {
 
   defaultConversation(userId: string, agentId: string): Conversation {
     return this.ensureDefaultConversation(userId, agentId);
+  }
+
+  freshConversation(userId: string, agentId: string): Conversation {
+    this.run('UPDATE conversations SET archived=1,updated_at=? WHERE user_id=? AND agent_id=?', now(), userId, agentId);
+    return this.createConversation(userId, agentId);
   }
 
   conversations(userId: string, agentId: string): Conversation[] {

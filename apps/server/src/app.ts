@@ -10,9 +10,10 @@ import { Sandbox, type SandboxMode } from './harness/sandbox.js';
 import { conversationMessages, createConversation, exportConversation, getConversation, listConversations, updateConversation } from './conversations.js';
 import { createSkill, deleteSkill, getSkill, listSkills, updateSkill } from './skills.js';
 import { createRoutine, deleteRoutine, getRoutine, listRoutines, RoutineScheduler, runRoutine as runRoutineRecord, updateRoutine } from './routines.js';
+import { registerWebRoutes, serveReact } from './web.js';
 
 const allowedTools = new Set(['notes', 'planner', 'calculator', 'files', 'web']);
-const shapes = new Set(['orb', 'pebble', 'arch', 'bloom', 'cube', 'spark']);
+const shapes = new Set(['orb', 'pebble', 'arch', 'bloom', 'cube', 'spark', 'circle', 'triangle', 'diamond', 'pentagon', 'octagon', 'semicircle', 'trapezoid', 'parallelogram', 'ring', 'cross', 'prism', 'hourglass', 'rounded', 'hex', 'oval', 'capsule', 'shield', 'crystal', 'kite']);
 const hash = (token: string) => createHash('sha256').update(token).digest('hex');
 
 export interface AppOptions {
@@ -22,6 +23,7 @@ export interface AppOptions {
   taskTimeoutMs?: number;
   concurrency?: number;
   sandboxMode?: SandboxMode;
+  webRoot?: string;
 }
 
 declare module 'fastify' {
@@ -97,7 +99,7 @@ export async function createApp(options: AppOptions = {}) {
     store.createAgent(user.id, {
       name: 'أنو', role: 'مساعد شخصي لإنجاز المهام',
       instructions: 'استخدم الأدوات المناسبة وأنشئ نتيجة عملية قابلة للحفظ. لا تدّع بحثًا لم تنفذه.',
-      personality: 'هادئ', color: '#55C98F', shape: 'orb',
+      personality: 'هادئ', color: '#14C16F', shape: 'rounded',
       tools: ['notes', 'planner', 'calculator', 'files', 'web'], isPrimary: true,
     });
     return reply.code(201).send({ token, bootstrap: bootstrap(user.id) });
@@ -311,6 +313,9 @@ export async function createApp(options: AppOptions = {}) {
     }
     return store.updateSettings(request.userId, body as Partial<Settings>);
   });
+
+  registerWebRoutes(app, store, harness);
+  serveReact(app, resolve(options.webRoot ?? '../web/dist'));
 
   app.setErrorHandler((error, _request, reply) => {
     if (reply.sent) return;

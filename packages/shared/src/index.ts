@@ -1,4 +1,7 @@
-export type AgentShape = 'orb' | 'pebble' | 'arch' | 'bloom' | 'cube' | 'spark';
+export type AgentShape = 'orb' | 'pebble' | 'arch' | 'bloom' | 'cube' | 'spark'
+  | 'circle' | 'triangle' | 'diamond' | 'pentagon' | 'octagon' | 'semicircle' | 'trapezoid'
+  | 'parallelogram' | 'ring' | 'cross' | 'prism' | 'hourglass'
+  | 'rounded' | 'hex' | 'oval' | 'capsule' | 'shield' | 'crystal' | 'kite';
 export type AgentTool = 'notes' | 'planner' | 'calculator' | 'files' | 'web';
 export type TaskStatus = 'queued' | 'running' | 'completed' | 'failed' | 'cancelled';
 export type TaskEventStatus = 'active' | 'done' | 'error';
@@ -17,7 +20,7 @@ export interface Agent {
   instructions: string;
   personality: string;
   color: string;
-  shape: 'orb' | 'pebble' | 'arch' | 'bloom' | 'cube' | 'spark';
+  shape: AgentShape;
   tools: string[];
   isPrimary: boolean;
   pinned: boolean;
