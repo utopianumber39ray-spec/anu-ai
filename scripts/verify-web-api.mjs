@@ -42,11 +42,11 @@ try {
   const roster = await call('/api/bots');
   assert.equal(roster.status, 200);
   assert.equal(roster.data.bots.length, 1);
-  assert.equal(roster.data.bots[0].avatarShape, 'rounded');
+  assert.equal(roster.data.bots[0].avatarShape, 'hexa');
   const primaryId = roster.data.bots[0].id;
   const created = await call('/api/bots', { method: 'POST', body: { name: 'Geometry Bot', description: 'Check geometric calculations', avatarShape: 'diamond', avatarColor: 'blue', mode: 'teammate' } });
   assert.equal(created.status, 201);
-  assert.equal(created.data.bot.avatarShape, 'diamond');
+  assert.equal(created.data.bot.avatarShape, 'gem');
   assert.equal(created.data.bot.avatarColor, 'blue');
   assert.equal(created.data.bot.description, 'Check geometric calculations');
   assert.equal(created.data.bot.instructions, 'Check geometric calculations');

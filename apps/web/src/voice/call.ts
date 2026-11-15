@@ -112,14 +112,14 @@ class VoiceCall {
       setV({ callId: this.sess.callId });
       this.connect(this.sess);
     } catch (e) {
-      this.end((e as Error).message || 'Could not start the call');
+      this.end((e as Error).message || 'تعذر بدء المكالمة');
     }
   }
 
   private connect(sess: VoiceSession) {
     const ws = new WebSocket(sess.websocketUrl, [`xai-client-secret.${sess.clientSecret}`]);
     this.ws = ws;
-    this.connectTimer = setTimeout(() => { if (!this.ready) this.end('Couldn’t connect the call'); }, 15000);
+    this.connectTimer = setTimeout(() => { if (!this.ready) this.end('تعذر الاتصال بالمكالمة'); }, 15000);
     ws.onopen = () => this.send({ type: 'session.update', session: sess.session });
     ws.onmessage = (m) => {
       if (typeof m.data !== 'string') return;
@@ -127,7 +127,7 @@ class VoiceCall {
     };
     ws.onclose = (e) => {
       if (this.ended) return;
-      this.end(this.ready ? 'Call dropped' : `Couldn’t connect the call${e.reason ? ` (${e.reason})` : ''}`);
+      this.end(this.ready ? 'انقطع الاتصال بالمكالمة' : `تعذر الاتصال بالمكالمة${e.reason ? ` (${e.reason})` : ''}`);
     };
   }
 
@@ -241,7 +241,7 @@ class VoiceCall {
         const code = ev.error?.code ?? ev.code ?? '';
         if (/cancel/i.test(String(code)) || /no active response/i.test(String(ev.error?.message ?? ''))) return;
         console.warn('[voice] realtime error', ev.error ?? ev);
-        if (!this.ready) this.end(ev.error?.message ?? 'Voice service error');
+        if (!this.ready) this.end(ev.error?.message ?? 'خطأ في خدمة الصوت');
         return;
       }
     }

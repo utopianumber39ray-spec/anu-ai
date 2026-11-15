@@ -13,7 +13,7 @@ import { createRoutine, deleteRoutine, getRoutine, listRoutines, RoutineSchedule
 import { registerWebRoutes, serveReact } from './web.js';
 
 const allowedTools = new Set(['notes', 'planner', 'calculator', 'files', 'web']);
-const shapes = new Set(['orb', 'pebble', 'arch', 'bloom', 'cube', 'spark', 'circle', 'triangle', 'diamond', 'pentagon', 'octagon', 'semicircle', 'trapezoid', 'parallelogram', 'ring', 'cross', 'prism', 'hourglass', 'rounded', 'hex', 'oval', 'capsule', 'shield', 'crystal', 'kite']);
+const shapes = new Set(['orb', 'pebble', 'arch', 'bloom', 'cube', 'spark', 'circle', 'triangle', 'diamond', 'pentagon', 'octagon', 'semicircle', 'trapezoid', 'parallelogram', 'ring', 'cross', 'prism', 'hourglass', 'rounded', 'hex', 'oval', 'capsule', 'shield', 'crystal', 'kite', 'hexa', 'flurry', 'sprig', 'stella', 'wisp', 'rime', 'cairn', 'gem', 'lynx']);
 const hash = (token: string) => createHash('sha256').update(token).digest('hex');
 
 export interface AppOptions {

@@ -4,10 +4,15 @@ import { Icon } from '../components/Icon';
 import { GEOMETRIC_SHAPES, LEGACY_SHAPE_MAP, type ShapeDef } from './geometricShapes';
 
 export function shapeDef(shape: AvatarShape | string): ShapeDef {
-  return GEOMETRIC_SHAPES[shape] ?? GEOMETRIC_SHAPES[LEGACY_SHAPE_MAP[shape]] ?? GEOMETRIC_SHAPES.rounded;
+  return GEOMETRIC_SHAPES[shape] ?? GEOMETRIC_SHAPES[LEGACY_SHAPE_MAP[shape]] ?? GEOMETRIC_SHAPES.hexa;
 }
 
-export const PICKER_SHAPES: AvatarShape[] = ['rounded', 'hex', 'diamond', 'oval', 'capsule', 'arch', 'shield', 'cube', 'crystal', 'prism', 'kite', 'octagon'];
+export const PICKER_SHAPES: AvatarShape[] = ['hexa', 'flurry', 'sprig', 'stella', 'wisp', 'rime', 'cairn', 'bloom', 'gem', 'lynx'];
+
+export const SHAPE_LABELS: Record<string, string> = {
+  hexa: 'هيكسا', flurry: 'فلوري', sprig: 'سبريغ', stella: 'ستيلا', wisp: 'ويسب',
+  rime: 'رايم', cairn: 'كيرن', bloom: 'بلوم', gem: 'جيم', lynx: 'لينكس',
+};
 
 interface Props {
   shape: AvatarShape | string;
@@ -38,6 +43,7 @@ export function BotAvatar({ shape, color, size, star, ring, className, title }: 
         {ring && <path d={def.outline} fill="#FFFFFF" stroke="#FFFFFF" strokeWidth={px * 2 * 2.4} strokeLinejoin="round" />}
         <path d={def.outline} fill="#FFFFFF" />
         <path d={def.d} fill={fill} fillRule="evenodd" data-avatar-part="body-with-eyes" data-avatar-eyes={def.eyes} />
+        {def.pupils && <path d={def.pupils} fill={def.pupilColor === 'body' ? fill : '#11162D'} data-avatar-part="pupils" />}
       </svg>
       {star && (
         <span className="bot-avatar__star" style={{ width: size * 0.2667, height: size * 0.2667 }}>

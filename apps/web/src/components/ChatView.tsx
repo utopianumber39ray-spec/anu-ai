@@ -24,20 +24,9 @@ export function ChatView() {
   const rows = useMemo(() => sortedRows(transcript), [transcript]);
   useEffect(() => () => clearTimeout(sentTimer.current), []);
   useEffect(() => { setSentSeq(null); clearTimeout(sentTimer.current); }, [bot?.id]);
-  const sent = (seq: number) => {
-    setSentSeq(seq);
-    clearTimeout(sentTimer.current);
-    sentTimer.current = setTimeout(() => setSentSeq(null), 650);
-  };
+  const sent = (seq: number) => { setSentSeq(seq); clearTimeout(sentTimer.current); sentTimer.current = setTimeout(() => setSentSeq(null), 650); };
 
-  if (!bot) {
-    return (
-      <main className="chat chat--empty">
-        <div className="empty-chat"><div className="empty-chat__sub">No Bot selected.</div></div>
-      </main>
-    );
-  }
-
+  if (!bot) return <main className="chat chat--empty"><div className="empty-chat"><div className="empty-chat__sub">لم يتم اختيار بوت.</div></div></main>;
   const flash = (t: string) => { setToast(t); setTimeout(() => setToast(null), 2000); };
 
   return (
@@ -48,31 +37,20 @@ export function ChatView() {
       <header className="chat__header">
         <MobileBackButton />
         <span className="chat__pill-anchor">
-          <button type="button" className="chat__pill" onClick={() => setMenu(!menu)} aria-haspopup="menu" aria-expanded={menu}>
-            <BotAvatarFor bot={bot} size={24} />
-            <span className="chat__pill-name">{displayName(bot)}</span>
+          <button type="button" className="chat__pill" onClick={() => setMenu(!menu)} aria-haspopup="menu" aria-expanded={menu} aria-label="قائمة المحادثة">
+            <BotAvatarFor bot={bot} size={24} /><span className="chat__pill-name">{displayName(bot)}</span>
           </button>
-          {menu && (
-            <Menu
-              align="center"
-              onClose={() => setMenu(false)}
-              items={[
-                { label: detailsOpen ? 'Hide details' : 'Show details', hint: '⇧⌘,', onSelect: () => set({ detailsOpen: !detailsOpen }) },
-                { label: 'Open computer', onSelect: () => set({ viewerOpen: true }) },
-                { label: 'Conversations', onSelect: () => set({ modal: 'conversations' }) },
-                { label: 'New conversation', onSelect: () => api.fresh(bot.id).then(() => useStore.getState().loadRows(bot.id)).then(() => flash('Started a new conversation')).catch((e) => flash(e.message)) },
-                { label: 'Bot settings', onSelect: () => useConfigUI.getState().openBotSettings(bot.id) },
-              ]}
-            />
-          )}
+          {menu && <Menu align="center" onClose={() => setMenu(false)} items={[
+            { label: detailsOpen ? 'إخفاء التفاصيل' : 'عرض التفاصيل', hint: '⇧⌘,', onSelect: () => set({ detailsOpen: !detailsOpen }) },
+            { label: 'فتح الحاسوب', onSelect: () => set({ viewerOpen: true }) },
+            { label: 'المحادثات', onSelect: () => set({ modal: 'conversations' }) },
+            { label: 'محادثة جديدة', onSelect: () => api.fresh(bot.id).then(() => useStore.getState().loadRows(bot.id)).then(() => flash('بدأت محادثة جديدة')).catch((e) => flash(e.message)) },
+            { label: 'إعدادات البوت', onSelect: () => useConfigUI.getState().openBotSettings(bot.id) },
+          ]} />}
         </span>
         <div className="chat__header-right">
-          {!detailsOpen && (
-            <button type="button" className="icon-btn icon-btn--bordered" onClick={() => set({ detailsOpen: true })} aria-label="Show details" title="Show details">
-              <Icon name="sidebar" opacity={0.66} style={{ transform: 'scaleX(-1)' }} />
-            </button>
-          )}
-          <button type="button" className="share-btn" onClick={() => flash('Sharing isn’t available in Grokbot yet')}>Share</button>
+          {!detailsOpen && <button type="button" className="icon-btn icon-btn--bordered" onClick={() => set({ detailsOpen: true })} aria-label="عرض التفاصيل" title="عرض التفاصيل"><Icon name="sidebar" opacity={0.66} style={{ transform: 'scaleX(-1)' }} /></button>}
+          <button type="button" className="share-btn" onClick={() => flash('المشاركة غير متاحة في ANU بعد')}>مشاركة</button>
         </div>
       </header>
       {toast && <div className="toast" role="status">{toast}</div>}

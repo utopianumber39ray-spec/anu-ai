@@ -43,7 +43,7 @@ export const voiceApi = {
   },
   async preview(p: { botId: string; voice?: string; speed?: number; language?: string; text?: string }): Promise<Int16Array> {
     const res = await fetch('/api/voice/preview', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...p, codec: 'pcm' }) });
-    if (!res.ok) throw new Error('Preview unavailable');
+    if (!res.ok) throw new Error('المعاينة الصوتية غير متاحة');
     const buf = await res.arrayBuffer();
     return new Int16Array(buf, 0, buf.byteLength >> 1);
   },
@@ -54,7 +54,7 @@ export const voiceApi = {
     fd.append('file', blob, `dictation.${ext}`);
     const res = await fetch('/api/voice/stt', { method: 'POST', credentials: 'include', body: fd });
     if (!res.ok) {
-      let msg = 'Transcription failed';
+      let msg = 'فشل تحويل الصوت إلى نص';
       try { msg = ((await res.json()) as { error?: string }).error ?? msg; } catch { /* not json */ }
       throw new Error(msg);
     }

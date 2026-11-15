@@ -1,5 +1,5 @@
 import type { Bot, ComputerState, LibraryFile, Memory, Routine, Skill, Task, Toolkit } from '@shared/types';
-import { ApiError } from './api';
+import { ApiError, errorMessage } from './api';
 
 async function req<T>(method: string, path: string, body?: unknown): Promise<T> {
   const res = await fetch(`/api${path}`, {
@@ -11,7 +11,7 @@ async function req<T>(method: string, path: string, body?: unknown): Promise<T> 
   if (!res.ok) {
     let msg = res.statusText;
     try { msg = ((await res.json()) as { error?: string }).error ?? msg; } catch { /* not json */ }
-    throw new ApiError(res.status, msg);
+    throw new ApiError(res.status, errorMessage(msg));
   }
   return res.json() as Promise<T>;
 }

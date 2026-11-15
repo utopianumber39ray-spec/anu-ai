@@ -58,11 +58,11 @@ export function createAudioContext(): AudioContext {
 
 export function micErrorMessage(e: unknown): string {
   const name = (e as { name?: string })?.name;
-  if (name === 'NotAllowedError' || name === 'SecurityError') return 'Microphone access was blocked. Allow it in your browser’s site settings.';
-  if (name === 'NotFoundError' || name === 'OverconstrainedError') return 'No microphone found.';
-  if (name === 'NotReadableError') return 'Your microphone is in use by another app.';
-  if (!navigator.mediaDevices?.getUserMedia) return 'This browser can’t use the microphone here (it needs HTTPS or localhost).';
-  return (e as Error)?.message || 'Could not open the microphone.';
+  if (name === 'NotAllowedError' || name === 'SecurityError') return 'حُظر الوصول إلى الميكروفون. اسمح به في إعدادات الموقع في متصفحك.';
+  if (name === 'NotFoundError' || name === 'OverconstrainedError') return 'لم يتم العثور على ميكروفون.';
+  if (name === 'NotReadableError') return 'يستخدم تطبيق آخر الميكروفون حالياً.';
+  if (!navigator.mediaDevices?.getUserMedia) return 'لا يمكن لهذا المتصفح استخدام الميكروفون هنا؛ يلزم HTTPS أو localhost.';
+  return (e as Error)?.message || 'تعذر فتح الميكروفون.';
 }
 
 export async function openMic(): Promise<MediaStream> {

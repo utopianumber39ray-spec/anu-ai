@@ -34,7 +34,7 @@ export function useDictation(onText: (text: string) => void, onError: (msg: stri
 
   const begin = useCallback(async () => {
     if (rec.current || starting.current) return;
-    if (typeof MediaRecorder === 'undefined') { cb.current.onError('Dictation isn’t supported in this browser.'); return; }
+    if (typeof MediaRecorder === 'undefined') { cb.current.onError('الإملاء الصوتي غير مدعوم في هذا المتصفح.'); return; }
     starting.current = true;
     const downAt = Date.now();
     try {
@@ -54,7 +54,7 @@ export function useDictation(onText: (text: string) => void, onError: (msg: stri
           const text = await voiceApi.transcribe(new Blob(r.chunks, { type: mr.mimeType || mime || 'audio/webm' }), cb.current.language);
           if (text) cb.current.onText(text);
         } catch (e) {
-          cb.current.onError((e as Error).message || 'Transcription failed');
+          cb.current.onError((e as Error).message || 'فشل تحويل الصوت إلى نص');
         } finally {
           setState('idle');
         }

@@ -4,6 +4,21 @@ export class ApiError extends Error {
   constructor(public status: number, message: string) { super(message); }
 }
 
+const ERROR_LABELS: Record<string, string> = {
+  'Bot not found': 'لم يتم العثور على البوت',
+  'Conversation not found': 'لم يتم العثور على المحادثة',
+  'Skill not found': 'لم يتم العثور على المهارة',
+  'Routine not found': 'لم يتم العثور على المهمة المجدولة',
+  'File not found': 'لم يتم العثور على الملف',
+  'Google sign-in is not configured; use email sign-in.': 'تسجيل الدخول عبر Google غير مهيأ؛ استخدم البريد الإلكتروني.',
+  'Voice chat is not configured in ANU.': 'المحادثة الصوتية غير مهيأة في ANU.',
+  'Voice preview is not configured in ANU.': 'معاينة الصوت غير مهيأة في ANU.',
+  'Dictation is not configured in ANU.': 'الإملاء الصوتي غير مهيأ في ANU.',
+  'Group chats are not available in ANU yet.': 'المحادثات الجماعية غير متاحة في ANU بعد.',
+  'External app connections are not configured in ANU.': 'اتصالات التطبيقات الخارجية غير مهيأة في ANU.',
+};
+export const errorMessage = (message: string) => ERROR_LABELS[message] ?? message;
+
 async function req<T>(method: string, path: string, body?: unknown): Promise<T> {
   const res = await fetch(`/api${path}`, {
     method,
@@ -14,7 +29,7 @@ async function req<T>(method: string, path: string, body?: unknown): Promise<T> 
   if (!res.ok) {
     let msg = res.statusText;
     try { msg = ((await res.json()) as { error?: string }).error ?? msg; } catch { /* not json */ }
-    throw new ApiError(res.status, msg);
+    throw new ApiError(res.status, errorMessage(msg));
   }
   if (res.status === 204) return undefined as T;
   return res.json() as Promise<T>;

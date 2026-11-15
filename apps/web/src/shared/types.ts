@@ -6,7 +6,8 @@ export type AvatarShape =
   | 'blob' | 'pebble' | 'bean' | 'egg' | 'squircle' | 'tablet' | 'capsule' | 'cylinder' | 'hex'
   | 'gem' | 'crystal' | 'wedge' | 'shield' | 'dome' | 'arch' | 'cloud' | 'teardrop' | 'leaf'
   | 'square' | 'sparkle' | 'clover' | 'flower' | 'heart' | 'house' | 'star'
-  | 'rounded' | 'oval' | 'kite' | 'spark';
+  | 'rounded' | 'oval' | 'kite' | 'spark'
+  | 'hexa' | 'flurry' | 'sprig' | 'stella' | 'wisp' | 'rime' | 'cairn' | 'bloom' | 'lynx';
 
 export type AvatarColor =
   | 'black' | 'brown' | 'red' | 'orange' | 'yellow' | 'green' | 'cyan' | 'blue' | 'violet' | 'magenta' | 'gray';

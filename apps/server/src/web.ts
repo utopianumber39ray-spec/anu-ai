@@ -11,15 +11,15 @@ import { deleteRoutine, getRoutine, listRoutines, updateRoutine } from './routin
 import { attachmentInputs } from './app.js';
 
 const COOKIE = 'anu_session';
-const shapes = new Set(['rounded', 'hex', 'diamond', 'oval', 'capsule', 'arch', 'shield', 'cube', 'crystal', 'spark', 'kite', 'octagon']);
+const shapes = new Set(['hexa', 'flurry', 'sprig', 'stella', 'wisp', 'rime', 'cairn', 'bloom', 'gem', 'lynx']);
 const legacyShapes: Record<string, string> = {
-  orb: 'rounded', blob: 'rounded', egg: 'oval', cloud: 'arch', circle: 'rounded',
-  pebble: 'hex', bean: 'capsule', squircle: 'rounded', square: 'rounded', pentagon: 'hex',
-  arch: 'arch', dome: 'arch', house: 'shield', shield: 'shield', semicircle: 'arch',
-  bloom: 'octagon', flower: 'spark', clover: 'octagon', cube: 'cube', prism: 'cube',
-  hex: 'hex', gem: 'crystal', crystal: 'crystal', spark: 'spark', sparkle: 'spark', star: 'spark', cross: 'spark',
-  tablet: 'capsule', capsule: 'capsule', cylinder: 'capsule', teardrop: 'kite', leaf: 'diamond', wedge: 'kite', heart: 'shield',
-  triangle: 'diamond', trapezoid: 'shield', parallelogram: 'kite', ring: 'oval', hourglass: 'diamond',
+  orb: 'hexa', blob: 'flurry', egg: 'wisp', cloud: 'flurry', circle: 'hexa',
+  pebble: 'cairn', bean: 'hexa', squircle: 'hexa', square: 'hexa', pentagon: 'stella',
+  rounded: 'hexa', oval: 'hexa', hex: 'hexa', arch: 'wisp', dome: 'wisp', house: 'gem',
+  shield: 'gem', semicircle: 'wisp', flower: 'bloom', clover: 'bloom', cube: 'hexa',
+  prism: 'gem', crystal: 'gem', spark: 'rime', sparkle: 'rime', star: 'stella', cross: 'rime',
+  tablet: 'hexa', capsule: 'hexa', cylinder: 'cairn', teardrop: 'sprig', leaf: 'sprig', wedge: 'gem', heart: 'bloom',
+  triangle: 'gem', trapezoid: 'gem', parallelogram: 'gem', ring: 'bloom', hourglass: 'gem', diamond: 'gem', octagon: 'rime', kite: 'gem',
 };
 const colors: Record<string, string> = {
   black: '#000000', brown: '#A06B39', red: '#FB2B3E', orange: '#FD690F', yellow: '#F59312', green: '#14C16F',
@@ -85,7 +85,7 @@ function webLive(tasks: Task[], botId: string) {
   const startedAt = timestamp(task?.createdAt ?? null);
   return {
     botId, isRunning: !!task, activity: task ? { kind: 'working', detail: task.currentStep, since: startedAt ?? Date.now() } : null,
-    awaiting: task?.status === 'failed' ? { reason: task.error ?? 'Task failed', since: timestamp(task.updatedAt) ?? Date.now() } : null,
+    awaiting: task?.status === 'failed' ? { reason: task.error ?? 'فشلت المهمة', since: timestamp(task.updatedAt) ?? Date.now() } : null,
     startedAt,
   };
 }
@@ -95,7 +95,7 @@ function webRoutine(routine: Routine) {
     id: routine.id, botId: routine.agentId, name: routine.name, prompt: routine.prompt,
     schedule: `${routine.schedule} ${routine.time}`, timezone: routine.timezone, enabled: routine.enabled,
     nextRunAt: timestamp(routine.nextRunAt), lastRunAt: timestamp(routine.lastRunAt),
-    description: `${routine.schedule === 'daily' ? 'Daily' : 'Weekly'} at ${routine.time}`,
+    description: `${routine.schedule === 'daily' ? 'يومياً' : 'أسبوعياً'} في ${routine.time}`,
   };
 }
 

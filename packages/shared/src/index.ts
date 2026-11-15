@@ -1,7 +1,8 @@
 export type AgentShape = 'orb' | 'pebble' | 'arch' | 'bloom' | 'cube' | 'spark'
   | 'circle' | 'triangle' | 'diamond' | 'pentagon' | 'octagon' | 'semicircle' | 'trapezoid'
   | 'parallelogram' | 'ring' | 'cross' | 'prism' | 'hourglass'
-  | 'rounded' | 'hex' | 'oval' | 'capsule' | 'shield' | 'crystal' | 'kite';
+  | 'rounded' | 'hex' | 'oval' | 'capsule' | 'shield' | 'crystal' | 'kite'
+  | 'hexa' | 'flurry' | 'sprig' | 'stella' | 'wisp' | 'rime' | 'cairn' | 'gem' | 'lynx';
 export type AgentTool = 'notes' | 'planner' | 'calculator' | 'files' | 'web';
 export type TaskStatus = 'queued' | 'running' | 'completed' | 'failed' | 'cancelled';
 export type TaskEventStatus = 'active' | 'done' | 'error';
