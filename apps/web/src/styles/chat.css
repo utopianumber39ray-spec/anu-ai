@@ -180,7 +180,7 @@
 .composer__input {
   flex: 1 1 0; min-width: 0; border: 0; outline: none; resize: none; background: transparent;
   padding: 12px 0; margin: 0; font-size: 14px; line-height: 20px; letter-spacing: 0.14px; color: var(--color-ink);
-  max-height: 200px; display: block;
+  min-height: 44px; max-height: 200px; display: block;
 }
 .composer__input::placeholder { color: var(--color-text-quaternary); opacity: 1; }
 .composer__cta {
@@ -231,7 +231,7 @@ a.bubble__attachment:hover { text-decoration: underline; text-underline-offset: 
 .app.is-mobile-layout .chat__header-right .icon-btn { display: none; }
 .app.is-mobile-layout .chat__pill-anchor { max-width: calc(100% - 150px); }
 .app.is-mobile-layout .composer__input { font-size: 16px; }
-.app.is-mobile-layout .details { position: absolute; inset: 0 0 0 auto; z-index: 20; max-width: 100%; }
+.app.is-mobile-layout .details { position: absolute; inset: 0; z-index: 20; width: 100%; max-width: 100%; border-left: 0; }
 .app.is-mobile-layout .tasks-view__header { height: auto; min-height: 60px; padding: 12px; flex-wrap: wrap; }
 .app.is-mobile-layout .tasks-view .chat__back { position: static; flex-shrink: 0; order: 3; margin-left: auto; }
 .app.is-mobile-layout .bot-row { animation: mobile-row-in 240ms var(--ease-out) both; }

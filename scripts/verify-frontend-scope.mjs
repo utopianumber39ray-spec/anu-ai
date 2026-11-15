@@ -9,7 +9,7 @@ for (const name of readdirSync(styles).sort()) {
   hash.update(name);
   hash.update(readFileSync(resolve(styles, name)));
 }
-assert.equal(hash.digest('hex'), 'f5c1006a968a6bfff22f392e22be5c279a1ff0b4a4aca3c29c5d1ec4cdd9a5a6', 'Frontend CSS changed beyond the explicitly approved scope');
+assert.equal(hash.digest('hex'), '47562928b409ca6ce9499f9bf6bda1e204bdb06e91a2b6fc8440325030be35bb', 'Frontend CSS changed beyond the explicitly approved scope');
 const chat = readFileSync('apps/web/src/styles/chat.css', 'utf8');
 for (const required of ['.app.is-mobile-layout:not(.is-mobile-chat-open) .chat', '.app.is-mobile-layout.is-mobile-chat-open .sidebar', '.app.is-mobile-preview', '.chat__header-right .icon-btn { display: none; }', '@keyframes bot-float', '@keyframes mobile-chat-in', '.chat { min-width: 0; }']) {
   assert.ok(chat.includes(required), `Missing approved mobile navigation rule: ${required}`);

@@ -84,7 +84,8 @@ try {
   await page.setViewportSize({ width: 768, height: 1024 });
   await layout(page, 'tablet');
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.locator('.sidebar').waitFor({ state: 'visible' });
+  await page.locator('.app.is-mobile-layout:not(.is-mobile-chat-open) .sidebar').waitFor({ state: 'visible' });
+  await page.locator('.sidebar').evaluate(el => Promise.all(el.getAnimations().map(animation => animation.finished)));
   assert.equal(await page.getByRole('button', { name: 'Back to Bots', exact: true }).isVisible(), false, 'Switching to phone must open the Bots home');
   assert.equal(await page.getByRole('textbox', { name: /^Message / }).count(), 0, 'Phone home must not show a compressed chat rail');
   assert.equal(await page.locator('.sidebar').evaluate(el => el.getBoundingClientRect().width), 390);
@@ -93,8 +94,15 @@ try {
   assert.equal(await page.locator('.sidebar__footer').count(), 0, 'Phone account and app store must not be in a footer');
   assert.equal(await page.locator('.bot-row').filter({ hasText: 'ANU' }).count(), 1, 'ANU must be an ordinary Bot row on phone');
   assert.equal(await page.getByRole('button', { name: 'Connect apps', exact: true }).isVisible(), true);
+  assert.deepEqual(
+    await page.locator('.sidebar__controls button').evaluateAll(nodes => nodes.map(node => node.getAttribute('aria-label'))),
+    ['Connect apps', 'Tasks', 'Search', 'New Bot'],
+    'Phone tools must run left to right: Connect apps, Tasks, Search, New Bot',
+  );
   const accountBox = await page.getByRole('button', { name: 'Account settings', exact: true }).boundingBox();
-  assert.ok(accountBox && accountBox.x > 320, 'Account control must be at the top right');
+  const newBotBox = await page.getByRole('button', { name: 'New Bot', exact: true }).boundingBox();
+  assert.ok(accountBox && accountBox.x === 16, 'Account control must replace the Bots title at the top left');
+  assert.ok(newBotBox && Math.abs(newBotBox.x + newBotBox.width - 374) < 1, `New Bot must be the last control at the top right: ${JSON.stringify({ accountBox, newBotBox })}`);
   await page.getByRole('button', { name: 'Tasks', exact: true }).click();
   await page.locator('.tasks-view').waitFor({ state: 'visible' });
   await page.screenshot({ path: resolve(shots, 'phone-tasks.png'), fullPage: true });
@@ -141,14 +149,19 @@ try {
   await backButton.click();
   await page.locator('.bot-row').filter({ hasText: 'Geometry Bot' }).click();
   const mobileComposer = page.getByRole('textbox', { name: 'Message Geometry Bot', exact: true });
+  assert.equal((await mobileComposer.boundingBox())?.height, 44, 'Empty message field must not clip its placeholder');
   await mobileComposer.fill('احسب 2 * 3');
   await mobileComposer.press('Enter');
   await page.locator('.chat').getByText('الناتج', { exact: false }).first().waitFor({ state: 'visible', timeout: 20000 });
   await page.getByRole('button', { name: 'More actions', exact: true }).click();
   for (const action of ['Files', 'Photos', 'Take a photo']) {
-    assert.equal(await page.getByRole('menuitem', { name: action, exact: true }).isVisible(), true, `Missing attachment action: ${action}`);
+    const item = page.getByRole('menuitem', { name: action, exact: true });
+    assert.equal(await item.isVisible(), true, `Missing attachment action: ${action}`);
+    assert.equal(await item.locator('.menu__item-icon').count(), 1, `Missing visual icon: ${action}`);
   }
+  assert.deepEqual(await page.locator('.composer .menu__item').allTextContents(), ['Files', 'Photos', 'Take a photo'], 'Composer + must only offer attachments');
   assert.equal(await page.locator('input[aria-label="Take a photo"]').getAttribute('capture'), 'environment');
+  await page.screenshot({ path: resolve(shots, 'phone-attachment-menu.png'), fullPage: true });
   let chooserPromise = page.waitForEvent('filechooser');
   await page.getByRole('menuitem', { name: 'Files', exact: true }).click();
   await (await chooserPromise).setFiles({ name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('ANU mobile file upload') });
@@ -183,6 +196,7 @@ try {
   await page.getByRole('menuitem', { name: 'Conversations', exact: true }).click();
   const conversations = page.getByRole('dialog', { name: 'Conversations with Geometry Bot', exact: true });
   await conversations.waitFor({ state: 'visible' });
+  await conversations.locator('.conversation-row').first().waitFor({ state: 'visible' });
   assert.equal(await conversations.locator('.conversation-row').count(), 2);
   await page.screenshot({ path: resolve(shots, 'phone-conversations.png'), fullPage: true });
   await conversations.getByRole('button', { name: /Open conversation احسب 2 \* 3/ }).click();
@@ -196,7 +210,7 @@ try {
   await page.waitForTimeout(250);
   const mobileDetails = page.getByRole('complementary', { name: 'Conversation details' });
   const detailsBox = await mobileDetails.boundingBox();
-  assert.ok(detailsBox && detailsBox.x >= 0 && detailsBox.x + detailsBox.width <= 390, 'Phone details panel is outside the viewport');
+  assert.ok(detailsBox && detailsBox.x === 0 && detailsBox.width === 390, 'Phone details must fill the entire screen without leaving a chat strip');
   assert.equal(await page.getByText('Add to Slack', { exact: false }).count(), 0, 'Slack must be removed from bot settings');
   await page.screenshot({ path: resolve(shots, 'phone-details.png'), fullPage: true });
   await page.getByRole('button', { name: 'Close details' }).click();
@@ -221,6 +235,8 @@ try {
   await page.screenshot({ path: resolve(shots, 'desktop-mobile-preview-chat.png'), fullPage: true });
   await page.getByRole('button', { name: 'Back to Bots', exact: true }).click();
   await page.getByRole('button', { name: 'Account settings', exact: true }).click();
+  const previewAccountMenu = await page.getByRole('menu').boundingBox();
+  assert.ok(previewAccountMenu && previewAccountMenu.x >= previewBox.x, 'Left-aligned account menu must stay inside the phone preview');
   await page.getByRole('menuitem', { name: 'Settings' }).click();
   const previewSettings = page.getByRole('dialog', { name: 'Settings', exact: true });
   await previewSettings.waitFor({ state: 'visible' });

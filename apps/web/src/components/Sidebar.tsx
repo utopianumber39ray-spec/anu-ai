@@ -51,7 +51,7 @@ function AccountControl({ mobile = false }: { mobile?: boolean }) {
       {open && (
         <Menu
           placement={mobile ? 'below' : 'above'}
-          align={mobile ? 'right' : 'left'}
+          align="left"
           onClose={() => setOpen(false)}
           items={[
             { label: 'Settings', hint: '⌘,', onSelect: () => useConfigUI.getState().openAppSettings(mobile ? 'menu' : 'general') },
@@ -88,35 +88,39 @@ export function Sidebar() {
   return (
     <aside className={`sidebar${collapsed ? ' is-collapsed' : ''}`}>
       <div className="sidebar__titlebar">
-        {mobile && <div className="sidebar__mobile-title">Bots</div>}
+        {mobile && <div className="sidebar__account"><AccountControl mobile /></div>}
         <div className="sidebar__controls">
           {!mobile && (
             <button type="button" className="icon-btn icon-btn--plain" onClick={() => set({ sidebarCollapsed: !collapsed })} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} title="Toggle sidebar (⌘B)">
               <Icon name="sidebar" opacity={0.66} />
             </button>
           )}
-          {!collapsed && (
+          {!collapsed && (mobile ? (
             <>
+              <button type="button" className="icon-btn" onClick={() => setModal('apps')} aria-label="Connect apps" title="Connect apps">
+                <Icon name="apps" opacity={0.66} />
+              </button>
+              <button type="button" className={`icon-btn${view === 'tasks' ? ' is-active' : ''}`} onClick={() => useConfigUI.getState().setView(view === 'tasks' ? 'chat' : 'tasks')} aria-label="Tasks" title="Tasks" aria-pressed={view === 'tasks'}>
+                <Icon name="tasks" opacity={0.66} />
+              </button>
               <button type="button" className="icon-btn" onClick={() => setModal('search')} aria-label="Search" title="Search (⌘K)">
                 <Icon name="search" opacity={0.66} />
               </button>
-              {mobile && (
-                <>
-                  <button type="button" className={`icon-btn${view === 'tasks' ? ' is-active' : ''}`} onClick={() => useConfigUI.getState().setView(view === 'tasks' ? 'chat' : 'tasks')} aria-label="Tasks" title="Tasks" aria-pressed={view === 'tasks'}>
-                    <Icon name="tasks" opacity={0.66} />
-                  </button>
-                  <button type="button" className="icon-btn" onClick={() => setModal('apps')} aria-label="Connect apps" title="Connect apps">
-                    <Icon name="apps" opacity={0.66} />
-                  </button>
-                </>
-              )}
               <button type="button" className="icon-btn" onClick={() => setModal('create')} aria-label="New Bot" title="New Bot">
                 <Icon name="plus" opacity={0.66} />
               </button>
             </>
-          )}
+          ) : (
+            <>
+              <button type="button" className="icon-btn" onClick={() => setModal('search')} aria-label="Search" title="Search (⌘K)">
+                <Icon name="search" opacity={0.66} />
+              </button>
+              <button type="button" className="icon-btn" onClick={() => setModal('create')} aria-label="New Bot" title="New Bot">
+                <Icon name="plus" opacity={0.66} />
+              </button>
+            </>
+          ))}
         </div>
-        {mobile && <div className="sidebar__account"><AccountControl mobile /></div>}
       </div>
 
       <div className="sidebar__scroll">

@@ -42,9 +42,7 @@ export function Composer({ bot, running, onSent }: { bot: Bot; running: boolean;
   const filesRef = useRef<HTMLInputElement>(null);
   const photosRef = useRef<HTMLInputElement>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
-  const setModal = useStore((s) => s.setModal);
   const upsertRows = useStore((s) => s.upsertRows);
-  const loadRows = useStore((s) => s.loadRows);
 
   // Per-bot drafts.
   useEffect(() => { setText(drafts.get(bot.id) ?? ''); setAttachments([]); setError(null); setMenu(false); ref.current?.focus(); }, [bot.id]);
@@ -111,7 +109,6 @@ export function Composer({ bot, running, onSent }: { bot: Bot; running: boolean;
   };
 
   const stop = () => api.interrupt(bot.id).catch((e) => setError(e.message));
-  const fresh = () => api.fresh(bot.id).then(() => loadRows(bot.id)).catch((e) => setError(e.message));
 
   // Dictation: insert the transcript at the cursor.
   const insertText = (t: string) => {
@@ -161,12 +158,9 @@ export function Composer({ bot, running, onSent }: { bot: Bot; running: boolean;
                 placement="above"
                 onClose={() => setMenu(false)}
                 items={[
-                  { label: 'Files', onSelect: () => filesRef.current?.click() },
-                  { label: 'Photos', onSelect: () => photosRef.current?.click() },
-                  { label: 'Take a photo', onSelect: () => cameraRef.current?.click() },
-                  { label: 'Conversations', onSelect: () => setModal('conversations') },
-                  { label: 'New conversation', onSelect: fresh },
-                  { label: 'Connect apps', onSelect: () => setModal('apps') },
+                  { label: 'Files', icon: <Icon name="paperclip" size={17} />, onSelect: () => filesRef.current?.click() },
+                  { label: 'Photos', icon: <Icon name="image" size={17} />, onSelect: () => photosRef.current?.click() },
+                  { label: 'Take a photo', icon: <Icon name="camera" size={17} />, onSelect: () => cameraRef.current?.click() },
                 ]}
               />
             )}
