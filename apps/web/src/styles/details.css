@@ -13,7 +13,9 @@
   font-size: 17px; font-weight: 500; line-height: 24px; letter-spacing: 0.17px; color: var(--color-ink);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.details__tabs { display: flex; justify-content: center; padding: 4px 16px 10px; }
+.details__tabs { display: flex; justify-content: center; padding: 4px 10px 10px; }
+.details__tabs .segmented { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.details__tabs .segmented button { flex-shrink: 0; padding-inline: 7px; }
 .segmented { display: flex; align-items: center; gap: 2px; }
 .segmented button { padding: 4px 8px; border-radius: var(--radius-full); font-size: 13px; line-height: 18px; letter-spacing: 0.195px; color: var(--color-text-secondary); }
 .segmented button:hover { color: var(--color-text-primary); }
@@ -78,3 +80,8 @@
 .members__dot { width: 24px; height: 24px; border-radius: 50%; background: var(--color-bg-hover); }
 .members__add { border-top: 0.5px solid var(--color-border-tertiary); margin-top: 4px; padding-top: 4px; }
 .members__hint { font-size: 12px; line-height: 16px; color: var(--color-text-tertiary); padding: 6px 8px 2px; }
+
+.details__portrait { position: relative; width: 64px; height: 64px; }
+.details__edit { position: absolute; inset: auto auto -3px -9px; width: 28px; height: 28px; background: var(--color-bg-pane); box-shadow: var(--shadow-popover); }
+.details__sections .panel-row--routine { width: 100%; height: auto; min-height: 52px; text-align: start; }
+.details__sections .panel-row--routine .panel-row__sub { white-space: normal; line-height: 17px; }

@@ -10,6 +10,8 @@ export default defineConfig({
     alias: { '@shared': fileURLToPath(new URL('./src/shared', import.meta.url)) },
   },
   server: {
+    host: '127.0.0.1',
+    allowedHosts: ['.trycloudflare.com'],
     port: 5173,
     strictPort: true,
     proxy: {

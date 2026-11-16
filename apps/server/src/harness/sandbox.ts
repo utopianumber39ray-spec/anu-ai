@@ -3,7 +3,7 @@ import { existsSync, mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export interface SandboxArtifact { name: string; mimeType: string; content: string }
+export interface SandboxArtifact { name: string; mimeType: string; content: string; encoding: 'text' | 'base64' }
 export interface SandboxResult {
   result: string;
   artifacts: SandboxArtifact[];
@@ -12,6 +12,7 @@ export interface SandboxResult {
 export type SandboxMode = 'auto' | 'bubblewrap' | 'process';
 export type SandboxMessage = Record<string, unknown> & { type: string };
 export type HostCall = (method: string, params: unknown, signal: AbortSignal) => Promise<unknown>;
+export interface SandboxWorkspace { userId: string; agentId: string }
 
 export class Sandbox {
   private children = new Map<string, ChildProcess>();
@@ -31,14 +32,24 @@ export class Sandbox {
     this.mode = requestedMode === 'auto' ? (available ? 'bubblewrap' : 'process') : requestedMode;
   }
 
+  workspace(userId: string, agentId: string) {
+    if (!/^[a-z][a-z0-9_-]{1,90}$/i.test(userId) || !/^[a-z][a-z0-9_-]{1,90}$/i.test(agentId)) throw new Error('INVALID_WORKSPACE');
+    const root = resolve(this.root);
+    const workspace = resolve(root, userId, agentId);
+    if (!workspace.startsWith(`${root}/`)) throw new Error('INVALID_WORKSPACE');
+    mkdirSync(workspace, { recursive: true });
+    return workspace;
+  }
+
   async run(
     taskId: string,
     payload: Record<string, unknown>,
     onMessage: (message: SandboxMessage) => void,
     onHostCall?: HostCall,
+    scope?: SandboxWorkspace,
   ): Promise<SandboxResult> {
     if (!/^task_[a-f0-9-]{36}$/.test(taskId)) throw new Error('INVALID_TASK_ID');
-    const workspace = resolve(this.root, taskId);
+    const workspace = scope ? this.workspace(scope.userId, scope.agentId) : resolve(this.root, taskId);
     if (!workspace.startsWith(`${resolve(this.root)}/`)) throw new Error('INVALID_WORKSPACE');
     mkdirSync(workspace, { recursive: true });
     const runner = fileURLToPath(new URL('./runner.mjs', import.meta.url));
@@ -85,9 +96,11 @@ export class Sandbox {
         if (message.type === 'event') events.push(message);
         if (message.type === 'artifact') {
           const content = String(message.content ?? '');
-          if (Buffer.byteLength(content) > 512_000) throw new Error('ARTIFACT_TOO_LARGE');
+          const encoding = message.encoding === 'base64' ? 'base64' : 'text';
+          const bytes = encoding === 'base64' ? Buffer.from(content, 'base64') : Buffer.from(content);
+          if (bytes.length > 10 * 1024 * 1024 || Buffer.byteLength(content) > 14_000_000) throw new Error('ARTIFACT_TOO_LARGE');
           if (artifacts.length < 12) {
-            artifacts.push({ name: String(message.name), mimeType: String(message.mimeType), content });
+            artifacts.push({ name: String(message.name), mimeType: String(message.mimeType), content, encoding });
           }
         }
         if (message.type === 'result') result = String(message.result ?? '');

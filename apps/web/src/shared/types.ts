@@ -165,13 +165,13 @@ export interface Routine {
   enabled: boolean; nextRunAt: number | null; lastRunAt: number | null; description: string;
 }
 
-export interface Task { id: string; botId: string; title: string; state: 'working' | 'needs_input' | 'done'; note: string; updatedAt: number }
+export interface Task { id: string; botId: string; title: string; state: 'working' | 'needs_input' | 'done'; note: string; updatedAt: number; mode?: 'task' | 'goal'; goalAttempt?: number; maxGoalAttempts?: number }
 
 export interface Memory { id: string; botId: string; text: string; createdAt: number; source?: 'chat' | 'learned' }
 
 export interface Skill { id: string; botId: string; name: string; description: string; body: string; createdAt: number; updatedAt: number }
 
-export interface LibraryFile { name: string; size: number; modifiedAt: number; isDir: boolean }
+export interface LibraryFile { name: string; size: number; modifiedAt: number; isDir: boolean; mimeType: string }
 
 export interface ComputerState {
   status: 'absent' | 'creating' | 'starting' | 'running' | 'suspending' | 'suspended' | 'resuming' | 'error' | 'stopped';

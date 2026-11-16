@@ -47,6 +47,8 @@ export const configApi = {
   updateSkill: (id: string, s: Partial<Pick<Skill, 'name' | 'description' | 'body'>>) => req<{ skill: Skill }>('PATCH', `/skills/${id}`, s),
   deleteSkill: (id: string) => req<{ ok: true }>('DELETE', `/skills/${id}`),
 
+  createRoutine: (botId: string, routine: { name: string; prompt: string; schedule: 'once' | 'hourly' | 'daily' | 'weekly'; time: string; weekday: number; delayMinutes?: number; timezone: string }) => req<{ routine: Routine }>('POST', `/bots/${botId}/routines`, routine),
+  routines: () => req<{ routines: Routine[] }>('GET', '/routines'),
   setRoutine: (id: string, enabled: boolean) => req<{ routine: Routine }>('PATCH', `/routines/${id}`, { enabled }),
   runRoutine: (id: string) => req<{ ok: true }>('POST', `/routines/${id}/run`),
   deleteRoutine: (id: string) => req<{ ok: true }>('DELETE', `/routines/${id}`),
@@ -56,6 +58,7 @@ export const configApi = {
 
   files: (botId: string, path = '', wake = false) => req<LibraryListing>('GET', `/bots/${botId}/files?path=${encodeURIComponent(path)}${wake ? '&wake=1' : ''}`),
   downloadFile: (botId: string, path: string) => req<{ url: string }>('POST', `/bots/${botId}/files/download`, { path }),
+  uploadFile: (botId: string, path: string, file: { name: string; mimeType: string; base64: string }) => req<{ file: LibraryFile }>('POST', `/bots/${botId}/files/upload`, { path, ...file }),
 
   computerDetails: () => req<ComputerDetails>('GET', '/computer/details'),
   wake: () => req<{ computer: ComputerState }>('POST', '/computer/ensure'),

@@ -31,6 +31,7 @@ CREATE INDEX IF NOT EXISTS conversations_agent_idx ON conversations(user_id, age
 CREATE TABLE IF NOT EXISTS tasks (
   id TEXT PRIMARY KEY, user_id TEXT NOT NULL, agent_id TEXT NOT NULL,
   conversation_id TEXT NOT NULL DEFAULT '', title TEXT NOT NULL, goal TEXT NOT NULL, status TEXT NOT NULL,
+  mode TEXT NOT NULL DEFAULT 'task', goal_attempt INTEGER NOT NULL DEFAULT 0, max_goal_attempts INTEGER NOT NULL DEFAULT 12,
   progress INTEGER NOT NULL DEFAULT 0, current_step TEXT NOT NULL DEFAULT '',
   result TEXT, error TEXT, cancel_requested INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL, updated_at TEXT NOT NULL, completed_at TEXT
@@ -50,7 +51,8 @@ CREATE INDEX IF NOT EXISTS messages_agent_idx ON messages(agent_id, created_at);
 CREATE TABLE IF NOT EXISTS artifacts (
   id TEXT PRIMARY KEY, task_id TEXT NOT NULL, user_id TEXT NOT NULL,
   name TEXT NOT NULL, mime_type TEXT NOT NULL, content TEXT NOT NULL,
-  size INTEGER NOT NULL, kind TEXT NOT NULL DEFAULT 'output', created_at TEXT NOT NULL
+  size INTEGER NOT NULL, kind TEXT NOT NULL DEFAULT 'output',
+  encoding TEXT NOT NULL DEFAULT 'text', created_at TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS memories (
   id TEXT PRIMARY KEY, user_id TEXT NOT NULL, agent_id TEXT NOT NULL,
@@ -104,6 +106,7 @@ function fromTask(row: Row): Task {
   return {
     id: text(row.id), userId: text(row.user_id), agentId: text(row.agent_id), conversationId: text(row.conversation_id),
     title: text(row.title), goal: text(row.goal), status: text(row.status) as Task['status'], progress: Number(row.progress),
+    mode: text(row.mode) === 'goal' ? 'goal' : 'task', goalAttempt: Number(row.goal_attempt ?? 0), maxGoalAttempts: Number(row.max_goal_attempts ?? 12),
     currentStep: text(row.current_step), result: row.result === null ? null : text(row.result),
     error: row.error === null ? null : text(row.error), createdAt: text(row.created_at),
     updatedAt: text(row.updated_at), completedAt: row.completed_at ? text(row.completed_at) : null,
@@ -122,7 +125,8 @@ function fromMessage(row: Row): Message {
 
 function fromArtifact(row: Row): Artifact {
   return { id: text(row.id), taskId: text(row.task_id), kind: text(row.kind || 'output') as Artifact['kind'],
-    name: text(row.name), mimeType: text(row.mime_type), content: text(row.content), size: Number(row.size), createdAt: text(row.created_at) };
+    name: text(row.name), mimeType: text(row.mime_type), content: text(row.content),
+    encoding: text(row.encoding) === 'base64' ? 'base64' : 'text', size: Number(row.size), createdAt: text(row.created_at) };
 }
 
 function fromMemory(row: Row): Memory {
@@ -143,8 +147,8 @@ export class Store {
 
   private migrate() {
     const additions: Record<string, string[]> = {
-      artifacts: ["kind TEXT NOT NULL DEFAULT 'output'"],
-      tasks: ["conversation_id TEXT NOT NULL DEFAULT ''"],
+      artifacts: ["kind TEXT NOT NULL DEFAULT 'output'", "encoding TEXT NOT NULL DEFAULT 'text'"],
+      tasks: ["conversation_id TEXT NOT NULL DEFAULT ''", "mode TEXT NOT NULL DEFAULT 'task'", "goal_attempt INTEGER NOT NULL DEFAULT 0", "max_goal_attempts INTEGER NOT NULL DEFAULT 12"],
       messages: ["conversation_id TEXT NOT NULL DEFAULT ''"],
       memories: ["source TEXT NOT NULL DEFAULT 'manual'"],
       users: ["email TEXT"],
@@ -157,6 +161,7 @@ export class Store {
         if (!existing.includes(name)) this.db.exec(`ALTER TABLE ${table} ADD COLUMN ${definition}`);
       }
     }
+    this.db.exec("UPDATE artifacts SET encoding='base64' WHERE kind='input'");
     const agents = this.db.prepare('SELECT id,user_id,created_at FROM agents').all();
     this.transaction(() => {
       for (const agent of agents) this.ensureDefaultConversation(String(agent.user_id), String(agent.id), String(agent.created_at));
@@ -346,15 +351,15 @@ export class Store {
     return this.conversation(userId, conversationId);
   }
 
-  createTask(userId: string, agentId: string, goal: string, attachments: AttachmentInput[] = [], conversationId?: string): Task {
+  createTask(userId: string, agentId: string, goal: string, attachments: AttachmentInput[] = [], conversationId?: string, mode: Task['mode'] = 'task'): Task {
     const taskId = id('task');
     const title = goal.trim().replace(/\s+/g, ' ').slice(0, 72) || 'مرفقات للمراجعة';
     const createdAt = now();
     const conversation = conversationId ? this.conversation(userId, conversationId) : this.defaultConversation(userId, agentId);
     if (!conversation || conversation.agentId !== agentId || conversation.archived) throw new Error('INVALID_CONVERSATION');
     this.transaction(() => {
-      this.run('INSERT INTO tasks (id,user_id,agent_id,conversation_id,title,goal,status,progress,current_step,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
-        taskId, userId, agentId, conversation.id, title, goal, 'queued', 0, 'في قائمة العمل', createdAt, createdAt);
+      this.run('INSERT INTO tasks (id,user_id,agent_id,conversation_id,title,goal,status,mode,progress,current_step,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',
+        taskId, userId, agentId, conversation.id, title, goal, 'queued', mode, 0, 'في قائمة العمل', createdAt, createdAt);
       this.addMessage(userId, agentId, taskId, 'user', goal, conversation.id);
       for (const file of attachments) this.addArtifact(userId, taskId, file.name, file.mimeType, file.base64, 'input');
     });
@@ -379,6 +384,10 @@ export class Store {
     const completedAt = ['completed', 'failed', 'cancelled'].includes(status) ? now() : null;
     this.run('UPDATE tasks SET status=?,current_step=?,progress=?,result=COALESCE(?,result),error=?,updated_at=?,completed_at=COALESCE(completed_at,?) WHERE id=?',
       status, currentStep, Math.max(0, Math.min(100, progress)), result, error, now(), completedAt, taskId);
+  }
+
+  updateGoalAttempt(taskId: string, attempt: number) {
+    this.run('UPDATE tasks SET goal_attempt=?,updated_at=? WHERE id=?', attempt, now(), taskId);
   }
 
   requestCancel(userId: string, taskId: string): Task | null {
@@ -422,10 +431,10 @@ export class Store {
     return this.all('SELECT * FROM messages WHERE task_id=? AND user_id=? ORDER BY created_at', taskId, userId).map(fromMessage);
   }
 
-  addArtifact(userId: string, taskId: string, name: string, mimeType: string, content: string, kind: Artifact['kind'] = 'output'): Artifact {
-    const artifact = { id: id('artifact'), taskId, kind, name, mimeType, content, size: kind === 'input' ? Buffer.from(content, 'base64').length : Buffer.byteLength(content), createdAt: now() };
-    this.run('INSERT INTO artifacts (id,user_id,task_id,name,mime_type,content,size,kind,created_at) VALUES (?,?,?,?,?,?,?,?,?)',
-      artifact.id, userId, taskId, name, mimeType, content, artifact.size, kind, artifact.createdAt);
+  addArtifact(userId: string, taskId: string, name: string, mimeType: string, content: string, kind: Artifact['kind'] = 'output', encoding: Artifact['encoding'] = kind === 'input' ? 'base64' : 'text'): Artifact {
+    const artifact = { id: id('artifact'), taskId, kind, name, mimeType, content, encoding, size: encoding === 'base64' ? Buffer.from(content, 'base64').length : Buffer.byteLength(content), createdAt: now() };
+    this.run('INSERT INTO artifacts (id,user_id,task_id,name,mime_type,content,size,kind,encoding,created_at) VALUES (?,?,?,?,?,?,?,?,?,?)',
+      artifact.id, userId, taskId, name, mimeType, content, artifact.size, kind, encoding, artifact.createdAt);
     return artifact;
   }
 

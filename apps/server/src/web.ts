@@ -7,8 +7,9 @@ import type { Agent, Message, Routine, Skill, Task } from '@anu/shared';
 import type { Store } from './db.js';
 import type { Harness } from './harness.js';
 import { createSkill, deleteSkill, getSkill, listSkills, updateSkill } from './skills.js';
-import { deleteRoutine, getRoutine, listRoutines, updateRoutine } from './routines.js';
+import { createRoutine, deleteRoutine, getRoutine, listRoutines, updateRoutine } from './routines.js';
 import { attachmentInputs } from './app.js';
+import type { WorkspaceFiles } from './workspace.js';
 
 const COOKIE = 'anu_session';
 const shapes = new Set(['hexa', 'flurry', 'sprig', 'stella', 'wisp', 'rime', 'cairn', 'bloom', 'gem', 'lynx']);
@@ -93,9 +94,9 @@ function webLive(tasks: Task[], botId: string) {
 function webRoutine(routine: Routine) {
   return {
     id: routine.id, botId: routine.agentId, name: routine.name, prompt: routine.prompt,
-    schedule: `${routine.schedule} ${routine.time}`, timezone: routine.timezone, enabled: routine.enabled,
+    schedule: routine.schedule, timezone: routine.timezone, enabled: routine.enabled,
     nextRunAt: timestamp(routine.nextRunAt), lastRunAt: timestamp(routine.lastRunAt),
-    description: `${routine.schedule === 'daily' ? 'يومياً' : 'أسبوعياً'} في ${routine.time}`,
+    description: routine.schedule === 'once' ? 'مرة واحدة' : routine.schedule === 'hourly' ? 'كل ساعة' : `${routine.schedule === 'daily' ? 'يومياً' : 'أسبوعياً'} في ${routine.time}`,
   };
 }
 
@@ -104,6 +105,7 @@ function webTask(task: Task) {
     id: task.id, botId: task.agentId, title: task.title,
     state: task.status === 'failed' ? 'needs_input' : ['completed', 'cancelled'].includes(task.status) ? 'done' : 'working',
     note: task.result ?? task.error ?? task.currentStep, updatedAt: timestamp(task.updatedAt) ?? Date.now(),
+    mode: task.mode, goalAttempt: task.goalAttempt, maxGoalAttempts: task.maxGoalAttempts,
   };
 }
 
@@ -127,7 +129,7 @@ function rowsFor(store: Store, userId: string, botId: string, conversationId?: s
     const common = { botId, generation, seq: index + 1, updatedSeq: entry.at, createdAt: entry.at };
     if (entry.kind === 'message') {
       const message: Message = entry.message;
-      const attachments = message.taskId && message.role === 'user' ? store.artifacts(userId, message.taskId).filter(file => file.kind === 'input')
+      const attachments = message.taskId ? store.artifacts(userId, message.taskId).filter(file => file.kind === (message.role === 'user' ? 'input' : 'output'))
         .map(file => ({ id: file.id, name: file.name, mimeType: file.mimeType, size: file.size })) : [];
       return { ...common, kind: 'message', body: { type: 'message', role: message.role === 'user' ? 'user' : 'assistant', text: message.content, ...(attachments.length ? { attachments } : {}) } };
     }
@@ -149,7 +151,7 @@ function requireAgent(store: Store, request: FastifyRequest, reply: FastifyReply
   return agent;
 }
 
-export function registerWebRoutes(app: FastifyInstance, store: Store, harness: Harness) {
+export function registerWebRoutes(app: FastifyInstance, store: Store, harness: Harness, workspaceFiles: WorkspaceFiles) {
   const auth = async (request: FastifyRequest, reply: FastifyReply) => {
     const token = requestToken(request);
     const userId = token ? store.sessionUser(hash(token)) : null;
@@ -227,6 +229,15 @@ export function registerWebRoutes(app: FastifyInstance, store: Store, harness: H
     return store.selectConversation(request.userId, agent.id, param(request, 'conversationId'))
       ? { ok: true } : reply.code(404).send({ error: 'Conversation not found' });
   });
+  app.post('/api/bots/:botId/goals', secured, async (request, reply) => {
+    const agent = requireAgent(store, request, reply);
+    if (!agent) return;
+    const goal = String(body(request.body).goal ?? '').trim().slice(0, 5000);
+    if (!goal) return reply.code(400).send({ error: 'Goal is required' });
+    const task = store.createTask(request.userId, agent.id, goal, [], undefined, 'goal');
+    harness.enqueue(task.id);
+    return reply.code(201).send({ task: webTask(task) });
+  });
   app.post('/api/bots/:botId/messages', secured, async (request, reply) => {
     const agent = requireAgent(store, request, reply);
     if (!agent) return;
@@ -234,7 +245,9 @@ export function registerWebRoutes(app: FastifyInstance, store: Store, harness: H
     const attachments = attachmentInputs(input.attachments);
     const text = String(input.text ?? '').trim().slice(0, 5000) || (attachments.length ? 'راجع الملفات المرفقة' : '');
     if (!text) return reply.code(400).send({ error: 'Message or attachment is required' });
-    const task = store.createTask(request.userId, agent.id, text, attachments);
+    const goal = text.startsWith('/goal ') ? text.slice(6).trim() : text;
+    if (!goal) return reply.code(400).send({ error: 'Goal is required' });
+    const task = store.createTask(request.userId, agent.id, goal, attachments, undefined, text.startsWith('/goal ') ? 'goal' : 'task');
     harness.enqueue(task.id);
     const { rows } = rowsFor(store, request.userId, agent.id)!;
     const row = [...rows].reverse().find(item => item.kind === 'message');
@@ -255,6 +268,22 @@ export function registerWebRoutes(app: FastifyInstance, store: Store, harness: H
   app.get('/api/bots/:botId/routines', secured, async (request, reply) => {
     const agent = requireAgent(store, request, reply);
     return agent ? { routines: listRoutines(store, request.userId, agent.id).map(webRoutine) } : undefined;
+  });
+  app.post('/api/bots/:botId/routines', secured, async (request, reply) => {
+    const agent = requireAgent(store, request, reply);
+    if (!agent) return;
+    try {
+      const input = body(request.body);
+      const schedule = String(input.schedule ?? '');
+      if (!['once', 'hourly', 'daily', 'weekly'].includes(schedule)) throw new Error('INVALID_ROUTINE_SCHEDULE');
+      const routine = createRoutine(store, request.userId, agent.id, {
+        name: String(input.name ?? ''), prompt: String(input.prompt ?? ''), schedule: schedule as Routine['schedule'],
+        time: String(input.time ?? ''), weekday: Number(input.weekday ?? 0), delayMinutes: input.delayMinutes === undefined ? undefined : Number(input.delayMinutes), timezone: String(input.timezone ?? 'UTC'), enabled: true,
+      });
+      return reply.code(201).send({ routine: webRoutine(routine) });
+    } catch {
+      return reply.code(400).send({ error: 'تحقق من اسم التذكير ونصه ووقته ومنطقته الزمنية' });
+    }
   });
   app.get('/api/bots/:botId/settings', secured, async (request, reply) => {
     const agent = requireAgent(store, request, reply);
@@ -327,6 +356,7 @@ export function registerWebRoutes(app: FastifyInstance, store: Store, harness: H
     return { ok: true };
   });
 
+  app.get('/api/routines', secured, async request => ({ routines: listRoutines(store, request.userId).map(webRoutine) }));
   app.patch('/api/routines/:routineId', secured, async (request, reply) => {
     const enabled = body(request.body).enabled;
     if (typeof enabled !== 'boolean') return reply.code(400).send({ error: 'Invalid enabled value' });
@@ -345,31 +375,66 @@ export function registerWebRoutes(app: FastifyInstance, store: Store, harness: H
   });
 
   app.get('/api/tasks', secured, async request => ({ tasks: store.tasks(request.userId).map(webTask) }));
+  app.post('/api/tasks/:taskId/stop', secured, async (request, reply) => {
+    const task = store.task(request.userId, param(request, 'taskId'));
+    if (!task) return reply.code(404).send({ error: 'Task not found' });
+    harness.cancel(task.id);
+    return { ok: true };
+  });
   app.get('/api/bots/:botId/tasks', secured, async (request, reply) => {
     const agent = requireAgent(store, request, reply);
     return agent ? { tasks: store.tasks(request.userId).filter(task => task.agentId === agent.id).map(webTask) } : undefined;
   });
+  const attachmentFolder = 'المرفقات';
+  const artifactsFor = (userId: string, botId: string) => store.tasks(userId).filter(task => task.agentId === botId)
+    .flatMap(task => store.artifacts(userId, task.id));
   app.get('/api/bots/:botId/files', secured, async (request, reply) => {
     const agent = requireAgent(store, request, reply);
     if (!agent) return;
-    const files = store.tasks(request.userId).filter(task => task.agentId === agent.id)
-      .flatMap(task => store.artifacts(request.userId, task.id).filter(file => file.kind === 'output')
-        .map(file => ({ name: `${file.id}/${file.name}`, size: file.size, modifiedAt: timestamp(file.createdAt) ?? Date.now(), isDir: false })));
-    return { status: 'ok', path: '', files };
+    const path = String((request.query as { path?: string }).path ?? '');
+    try {
+      if (path === attachmentFolder) return { status: 'ok', path, files: artifactsFor(request.userId, agent.id).map(file => ({ name: `${file.id}/${file.name}`, size: file.size, modifiedAt: timestamp(file.createdAt) ?? Date.now(), isDir: false, mimeType: file.mimeType })) };
+      if (path.startsWith(`${attachmentFolder}/`)) return reply.code(400).send({ error: 'INVALID_FILE_PATH' });
+      const files = await workspaceFiles.list(request.userId, agent.id, path);
+      if (!path && artifactsFor(request.userId, agent.id).length && !files.some(file => file.name === attachmentFolder)) files.unshift({ name: attachmentFolder, size: 0, modifiedAt: Date.now(), isDir: true, mimeType: '' });
+      return { status: 'ok', path, files };
+    } catch (error) { return reply.code(400).send({ error: error instanceof Error && error.message === 'NOT_A_DIRECTORY' ? 'هذا المسار ليس مجلداً' : 'تعذر فتح هذا المسار' }); }
+  });
+  app.post('/api/bots/:botId/files/upload', secured, async (request, reply) => {
+    const agent = requireAgent(store, request, reply);
+    if (!agent) return;
+    const input = body(request.body);
+    try { return reply.code(201).send({ file: await workspaceFiles.upload(request.userId, agent.id, input.path, input.name, input.base64, input.mimeType) }); }
+    catch (error) { const code = (error as NodeJS.ErrnoException).code; return reply.code(code === 'EEXIST' ? 409 : 400).send({ error: code === 'EEXIST' ? 'يوجد ملف بهذا الاسم بالفعل' : 'تعذر رفع الملف؛ تحقق من اسمه وحجمه ومساره' }); }
   });
   app.post('/api/bots/:botId/files/download', secured, async (request, reply) => {
     const agent = requireAgent(store, request, reply);
     if (!agent) return;
-    const artifactId = String(body(request.body).path ?? '').split('/')[0];
-    const artifact = store.artifact(request.userId, artifactId);
-    if (!artifact) return reply.code(404).send({ error: 'File not found' });
-    return { url: `/api/artifacts/${artifact.id}/download` };
+    const path = String(body(request.body).path ?? '');
+    const segments = path.split('/');
+    if (segments[0] === attachmentFolder && segments.length >= 3) {
+      const artifact = store.artifact(request.userId, segments[1]);
+      const task = artifact ? store.task(request.userId, artifact.taskId) : null;
+      if (!artifact || task?.agentId !== agent.id) return reply.code(404).send({ error: 'File not found' });
+      return { url: `/api/artifacts/${artifact.id}/download` };
+    }
+    return { url: `/api/bots/${agent.id}/files/content?path=${encodeURIComponent(path)}` };
+  });
+  app.get('/api/bots/:botId/files/content', secured, async (request, reply) => {
+    const agent = requireAgent(store, request, reply);
+    if (!agent) return;
+    const query = request.query as { path?: string; inline?: string };
+    try { return await workspaceFiles.download(request.userId, agent.id, query.path, query.inline === '1', reply); }
+    catch { return reply.code(404).send({ error: 'File not found' }); }
   });
   app.get('/api/artifacts/:artifactId/download', secured, async (request, reply) => {
     const artifact = store.artifact(request.userId, param(request, 'artifactId'));
     if (!artifact) return reply.code(404).send({ error: 'File not found' });
-    return reply.type(artifact.mimeType).header('content-disposition', `attachment; filename="download"; filename*=UTF-8''${encodeURIComponent(artifact.name)}`)
-      .send(artifact.kind === 'input' ? Buffer.from(artifact.content, 'base64') : artifact.content);
+    const query = request.query as { inline?: string };
+    const inline = query.inline === '1' && (/^(?:image|video|audio)\//.test(artifact.mimeType) || artifact.mimeType === 'application/pdf' || artifact.mimeType.startsWith('text/') || artifact.mimeType === 'application/json');
+    return reply.type(artifact.mimeType).header('content-disposition', `${inline ? 'inline' : 'attachment'}; filename="download"; filename*=UTF-8''${encodeURIComponent(artifact.name)}`)
+      .header('x-content-type-options', 'nosniff')
+      .send(artifact.encoding === 'base64' ? Buffer.from(artifact.content, 'base64') : artifact.content);
   });
 
   app.get('/api/computer', secured, async () => ({ computer: computer() }));

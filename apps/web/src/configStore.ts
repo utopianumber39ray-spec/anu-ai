@@ -5,7 +5,7 @@ import { useStore } from './store';
 /** UI state for bot settings, app settings, the Tasks view and the theme. Kept apart from store.ts on purpose. */
 
 export type Theme = 'system' | 'light' | 'dark';
-export type BotSettingsTab = 'general' | 'skills' | 'memories' | 'routines';
+export type BotSettingsTab = 'general' | 'skills' | 'memories';
 export type AppSection = 'menu' | 'general' | 'computer' | 'permissions' | 'apps' | 'account';
 
 interface ConfigUI {
@@ -13,6 +13,7 @@ interface ConfigUI {
   appSettings: AppSection | null;
   view: 'chat' | 'tasks';
   theme: Theme;
+  bubbleEnabled: boolean;
   /** Bumped by server events (tasks, memories) so open views refetch. Keys: 'tasks', 'memories:<botId>'. */
   versions: Record<string, number>;
   openBotSettings(botId: string, tab?: BotSettingsTab): void;
@@ -21,10 +22,13 @@ interface ConfigUI {
   closeAppSettings(): void;
   setView(v: 'chat' | 'tasks'): void;
   setTheme(t: Theme): void;
+  setBubbleEnabled(enabled: boolean): void;
   bump(key: string): void;
 }
 
 const LS_THEME = 'grokbot.theme';
+const LS_BUBBLE = 'anu.agentBubble';
+const readBubble = () => { try { return localStorage.getItem(LS_BUBBLE) === '1'; } catch { return false; } };
 const readTheme = (): Theme => {
   try { const t = localStorage.getItem(LS_THEME); return t === 'light' || t === 'dark' ? t : 'system'; } catch { return 'system'; }
 };
@@ -42,6 +46,7 @@ export const useConfigUI = create<ConfigUI>((set, get) => ({
   appSettings: null,
   view: 'chat',
   theme: readTheme(),
+  bubbleEnabled: readBubble(),
   versions: {},
   openBotSettings: (botId, tab = 'general') => set({ botSettings: { botId, tab } }),
   closeBotSettings: () => set({ botSettings: null }),
@@ -52,6 +57,10 @@ export const useConfigUI = create<ConfigUI>((set, get) => ({
     try { localStorage.setItem(LS_THEME, theme); } catch { /* ignore */ }
     applyTheme(theme);
     set({ theme });
+  },
+  setBubbleEnabled: (bubbleEnabled) => {
+    try { localStorage.setItem(LS_BUBBLE, bubbleEnabled ? '1' : '0'); } catch { /* ignore */ }
+    set({ bubbleEnabled });
   },
   bump: (key) => set({ versions: { ...get().versions, [key]: (get().versions[key] ?? 0) + 1 } }),
 }));

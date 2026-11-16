@@ -112,6 +112,14 @@
 
 /* ---------- details panel: header gear, library, tasks ---------- */
 .details__gear { margin-right: auto; }
+.bot-profile-settings { display: flex; flex-direction: column; min-width: 0; background: var(--color-bg-elevated); }
+.bot-profile-settings .cfg-nav { width: 100%; flex-direction: row; flex-wrap: wrap; padding: 8px 12px; border-right: 0; border-bottom: 0.5px solid var(--color-border-tertiary); }
+.bot-profile-settings .cfg-nav__item { flex: 1 1 auto; justify-content: center; width: auto; padding-inline: 8px; }
+.bot-profile-settings .cfg-content { overflow: visible; }
+.bot-profile-settings .cfg-page { padding: 16px 12px 24px; }
+.bot-profile-settings .cfg-page__head { align-items: flex-start; flex-wrap: wrap; }
+.routine-editor__schedule { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.routine-editor__schedule > :only-child, .routine-editor__schedule > :nth-last-child(2):first-child { grid-column: span 1; }
 .lib-crumbs { display: flex; align-items: center; gap: 2px; min-width: 0; overflow: hidden; white-space: nowrap; }
 .lib-crumbs .link-btn { padding: 2px 4px; margin: -2px 0; }
 .lib-crumbs__part { display: inline-flex; align-items: center; gap: 2px; min-width: 0; }
@@ -122,6 +130,10 @@
 .lib-row.is-dir .lib-row__icon { color: var(--bot-action, var(--color-text-primary)); }
 .lib-empty { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 20px 12px; text-align: center; font-size: 13px; line-height: 18px; color: var(--color-text-tertiary); }
 .lib-err { display: block; margin-top: 4px; font-family: var(--font-mono-stack); font-size: 11px; overflow-wrap: anywhere; }
+.lib-actions { display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.lib-actions .link-btn { display: inline-flex; align-items: center; gap: 3px; }
+.lib-upload-input { display: none; }
+.library-note { margin: 8px 10px 0; color: var(--color-text-tertiary); font-size: 11px; line-height: 16px; }
 
 .task-list { display: flex; flex-direction: column; gap: 6px; }
 .task-list--compact { gap: 0; }
@@ -150,6 +162,15 @@
 .tasks-view { display: flex; flex-direction: column; }
 .tasks-view__header { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 60px; padding: 12px 20px; flex-shrink: 0; border-bottom: 0.5px solid var(--color-border-tertiary); }
 .tasks-view__title { font-size: 17px; font-weight: 600; line-height: 24px; color: var(--color-text-primary); }
+.tasks-view__header-actions { display: flex; align-items: center; justify-content: flex-end; gap: 10px; min-width: 0; }
+.task-row { padding: 0; }
+.task-row__main { display: flex; align-items: flex-start; gap: 10px; flex: 1 1 0; min-width: 0; padding: 10px 12px; text-align: left; }
+.task-row__stop { align-self: center; margin-right: 8px; }
+.routine-manager { display: flex; flex-direction: column; gap: 12px; }
+.routine-item__bot { display: inline-flex; align-items: center; gap: 4px; }
+.routine-manager .cfg-item__sub { display: flex; align-items: center; flex-wrap: wrap; }
+.routine-manager .cfg-item__text { min-width: 0; }
+.tasks-view__inner > .cfg-editor { margin-bottom: 18px; }
 .tasks-view__scroll { flex: 1 1 0; min-height: 0; overflow-y: auto; }
 .tasks-view__inner { max-width: 720px; margin: 0 auto; padding: 20px 20px 40px; }
 .tasks-empty { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 72px 24px; text-align: center; color: var(--color-text-primary); }
@@ -208,6 +229,11 @@
 
 @media (max-width: 760px) {
   .cfg-grid { grid-template-columns: 1fr; }
+  .tasks-view__header-actions { flex-wrap: wrap; }
+  .tasks-view__header-actions .segmented { order: 2; width: 100%; }
+  .tasks-view__header-actions .segmented button { flex: 1; }
+  .tasks-view__header-actions .cfg-btn { margin-right: auto; }
+  .routine-editor__schedule { grid-template-columns: 1fr; }
 }
 
 .app-settings.is-mobile .app-settings__nav { position: relative; width: 100%; padding: 16px 12px; border-right: 0; }

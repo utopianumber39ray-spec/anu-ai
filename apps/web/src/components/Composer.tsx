@@ -2,10 +2,12 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Bot } from '@shared/types';
 import { api, type AttachmentInput } from '../lib/api';
 import { displayName, useStore } from '../store';
+import { fileBase64 } from '../lib/fileEncoding';
 import { Icon } from './Icon';
 import { Menu } from './Menu';
-import { endCall, isCallActive, startCall, useVoice } from '../voice/call';
+import { isCallActive, useVoice } from '../voice/call';
 import { useDictation } from '../voice/dictation';
+import { PhoneShare } from './PhoneShare';
 
 const MAX_H = 200;
 const MAX_FILES = 10;
@@ -22,10 +24,7 @@ async function readAttachment(file: File): Promise<PendingAttachment> {
   const mimeType = (file.type || 'application/octet-stream').toLowerCase();
   if (file.size === 0 || file.size > MAX_FILE_BYTES) throw new Error(`${file.name}: يجب أن يكون حجم الملف بين بايت واحد و10 م.ب`);
   if (['text/html', 'image/svg+xml'].includes(mimeType)) throw new Error(`${file.name}: نوع الملف غير مسموح`);
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  let binary = '';
-  for (let start = 0; start < bytes.length; start += 32768) binary += String.fromCharCode(...bytes.subarray(start, Math.min(start + 32768, bytes.length)));
-  return { id: crypto.randomUUID(), name: file.name, mimeType, base64: btoa(binary), size: file.size };
+  return { id: crypto.randomUUID(), name: file.name, mimeType, base64: await fileBase64(file), size: file.size };
 }
 
 export function Composer({ bot, running, onSent }: { bot: Bot; running: boolean; onSent?: (seq: number) => void }) {
@@ -35,10 +34,12 @@ export function Composer({ bot, running, onSent }: { bot: Bot; running: boolean;
   const [adding, setAdding] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [menu, setMenu] = useState(false);
+  const [sharing, setSharing] = useState(false);
   const ref = useRef<HTMLTextAreaElement>(null);
   const filesRef = useRef<HTMLInputElement>(null);
   const photosRef = useRef<HTMLInputElement>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
+  const shareTriggerRef = useRef<HTMLButtonElement>(null);
   const upsertRows = useStore((s) => s.upsertRows);
   useEffect(() => { setText(drafts.get(bot.id) ?? ''); setAttachments([]); setError(null); setMenu(false); ref.current?.focus(); }, [bot.id]);
   useEffect(() => { drafts.set(bot.id, text); }, [bot.id, text]);
@@ -110,40 +111,37 @@ export function Composer({ bot, running, onSent }: { bot: Bot; running: boolean;
   const hasContent = text.trim().length > 0 || attachments.length > 0;
   const multiline = text.includes('\n') || (ref.current?.scrollHeight ?? 0) > 30;
 
-  return (
-    <div className="composer-area">
-      {error && <div className="composer__error" role="alert">{error} <button type="button" className="link-btn" onClick={() => setError(null)}>إغلاق</button></div>}
-      {attachments.length > 0 && <div className="composer__attachments" aria-label="المرفقات">{attachments.map((file) => (
-        <div key={file.id} className="composer-attachment">
-          {file.mimeType.startsWith('image/') ? <img src={`data:${file.mimeType};base64,${file.base64}`} alt="" /> : <Icon name="file" size={20} opacity={0.66} />}
-          <span className="composer-attachment__text"><span>{file.name}</span><small>{fileSize(file.size)}</small></span>
-          <button type="button" className="icon-btn icon-btn--plain" onClick={() => setAttachments((current) => current.filter((item) => item.id !== file.id))} aria-label={`إزالة ${file.name}`} disabled={sending}><Icon name="close" size={12} /></button>
-        </div>
-      ))}</div>}
-      <div className={`composer${multiline ? ' is-multiline' : ''}`}>
-        <input ref={filesRef} className="composer__file-input" type="file" multiple tabIndex={-1} aria-label="اختيار الملفات" onChange={(e) => { void chooseFiles(Array.from(e.target.files ?? [])); }} />
-        <input ref={photosRef} className="composer__file-input" type="file" accept="image/*" multiple tabIndex={-1} aria-label="اختيار الصور" onChange={(e) => { void chooseFiles(Array.from(e.target.files ?? [])); }} />
-        <input ref={cameraRef} className="composer__file-input" type="file" accept="image/*" capture="environment" tabIndex={-1} aria-label="التقاط صورة" onChange={(e) => { void chooseFiles(Array.from(e.target.files ?? [])); }} />
-        <div className="composer__left">
-          <span className="composer__plus-anchor">
-            <button type="button" className="composer__btn" onClick={() => setMenu(!menu)} aria-label="إضافة مرفق" aria-expanded={menu} aria-haspopup="menu" disabled={adding}><Icon name="composer_plus" opacity={0.56} /></button>
-            {menu && <Menu placement="above" onClose={() => setMenu(false)} items={[
-              { label: 'ملفات', icon: <Icon name="paperclip" size={17} />, onSelect: () => filesRef.current?.click() },
-              { label: 'صور', icon: <Icon name="image" size={17} />, onSelect: () => photosRef.current?.click() },
-              { label: 'التقاط صورة', icon: <Icon name="camera" size={17} />, onSelect: () => cameraRef.current?.click() },
-            ]} />}
-          </span>
-          <textarea ref={ref} className="composer__input" rows={1} value={text} dir="auto" placeholder={adding ? 'جارٍ إضافة المرفقات…' : `راسل ${displayName(bot)}`} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => {
-            if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(); }
-          }} aria-label={`راسل ${bot.name}`} />
-        </div>
-        <div className="composer__right">
-          <button type="button" className={`composer__btn${dictation.state === 'recording' ? ' is-recording' : dictation.state === 'transcribing' ? ' is-transcribing' : ''}`} aria-label={dictation.state === 'recording' ? 'إيقاف الإملاء' : 'إملاء صوتي'} aria-pressed={dictation.state === 'recording'} title={dictation.state === 'recording' ? 'اترك الزر أو انقر للإيقاف · Escape للإلغاء' : dictation.state === 'transcribing' ? 'جارٍ تحويل الصوت إلى نص…' : 'اضغط مطولاً للإملاء أو انقر للبدء'} disabled={dictation.state === 'transcribing'} onPointerDown={dictation.onPointerDown} onPointerUp={dictation.onPointerUp} onKeyDown={dictation.onKeyDown} onContextMenu={(e) => e.preventDefault()}><Icon name="mic" opacity={0.56} /></button>
-          {inCall && !hasContent ? <button type="button" className="composer__cta is-in-call" onClick={endCall} aria-label="إنهاء المكالمة الصوتية" title="إنهاء المكالمة الصوتية"><Icon name="voice_a" size={16} /></button>
-            : running && !hasContent ? <button type="button" className="composer__cta" onClick={stop} aria-label="إيقاف" title="إيقاف"><Icon name="stop" size={14} /></button>
-              : <button type="button" className={`composer__cta${sending ? ' is-sending' : ''}`} onClick={hasContent ? send : () => startCall(bot.id)} disabled={(hasContent && (sending || adding)) || adding} aria-label={hasContent ? (sending ? 'جارٍ إرسال الرسالة' : 'إرسال') : `بدء محادثة صوتية مع ${bot.name}`} title={hasContent ? 'إرسال (Enter)' : 'بدء محادثة صوتية'}><Icon name={hasContent ? 'arrow_up' : 'voice_a'} size={16} /></button>}
-        </div>
+  return <div className="composer-area">
+    {error && <div className="composer__error" role="alert">{error} <button type="button" className="link-btn" onClick={() => setError(null)}>إغلاق</button></div>}
+    {attachments.length > 0 && <div className="composer__attachments" aria-label="المرفقات">{attachments.map((file) => <div key={file.id} className="composer-attachment">
+      {file.mimeType.startsWith('image/') ? <img src={`data:${file.mimeType};base64,${file.base64}`} alt="" /> : <Icon name="file" size={20} opacity={0.66} />}
+      <span className="composer-attachment__text"><span>{file.name}</span><small>{fileSize(file.size)}</small></span>
+      <button type="button" className="icon-btn icon-btn--plain" onClick={() => setAttachments((current) => current.filter((item) => item.id !== file.id))} aria-label={`إزالة ${file.name}`} disabled={sending}><Icon name="close" size={12} /></button>
+    </div>)}</div>}
+    <div className={`composer${multiline ? ' is-multiline' : ''}`}>
+      <input ref={filesRef} className="composer__file-input" type="file" multiple tabIndex={-1} aria-label="اختيار الملفات" onChange={(e) => { void chooseFiles(Array.from(e.target.files ?? [])); }} />
+      <input ref={photosRef} className="composer__file-input" type="file" accept="image/*" multiple tabIndex={-1} aria-label="اختيار الصور" onChange={(e) => { void chooseFiles(Array.from(e.target.files ?? [])); }} />
+      <input ref={cameraRef} className="composer__file-input" type="file" accept="image/*" capture="environment" tabIndex={-1} aria-label="التقاط صورة" onChange={(e) => { void chooseFiles(Array.from(e.target.files ?? [])); }} />
+      <div className="composer__left">
+        <span className="composer__plus-anchor">
+          <button ref={shareTriggerRef} type="button" className="composer__btn" onClick={() => setMenu(!menu)} aria-label="إضافة مرفق" aria-expanded={menu} aria-haspopup="menu" disabled={adding}><Icon name="composer_plus" opacity={0.56} /></button>
+          {menu && <Menu placement="above" onClose={() => setMenu(false)} items={[
+            { label: 'ملفات', icon: <Icon name="paperclip" size={17} />, onSelect: () => filesRef.current?.click() },
+            { label: 'صور', icon: <Icon name="image" size={17} />, onSelect: () => photosRef.current?.click() },
+            { label: 'التقاط صورة', icon: <Icon name="camera" size={17} />, onSelect: () => cameraRef.current?.click() },
+            { label: 'مشاركة الشاشة', icon: <Icon name="monitor" size={17} />, onSelect: () => setSharing(true) },
+          ]} />}
+        </span>
+        <textarea ref={ref} className="composer__input" rows={1} value={text} dir="auto" placeholder={adding ? 'جارٍ إضافة المرفقات…' : `راسل ${displayName(bot)}`} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => {
+          if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(); }
+        }} aria-label={`راسل ${bot.name}`} />
+      </div>
+      <div className="composer__right">
+        {hasContent ? <button type="button" className={`composer__cta${sending ? ' is-sending' : ''}`} onClick={send} disabled={sending || adding} aria-label={sending ? 'جارٍ إرسال الرسالة' : 'إرسال'} title="إرسال (Enter)"><Icon name="arrow_up" size={16} /></button>
+          : running ? <button type="button" className="composer__cta" onClick={stop} aria-label="إيقاف" title="إيقاف"><Icon name="stop" size={14} /></button>
+            : <button type="button" className={`composer__btn${dictation.state === 'recording' ? ' is-recording' : dictation.state === 'transcribing' ? ' is-transcribing' : ''}${inCall ? ' is-in-call' : ''}`} aria-label={inCall ? 'المكالمة الصوتية نشطة' : dictation.state === 'recording' ? 'إيقاف الإملاء' : 'إملاء صوتي'} aria-pressed={dictation.state === 'recording'} title={dictation.state === 'recording' ? 'اترك الزر أو انقر للإيقاف · Escape للإلغاء' : dictation.state === 'transcribing' ? 'جارٍ تحويل الصوت إلى نص…' : 'اضغط مطولاً للإملاء أو انقر للبدء'} disabled={dictation.state === 'transcribing'} onPointerDown={dictation.onPointerDown} onPointerUp={dictation.onPointerUp} onKeyDown={dictation.onKeyDown} onContextMenu={(e) => e.preventDefault()}><Icon name="mic" opacity={0.56} /></button>}
       </div>
     </div>
-  );
+    {sharing && <PhoneShare returnFocus={shareTriggerRef.current} onCapture={file => { setSharing(false); void chooseFiles([file]); }} onClose={() => setSharing(false)} />}
+  </div>;
 }

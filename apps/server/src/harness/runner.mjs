@@ -55,8 +55,34 @@ function saveArtifact(name, content, mimeType = 'text/markdown') {
   const body = String(content);
   if (Buffer.byteLength(body) > 512_000) throw new Error('FILE_TOO_LARGE');
   writeFileSync(resolve(process.cwd(), filename), body, 'utf8');
-  send({ type: 'artifact', name: filename, mimeType, content: body });
+  send({ type: 'artifact', name: filename, mimeType, content: body, encoding: 'text' });
   return { saved: filename };
+}
+
+const mediaTypes = {
+  '.png': ['image/png', bytes => bytes.subarray(0, 8).toString('hex') === '89504e470d0a1a0a'],
+  '.jpg': ['image/jpeg', bytes => bytes.subarray(0, 3).toString('hex') === 'ffd8ff'],
+  '.jpeg': ['image/jpeg', bytes => bytes.subarray(0, 3).toString('hex') === 'ffd8ff'],
+  '.gif': ['image/gif', bytes => bytes.subarray(0, 6).toString('ascii').startsWith('GIF8')],
+  '.webp': ['image/webp', bytes => bytes.subarray(0, 4).toString('ascii') === 'RIFF' && bytes.subarray(8, 12).toString('ascii') === 'WEBP'],
+  '.mp4': ['video/mp4', bytes => bytes.subarray(4, 8).toString('ascii') === 'ftyp'],
+  '.webm': ['video/webm', bytes => bytes.subarray(0, 4).toString('hex') === '1a45dfa3'],
+  '.mp3': ['audio/mpeg', bytes => bytes.subarray(0, 3).toString('ascii') === 'ID3' || bytes[0] === 0xff],
+  '.wav': ['audio/wav', bytes => bytes.subarray(0, 4).toString('ascii') === 'RIFF' && bytes.subarray(8, 12).toString('ascii') === 'WAVE'],
+  '.ogg': ['audio/ogg', bytes => bytes.subarray(0, 4).toString('ascii') === 'OggS'],
+  '.pdf': ['application/pdf', bytes => bytes.subarray(0, 4).toString('ascii') === '%PDF'],
+};
+
+function sendFile(name) {
+  const filename = safeName(name);
+  const extension = Object.keys(mediaTypes).find(ext => filename.toLowerCase().endsWith(ext));
+  if (!extension) throw new Error('FILE_TYPE_NOT_ALLOWED');
+  const bytes = readFileSync(resolve(process.cwd(), filename));
+  if (!bytes.length || bytes.length > 10 * 1024 * 1024) throw new Error('FILE_TOO_LARGE');
+  const [mimeType, valid] = mediaTypes[extension];
+  if (!valid(bytes)) throw new Error('FILE_CONTENT_MISMATCH');
+  send({ type: 'artifact', name: filename, mimeType, content: bytes.toString('base64'), encoding: 'base64' });
+  return { sent: filename, mimeType, size: bytes.length };
 }
 
 function evaluate(expression) {
@@ -139,7 +165,9 @@ function modelTools(agent) {
   if (agent.tools.includes('files')) {
     tools.push({ type: 'function', function: { name: 'write_file', description: 'احفظ ملفًا نصيًا', parameters: { type: 'object', properties: { name: { type: 'string' }, content: { type: 'string' } }, required: ['name', 'content'] } } });
     tools.push({ type: 'function', function: { name: 'read_file', description: 'اقرأ ملفًا من مساحة المهمة', parameters: { type: 'object', properties: { name: { type: 'string' } }, required: ['name'] } } });
+    tools.push({ type: 'function', function: { name: 'send_file', description: 'أرسل للمستخدم صورة أو فيديو أو ملفًا صوتيًا أو PDF موجودًا في مساحة العمل. استخدمه عندما يطلب المستخدم الوسائط أو عندما تكون النتيجة ملفًا.', parameters: { type: 'object', properties: { name: { type: 'string', description: 'اسم الملف في مساحة العمل، مثل chart.png' } }, required: ['name'] } } });
   }
+  if (agent.tools.includes('planner')) tools.push({ type: 'function', function: { name: 'schedule_task', description: 'سجل مهمة مجدولة حقيقية عندما يطلب المستخدم موعداً متكرراً أو بعد مدة. لا تدّع الجدولة قبل نجاح الأداة.', parameters: { type: 'object', properties: { name: { type: 'string' }, prompt: { type: 'string' }, schedule: { type: 'string', enum: ['once', 'hourly', 'daily', 'weekly'] }, time: { type: 'string', description: 'HH:mm للمواعيد اليومية والأسبوعية' }, weekday: { type: 'number', minimum: 0, maximum: 6 }, delayMinutes: { type: 'number', minimum: 1, maximum: 525600 }, timezone: { type: 'string' } }, required: ['name', 'prompt', 'schedule'] } } });
   return tools;
 }
 
@@ -208,6 +236,7 @@ function attachmentsSection(attachments) {
 }
 
 function systemMessage(job) {
+  if (job.goalReview) return `راجع نتيجة محاولة تنفيذ الهدف بدقة. أعد JSON فقط بالشكل {"complete":boolean,"reason":"سبب موجز"}. لا تعتبر الهدف مكتملًا لمجرد وجود رد؛ تحقق من أن النتيجة تلبي الهدف فعلًا ولا تتضمن وعدًا بعمل لاحق.\nالهدف: ${clip(job.goal, MAX_GOAL_CHARS)}\nالنتيجة: ${clip(job.previousResult, 20_000)}`;
   const agent = job.agent ?? {};
   const name = clip(text(agent.name) || 'أنو', 80);
   const role = clip(text(agent.role) || 'مساعد شخصي', 400);
@@ -227,10 +256,12 @@ function systemMessage(job) {
 }
 
 function modelMessages(job) {
+  if (job.goalReview) return [{ role: 'system', content: systemMessage(job) }, { role: 'user', content: 'أعد تقييم JSON فقط.' }];
+  const previous = job.previousResult ? `\n\nنتيجة المحاولة السابقة:\n${clip(job.previousResult, 20_000)}\nتابع من هذه النتيجة ولا تكرر العمل المكتمل.` : '';
   return [
     { role: 'system', content: systemMessage(job) },
     ...historyTurns(job),
-    { role: 'user', content: clip(job.goal, MAX_GOAL_CHARS) },
+    { role: 'user', content: `${clip(job.goal, MAX_GOAL_CHARS)}${previous}` },
   ];
 }
 
@@ -242,7 +273,7 @@ function enforceModelLimits(messages) {
 
 async function modelResult(job) {
   const messages = modelMessages(job);
-  const tools = modelTools(job.agent);
+  const tools = job.goalReview ? [] : modelTools(job.agent);
   for (let round = 0; round < MAX_MODEL_ROUNDS; round++) {
     enforceModelLimits(messages);
     const response = await hostCall('model', { messages, tools });
@@ -251,15 +282,17 @@ async function modelResult(job) {
     messages.push(message);
     if (!message.tool_calls?.length) return text(message.content) || 'لم يُرجع النموذج نتيجة.';
     for (const call of message.tool_calls.slice(0, MAX_TOOL_CALLS)) {
-      const currentStep = { calculate: 'يتحقق من الحساب', web_search: 'يبحث عن المعلومات', read_file: 'يراجع الملف', write_file: 'يجهز الملف' }[call.function.name] ?? 'يكوّن الإجابة';
+      const currentStep = { calculate: 'يتحقق من الحساب', web_search: 'يبحث عن المعلومات', read_file: 'يراجع الملف', write_file: 'يجهز الملف', send_file: 'يرسل الملف', schedule_task: 'يسجل الموعد' }[call.function.name] ?? 'يكوّن الإجابة';
       send({ type: 'event', kind: 'step', title: currentStep, detail: '', progress: Math.min(55 + round * 5, 85), currentStep });
       let output;
       try {
         const args = JSON.parse(call.function.arguments || '{}');
         if (call.function.name === 'calculate' && job.agent.tools.includes('calculator')) output = { result: evaluate(args.expression) };
         else if (call.function.name === 'write_file' && job.agent.tools.includes('files')) output = { saved: saveArtifact(args.name, args.content, 'text/plain') };
+        else if (call.function.name === 'send_file' && job.agent.tools.includes('files')) output = sendFile(args.name);
         else if (call.function.name === 'read_file' && job.agent.tools.includes('files')) output = { content: readFileSync(resolve(process.cwd(), safeName(args.name)), 'utf8').slice(0, 60_000) };
         else if (call.function.name === 'web_search' && job.agent.tools.includes('web')) output = await hostCall('web_search', args);
+        else if (call.function.name === 'schedule_task' && job.agent.tools.includes('planner')) output = await hostCall('schedule_task', { time: '09:00', timezone: 'UTC', ...args });
         else output = { error: 'TOOL_NOT_ALLOWED' };
       } catch (error) { output = { error: error instanceof Error ? error.message : String(error) }; }
       messages.push({ role: 'tool', tool_call_id: call.id, content: clip(JSON.stringify(output), MAX_TOOL_CONTENT_CHARS) });
@@ -281,6 +314,15 @@ async function main(job) {
   if (job.modelEnabled) send({ type: 'event', kind: 'step', title: 'يكوّن الإجابة', detail: '', progress: 45, currentStep: 'يكوّن الإجابة' });
   else if (job.agent.tools.includes('calculator') && calculate(job.goal)) send({ type: 'event', kind: 'step', title: 'يتحقق من الحساب', detail: '', progress: 55, currentStep: 'يتحقق من الحساب' });
   const result = job.modelEnabled ? await modelResult(job) : localResult(job);
+  if (job.goalReview) {
+    let verdict;
+    try { verdict = JSON.parse(result.match(/\{[\s\S]*\}/)?.[0] ?? result); } catch { throw new Error('MODEL_INVALID_GOAL_REVIEW'); }
+    if (typeof verdict?.complete !== 'boolean' || typeof verdict?.reason !== 'string') throw new Error('MODEL_INVALID_GOAL_REVIEW');
+    send({ type: 'result', result: JSON.stringify({ complete: verdict.complete, reason: clip(verdict.reason, 1000) }) });
+    reader.close();
+    process.stdin.pause();
+    return;
+  }
   send({ type: 'event', kind: 'step', title: 'يرتب النتيجة', detail: '', progress: 90, currentStep: 'يرتب النتيجة' });
   send({ type: 'event', kind: 'step', title: 'أرسل الرد', detail: '', progress: 100, currentStep: 'اكتمل العمل', status: 'done' });
   send({ type: 'result', result });

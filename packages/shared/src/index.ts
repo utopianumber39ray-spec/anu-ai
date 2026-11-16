@@ -63,6 +63,9 @@ export interface Task {
   conversationId: string;
   title: string;
   goal: string;
+  mode: 'task' | 'goal';
+  goalAttempt: number;
+  maxGoalAttempts: number;
   status: 'queued' | 'running' | 'completed' | 'failed' | 'cancelled';
   progress: number;
   currentStep: string;
@@ -91,6 +94,7 @@ export interface Artifact {
   name: string;
   mimeType: string;
   content: string;
+  encoding: 'text' | 'base64';
   size: number;
   createdAt: string;
 }
@@ -141,13 +145,13 @@ export interface Routine {
   agentId: string;
   name: string;
   prompt: string;
-  schedule: 'daily' | 'weekly';
+  schedule: 'once' | 'hourly' | 'daily' | 'weekly';
   time: string;
   weekday: number;
   timezone: string;
   enabled: boolean;
   lastRunAt: string | null;
-  nextRunAt: string;
+  nextRunAt: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -155,10 +159,11 @@ export interface Routine {
 export interface RoutineInput {
   name: string;
   prompt: string;
-  schedule: 'daily' | 'weekly';
+  schedule: 'once' | 'hourly' | 'daily' | 'weekly';
   time: string;
   weekday?: number;
   timezone?: string;
+  delayMinutes?: number;
   enabled?: boolean;
 }
 

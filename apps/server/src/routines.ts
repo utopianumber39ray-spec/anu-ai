@@ -52,7 +52,7 @@ export function validateTime(time: string): { hour: number; minute: number } {
 }
 
 export function validateWeekday(weekday: number, schedule: RoutineSchedule): number {
-  if (schedule === 'daily') return 0;
+  if (schedule !== 'weekly') return 0;
   if (!Number.isInteger(weekday) || weekday < 0 || weekday > 6) throw new Error('INVALID_WEEKDAY');
   return weekday;
 }
@@ -63,10 +63,10 @@ export function normalizeRoutineInput(input: RoutineInput): RoutineDraft {
   const prompt = String(body.prompt ?? '').trim();
   if (!name || name.length > NAME_MAX) throw new Error('INVALID_ROUTINE_NAME');
   if (!prompt || prompt.length > PROMPT_MAX) throw new Error('INVALID_ROUTINE_PROMPT');
-  if (body.schedule !== 'daily' && body.schedule !== 'weekly') throw new Error('INVALID_ROUTINE_SCHEDULE');
+  if (!['once', 'hourly', 'daily', 'weekly'].includes(body.schedule)) throw new Error('INVALID_ROUTINE_SCHEDULE');
   if (body.enabled !== undefined && typeof body.enabled !== 'boolean') throw new Error('INVALID_ROUTINE_ENABLED');
   const schedule: RoutineSchedule = body.schedule;
-  const clock = validateTime(body.time);
+  const clock = schedule === 'once' || schedule === 'hourly' ? { hour: 0, minute: 0 } : validateTime(body.time);
   const time = `${String(clock.hour).padStart(2, '0')}:${String(clock.minute).padStart(2, '0')}`;
   const weekday = validateWeekday(body.weekday ?? 0, schedule);
   const timezone = validateTimezone(body.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone);
@@ -125,11 +125,16 @@ function weekdayOn(year: number, month: number, day: number): number {
   return new Date(Date.UTC(year, month - 1, day)).getUTCDay();
 }
 
-export function nextRunAt(schedule: RoutineSchedule, time: string, weekday: number, timezone: string, from: Date = new Date()): string {
+export function nextRunAt(schedule: RoutineSchedule, time: string, weekday: number, timezone: string, from: Date = new Date(), delayMinutes = 60): string {
   const zone = validateTimezone(timezone);
+  const origin = from.getTime();
+  if (schedule === 'once') {
+    if (!Number.isInteger(delayMinutes) || delayMinutes < 1 || delayMinutes > 525600) throw new Error('INVALID_DELAY_MINUTES');
+    return new Date(origin + delayMinutes * 60_000).toISOString();
+  }
+  if (schedule === 'hourly') return new Date(origin + 60 * 60_000).toISOString();
   const clock = validateTime(time);
   const target = validateWeekday(weekday, schedule);
-  const origin = from.getTime();
   const base = zonedDay(zone, from);
   for (let offset = 0; offset < 8; offset++) {
     const date = shiftedDay(base.year, base.month, base.day, offset);
@@ -146,7 +151,7 @@ function fromRoutine(row: Row): Routine {
     name: text(row.name), prompt: text(row.prompt), schedule: text(row.schedule) as RoutineSchedule,
     time: text(row.time), weekday: Number(row.weekday), timezone: text(row.timezone),
     enabled: bool(row.enabled), lastRunAt: row.last_run_at ? text(row.last_run_at) : null,
-    nextRunAt: text(row.next_run_at), createdAt: text(row.created_at), updatedAt: text(row.updated_at),
+    nextRunAt: row.next_run_at ? text(row.next_run_at) : null, createdAt: text(row.created_at), updatedAt: text(row.updated_at),
   };
 }
 
@@ -168,13 +173,13 @@ export function createRoutine(store: Store, userId: string, agentId: string, inp
   const stamp = now();
   const routine: Routine = {
     id: id('rtn'), userId, agentId, ...draft, lastRunAt: null,
-    nextRunAt: nextRunAt(draft.schedule, draft.time, draft.weekday, draft.timezone, new Date(stamp)),
+    nextRunAt: draft.enabled ? nextRunAt(draft.schedule, draft.time, draft.weekday, draft.timezone, new Date(stamp), input.delayMinutes) : null,
     createdAt: stamp, updatedAt: stamp,
   };
   store.db.prepare(`INSERT INTO routines (id,user_id,agent_id,name,prompt,schedule,time,weekday,timezone,enabled,last_run_at,next_run_at,created_at,updated_at)
     VALUES (?,?,?,?,?,?,?,?,?,?,NULL,?,?,?)`)
     .run(routine.id, routine.userId, routine.agentId, routine.name, routine.prompt, routine.schedule,
-      routine.time, routine.weekday, routine.timezone, draft.enabled ? 1 : 0, routine.nextRunAt, stamp, stamp);
+      routine.time, routine.weekday, routine.timezone, draft.enabled ? 1 : 0, routine.nextRunAt ?? '', stamp, stamp);
   return routine;
 }
 
@@ -188,17 +193,19 @@ export function updateRoutine(store: Store, userId: string, routineId: string, p
     time: patch.time ?? current.time,
     weekday: patch.weekday ?? current.weekday,
     timezone: patch.timezone ?? current.timezone,
+    delayMinutes: patch.delayMinutes,
     enabled: patch.enabled ?? current.enabled,
   });
-  const scheduleKeys: (keyof RoutineInput)[] = ['name', 'prompt', 'schedule', 'time', 'weekday', 'timezone'];
+  const scheduleKeys: (keyof RoutineInput)[] = ['schedule', 'time', 'weekday', 'timezone', 'delayMinutes'];
   const scheduleTouched = scheduleKeys.some(key => patch[key] !== undefined);
   const reEnable = draft.enabled && !current.enabled;
+  if (reEnable && draft.schedule === 'once' && patch.delayMinutes === undefined) throw new Error('ROUTINE_SCHEDULE_REQUIRED');
   const reschedule = scheduleTouched || reEnable;
-  const nextRun = reschedule ? nextRunAt(draft.schedule, draft.time, draft.weekday, draft.timezone, new Date()) : current.nextRunAt;
+  const nextRun = reschedule && draft.enabled ? nextRunAt(draft.schedule, draft.time, draft.weekday, draft.timezone, new Date(), patch.delayMinutes) : current.nextRunAt;
   const stamp = now();
   store.db.prepare('UPDATE routines SET name=?,prompt=?,schedule=?,time=?,weekday=?,timezone=?,enabled=?,next_run_at=?,updated_at=? WHERE id=? AND user_id=?')
     .run(draft.name, draft.prompt, draft.schedule, draft.time, draft.weekday, draft.timezone,
-      draft.enabled ? 1 : 0, nextRun, stamp, current.id, userId);
+      draft.enabled ? 1 : 0, nextRun ?? '', stamp, current.id, userId);
   return { ...current, ...draft, nextRunAt: nextRun, updatedAt: stamp };
 }
 
@@ -267,9 +274,9 @@ export class RoutineScheduler {
     for (const routine of dueRoutines(this.store, at)) {
       if (this.claimed.has(routine.id)) continue;
       const stamp = now();
-      const nextRun = nextRunAt(routine.schedule, routine.time, routine.weekday, routine.timezone, at);
-      const claim = this.store.db.prepare('UPDATE routines SET last_run_at=?, next_run_at=?, updated_at=? WHERE id=? AND enabled=1 AND next_run_at=?')
-        .run(stamp, nextRun, stamp, routine.id, routine.nextRunAt);
+      const nextRun = routine.schedule === 'once' ? null : nextRunAt(routine.schedule, routine.time, routine.weekday, routine.timezone, at);
+      const claim = this.store.db.prepare('UPDATE routines SET enabled=?, last_run_at=?, next_run_at=?, updated_at=? WHERE id=? AND enabled=1 AND next_run_at=?')
+        .run(routine.schedule === 'once' ? 0 : 1, stamp, nextRun ?? '', stamp, routine.id, routine.nextRunAt);
       if (Number(claim.changes) !== 1) continue;
       this.claimed.add(routine.id);
       try {

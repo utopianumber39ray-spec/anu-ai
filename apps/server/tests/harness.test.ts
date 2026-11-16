@@ -50,6 +50,31 @@ test('model tools execute and traversal is rejected', { timeout: 15_000 }, async
   rmSync(root, { recursive: true, force: true });
 });
 
+test('model can send binary media and invalid signatures are rejected', { timeout: 15_000 }, async () => {
+  const root = resolve('data/harness-media', randomUUID());
+  const sandbox = new Sandbox(root, 5000, 'bubblewrap');
+  const id = taskId();
+  const workspace = resolve(root, id);
+  mkdirSync(workspace, { recursive: true });
+  const png = Buffer.from('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d49444154789c6360f8cfc0000003010100c9fe92ef0000000049454e44ae426082', 'hex');
+  writeFileSync(resolve(workspace, 'proof.png'), png);
+  writeFileSync(resolve(workspace, 'fake.png'), 'not a png');
+  let round = 0;
+  const output = await sandbox.run(id, { ...job(), modelEnabled: true, agent: { ...job().agent, tools: ['files'] } }, () => {}, async method => {
+    assert.equal(method, 'model');
+    if (round++ === 0) return { choices: [{ message: { role: 'assistant', content: '', tool_calls: [
+      { id: 'send', type: 'function', function: { name: 'send_file', arguments: JSON.stringify({ name: 'proof.png' }) } },
+      { id: 'fake', type: 'function', function: { name: 'send_file', arguments: JSON.stringify({ name: 'fake.png' }) } },
+    ] } }] };
+    return { choices: [{ message: { role: 'assistant', content: 'أرفقت الصورة الصالحة ورفضت الملف غير الصالح.' } }] };
+  });
+  assert.equal(output.artifacts.length, 1);
+  assert.equal(output.artifacts[0].mimeType, 'image/png');
+  assert.equal(output.artifacts[0].encoding, 'base64');
+  assert.deepEqual(Buffer.from(output.artifacts[0].content, 'base64'), png);
+  rmSync(root, { recursive: true, force: true });
+});
+
 test('the child cannot read system files or receive model keys', { timeout: 15_000 }, async () => {
   const root = resolve('data/harness-isolation', randomUUID());
   const sandbox = new Sandbox(root, 5000, 'bubblewrap');

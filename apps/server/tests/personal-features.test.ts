@@ -147,6 +147,71 @@ test('configured model receives skills, memories, and scoped history; learned me
   } finally { await app.close(); await new Promise<void>(resolveClose => model.close(() => resolveClose())); rmSync(root, { recursive: true, force: true }); }
 });
 
+test('goal mode reviews attempts and the planner tool persists a real schedule', { timeout: 30_000 }, async () => {
+  let scheduled = false;
+  let attempts = 0;
+  const model = createServer((request, response) => {
+    let body = '';
+    request.on('data', chunk => { body += chunk; });
+    request.on('end', () => {
+      const input = JSON.parse(body);
+      const system = String(input.messages?.[0]?.content);
+      let message: Record<string, unknown>;
+      if (system.startsWith('You maintain')) message = { role: 'assistant', content: JSON.stringify({ memories: [] }) };
+      else if (system.startsWith('راجع نتيجة')) message = { role: 'assistant', content: JSON.stringify({ complete: attempts >= 2, reason: attempts >= 2 ? 'تحقق الهدف' : 'يلزم مواصلة العمل' }) };
+      else if (!scheduled) {
+        scheduled = true;
+        message = { role: 'assistant', content: '', tool_calls: [{ id: 'schedule', type: 'function', function: { name: 'schedule_task', arguments: JSON.stringify({ name: 'ملخص كل ساعة', prompt: 'أرسل ملخصاً', schedule: 'hourly', timezone: 'UTC' }) } }] };
+      } else {
+        attempts++;
+        message = { role: 'assistant', content: attempts >= 2 ? 'اكتمل الهدف فعلاً.' : 'ما زال الهدف غير مكتمل.' };
+      }
+      response.writeHead(200, { 'content-type': 'application/json' });
+      response.end(JSON.stringify({ choices: [{ message }] }));
+    });
+  });
+  await new Promise<void>(resolveListen => model.listen(0, '127.0.0.1', resolveListen));
+  const address = model.address();
+  assert.ok(address && typeof address === 'object');
+  const root = resolve('data/personal-tests', randomUUID());
+  const context = await createApp({ dbPath: resolve(root, 'db.sqlite'), workspaceRoot: resolve(root, 'work'), sandboxMode: 'bubblewrap', env: { ANU_MODEL_URL: `http://127.0.0.1:${address.port}/v1/chat/completions`, ANU_MODEL_NAME: 'test-model', ANU_MODEL_KEY: 'test-key' } });
+  const { app, store, harness } = context;
+  try {
+    const user = store.createUser('هدف');
+    const agent = store.createAgent(user.id, { name: 'منفذ', role: 'مساعد', instructions: 'أنجز', personality: 'دقيق', color: '#55C98F', shape: 'orb', tools: ['planner'] });
+    const task = store.createTask(user.id, agent.id, 'أنجز الهدف مع جدولة', [], undefined, 'goal');
+    store.db.prepare('UPDATE tasks SET max_goal_attempts=2 WHERE id=?').run(task.id);
+    harness.enqueue(task.id);
+    let terminalTask = store.task(user.id, task.id);
+    for (let count = 0; count < 200 && !['completed', 'failed', 'cancelled'].includes(terminalTask?.status ?? ''); count++) { await wait(40); terminalTask = store.task(user.id, task.id); }
+    assert.equal(terminalTask?.status, 'completed', terminalTask?.error ?? '');
+    assert.equal(terminalTask?.goalAttempt, 2);
+    const routines = store.db.prepare('SELECT * FROM routines WHERE user_id=? AND agent_id=?').all(user.id, agent.id);
+    assert.equal(routines.length, 1);
+    assert.equal(routines[0].schedule, 'hourly');
+  } finally { await app.close(); await new Promise<void>(resolveClose => model.close(() => resolveClose())); rmSync(root, { recursive: true, force: true }); }
+});
+
+test('once and hourly routines run on the server and a completed once routine stays disabled', async () => {
+  const store = new Store(':memory:');
+  try {
+    const user = store.createUser('اختبار');
+    const agent = store.createAgent(user.id, { name: 'سديم', role: 'مساعد', instructions: 'ساعد', personality: 'هادئ', color: '#55C98F', shape: 'orb', tools: ['planner'] });
+    const once = createRoutine(store, user.id, agent.id, { name: 'بعد دقيقة', prompt: 'نفذ مرة واحدة', schedule: 'once', time: '', delayMinutes: 1, timezone: 'UTC' });
+    const hourly = createRoutine(store, user.id, agent.id, { name: 'كل ساعة', prompt: 'نفذ كل ساعة', schedule: 'hourly', time: '', timezone: 'UTC' });
+    assert.ok(once.nextRunAt && hourly.nextRunAt);
+    assert.equal(new Date(hourly.nextRunAt).getTime() - Date.now() > 59 * 60_000, true);
+    const at = new Date(once.nextRunAt);
+    let runs = 0;
+    assert.equal(new RoutineScheduler({ store, clock: () => at, run: () => { runs++; } }).tick(), 1);
+    assert.equal(runs, 1);
+    const saved = store.db.prepare('SELECT enabled,next_run_at FROM routines WHERE id=?').get(once.id)!;
+    assert.equal(saved.enabled, 0);
+    assert.equal(saved.next_run_at, '');
+    assert.throws(() => createRoutine(store, user.id, agent.id, { name: 'سيئ', prompt: 'سيئ', schedule: 'once', time: '', delayMinutes: 0, timezone: 'UTC' }), /INVALID_DELAY_MINUTES/);
+  } finally { store.close(); }
+});
+
 test('due routine is claimed once, disabled routine does not run, and local mode does not invent learning', async () => {
   const store = new Store(':memory:');
   try {

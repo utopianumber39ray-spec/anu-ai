@@ -11,7 +11,7 @@ import { computerStatusText } from '../DetailsPanel';
 import { Icon } from '../Icon';
 import { ToolkitLogo } from '../ToolkitLogo';
 import { Glyph } from './glyphs';
-import { ConfirmButton } from './ui';
+import { ConfirmButton, Switch } from './ui';
 
 const SECTIONS: { id: AppSection; label: string }[] = [
   { id: 'general', label: 'عام' }, { id: 'computer', label: 'الحاسوب' }, { id: 'permissions', label: 'الأذونات' },
@@ -58,7 +58,9 @@ function ThemeTile({ value, label, current, onPick }: { value: Theme; label: str
 function GeneralSection() {
   const theme = useConfigUI((s) => s.theme);
   const setTheme = useConfigUI((s) => s.setTheme);
-  return <><PageHead title="عام" /><section className="cfg-section"><div className="cfg-section__label">المظهر</div><div className="theme-tiles" role="radiogroup" aria-label="المظهر"><ThemeTile value="system" label="النظام" current={theme} onPick={setTheme} /><ThemeTile value="light" label="فاتح" current={theme} onPick={setTheme} /><ThemeTile value="dark" label="داكن" current={theme} onPick={setTheme} /></div><div className="cfg-field__hint">خيار النظام يتبع إعداد المظهر الفاتح أو الداكن في جهازك.</div></section></>;
+  const bubbleEnabled = useConfigUI((s) => s.bubbleEnabled);
+  const setBubbleEnabled = useConfigUI((s) => s.setBubbleEnabled);
+  return <><PageHead title="عام" /><section className="cfg-section"><div className="cfg-section__label">المظهر</div><div className="theme-tiles" role="radiogroup" aria-label="المظهر"><ThemeTile value="system" label="النظام" current={theme} onPick={setTheme} /><ThemeTile value="light" label="فاتح" current={theme} onPick={setTheme} /><ThemeTile value="dark" label="داكن" current={theme} onPick={setTheme} /></div><div className="cfg-field__hint">خيار النظام يتبع إعداد المظهر الفاتح أو الداكن في جهازك.</div></section><section className="cfg-section"><div className="cfg-section__label">الوصول السريع</div><div className="cfg-card"><div className="cfg-row"><div className="cfg-row__text"><div className="cfg-row__title">فقاعة الوكيل</div><div className="cfg-row__sub">تظهر على الهاتف بعد الرجوع إلى قائمة البوتات، وتفتح المحادثة أو تسجل رسالة صوتية.</div></div><Switch on={bubbleEnabled} onChange={setBubbleEnabled} label="تفعيل فقاعة الوكيل" /></div></div><div className="cfg-field__hint">هذه فقاعة داخل صفحة الويب. الظهور فوق تطبيقات الهاتف الأخرى يتطلب تطبيقاً أصلياً وإذن النظام.</div></section></>;
 }
 const screenLabel = (id: string) => (id === 'default' ? 'الشاشة الرئيسية' : `الشاشة ${Number(id.replace('screen-', '')) - 98 || id}`);
 function ComputerSection() {

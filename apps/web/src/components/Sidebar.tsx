@@ -1,13 +1,11 @@
-import { memo, useCallback, useState } from 'react';
+import { memo, useCallback } from 'react';
 import { useConfigUI } from '../configStore';
 import { TasksIsland } from './config/TasksView';
 import type { Bot } from '@shared/types';
 import { BotAvatarFor } from '../avatar/BotAvatar';
 import { displayName, useStore } from '../store';
-import { api } from '../lib/api';
 import { useMobileLayout } from '../lib/mobileLayout';
 import { Icon } from './Icon';
-import { Menu } from './Menu';
 
 function initials(name: string) {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -37,24 +35,12 @@ const BotRow = memo(function BotRow({ bot, selected, running, awaiting, onSelect
 
 function AccountControl({ mobile = false }: { mobile?: boolean }) {
   const user = useStore((s) => s.user);
-  const setModal = useStore((s) => s.setModal);
-  const [open, setOpen] = useState(false);
-  const logout = async () => { await api.logout().catch(() => {}); location.reload(); };
   return (
     <div className="account">
-      <button type="button" className="account__btn" onClick={() => setOpen(!open)} aria-label="إعدادات الحساب" aria-haspopup="menu" aria-expanded={open} title={user?.email}>
+      <button type="button" className="account__btn" onClick={() => useConfigUI.getState().openAppSettings(mobile ? 'menu' : 'general')} aria-label="إعدادات الحساب" title={user?.email}>
         <span className="account__initials">{initials(user?.name ?? user?.email ?? '')}</span>
         {!mobile && <span className="account__name">{user?.name ?? user?.email}</span>}
       </button>
-      {open && (
-        <Menu placement={mobile ? 'below' : 'above'} align="left" onClose={() => setOpen(false)} items={[
-          { label: 'الإعدادات', hint: '⌘,', onSelect: () => useConfigUI.getState().openAppSettings(mobile ? 'menu' : 'general') },
-          { label: 'ربط التطبيقات', onSelect: () => setModal('apps') },
-          { label: 'تسجيل الخروج', danger: true, onSelect: logout },
-        ]}>
-          <div className="menu__header">{user?.email}</div>
-        </Menu>
-      )}
     </div>
   );
 }

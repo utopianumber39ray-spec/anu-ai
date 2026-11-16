@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { AvatarColor, AvatarShape, Bot, Memory, Routine, Skill } from '@shared/types';
+import type { AvatarColor, AvatarShape, Bot, Memory, Skill } from '@shared/types';
 import { BotAvatar, BotAvatarFor, PICKER_SHAPES, SHAPE_LABELS } from '../../avatar/BotAvatar';
 import { COLOR_LABELS, COLOR_ORDER, botVars, palette } from '../../lib/colors';
 import { configApi, type BotSettingsBundle } from '../../lib/configApi';
@@ -8,46 +8,33 @@ import { useStore } from '../../store';
 import { Icon } from '../Icon';
 import { Modal } from '../modals/Modal';
 import { Glyph } from './glyphs';
-import { ConfirmButton, Field, Segmented, Switch, nextRunLabel, shortDate } from './ui';
-
-const EFFORTS: { value: Bot['effort']; label: string }[] = [{ value: 'low', label: 'منخفض' }, { value: 'medium', label: 'متوسط' }, { value: 'high', label: 'مرتفع' }, { value: 'xhigh', label: 'أقصى' }];
-const EFFORT_HINT: Record<Bot['effort'], string> = {
-  low: 'أسرع الردود، ومناسب للاستعلامات السريعة والدردشة.', medium: 'توازن جيد لمعظم الأعمال.',
-  high: 'يفكر مدة أطول قبل التنفيذ، ويناسب الأعمال المعقدة متعددة الخطوات.', xhigh: 'أطول مدة تفكير وأبطأ استجابة، لأصعب المشكلات.',
-};
+import { ConfirmButton, Field, shortDate } from './ui';
 export function BotSettingsModal() {
-  const target = useConfigUI((s) => s.botSettings);
-  const close = useConfigUI((s) => s.closeBotSettings);
+  const target = useConfigUI(s => s.botSettings);
+  const close = useConfigUI(s => s.closeBotSettings);
   const setTab = (tab: BotSettingsTab) => target && useConfigUI.setState({ botSettings: { ...target, tab } });
-  const bot = useStore((s) => s.bots.find((b) => b.id === target?.botId));
-  const routines = useStore((s) => (target ? s.routines[target.botId] : undefined));
+  const bot = useStore(s => s.bots.find(item => item.id === target?.botId));
   const memVersion = useVersion(`memories:${target?.botId ?? ''}`);
   const [data, setData] = useState<BotSettingsBundle | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const onClose = useCallback(() => close(), [close]);
   const reload = useCallback(() => {
     if (!target) return;
-    configApi.settings(target.botId).then((d) => { setData(d); setLoadError(null); }).catch((e) => setLoadError(e.message));
+    configApi.settings(target.botId).then(value => { setData(value); setLoadError(null); }).catch(error => setLoadError(error.message));
   }, [target?.botId]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { reload(); }, [reload, memVersion]);
-  useEffect(() => { if (target) useStore.getState().loadRoutines(target.botId).catch(() => {}); }, [target?.botId]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (target && !bot && useStore.getState().bots.length) close(); }, [bot, target, close]);
   if (!target || !bot) return null;
-  const tabs: { id: BotSettingsTab; label: string; count?: number }[] = [
-    { id: 'general', label: 'عام' }, { id: 'skills', label: 'المهارات', count: data?.skills.length },
-    { id: 'memories', label: 'الذكريات', count: data?.memories.length }, { id: 'routines', label: 'المهام المجدولة', count: (routines ?? data?.routines)?.length },
-  ];
+  const tab = target.tab;
+  const tabs: { id: BotSettingsTab; label: string; count?: number }[] = [{ id: 'general', label: 'عام' }, { id: 'skills', label: 'المهارات', count: data?.skills.length }, { id: 'memories', label: 'الذكريات', count: data?.memories.length }];
   return <Modal onClose={onClose} className="bot-settings" label={`إعدادات ${bot.name}`}>
     <div className="modal__header"><div className="bot-settings__title"><BotAvatarFor bot={bot} size={24} /><span className="modal__title">{bot.name}</span></div><button type="button" className="modal__close" onClick={onClose} aria-label="إغلاق"><Icon name="close" size={14} opacity={0.68} /></button></div>
-    <div className="bot-settings__body" style={botVars(bot.avatarColor)}>
-      <nav className="cfg-nav" aria-label="أقسام إعدادات البوت">{tabs.map((t) => <button key={t.id} type="button" className={`cfg-nav__item${target.tab === t.id ? ' is-active' : ''}`} onClick={() => setTab(t.id)} aria-current={target.tab === t.id || undefined}><span>{t.label}</span>{t.count ? <span className="cfg-nav__count">{t.count}</span> : null}</button>)}</nav>
-      <div className="cfg-content">{loadError && <div className="cfg-error">تعذر تحميل الإعدادات: {loadError}</div>}{target.tab === 'general' && <GeneralTab bot={bot} onClose={onClose} />}{target.tab === 'skills' && <SkillsTab bot={bot} skills={data?.skills} onChange={reload} />}{target.tab === 'memories' && <MemoriesTab bot={bot} data={data} onChange={reload} />}{target.tab === 'routines' && <RoutinesTab bot={bot} routines={routines ?? data?.routines} />}</div>
-    </div>
+    <div className="bot-settings__body" style={botVars(bot.avatarColor)}><nav className="cfg-nav" aria-label="أقسام إعدادات البوت">{tabs.map(item => <button key={item.id} type="button" className={`cfg-nav__item${tab === item.id ? ' is-active' : ''}`} onClick={() => setTab(item.id)} aria-current={tab === item.id || undefined}><span>{item.label}</span>{item.count ? <span className="cfg-nav__count">{item.count}</span> : null}</button>)}</nav><div className="cfg-content">{loadError && <div className="cfg-error">تعذر تحميل الإعدادات: {loadError}</div>}{tab === 'general' && <GeneralTab bot={bot} onClose={onClose} />}{tab === 'skills' && <SkillsTab bot={bot} skills={data?.skills} onChange={reload} />}{tab === 'memories' && <MemoriesTab bot={bot} data={data} onChange={reload} />}</div></div>
   </Modal>;
 }
 
-type Draft = Pick<Bot, 'name' | 'label' | 'description' | 'instructions' | 'avatarShape' | 'avatarColor' | 'effort' | 'mode'>;
-const draftOf = (b: Bot): Draft => ({ name: b.name, label: b.label, description: b.description, instructions: b.instructions, avatarShape: b.avatarShape, avatarColor: b.avatarColor, effort: b.effort, mode: b.mode });
+type Draft = Pick<Bot, 'name' | 'label' | 'description' | 'instructions' | 'avatarShape' | 'avatarColor'>;
+const draftOf = (b: Bot): Draft => ({ name: b.name, label: b.label, description: b.description, instructions: b.instructions, avatarShape: b.avatarShape, avatarColor: b.avatarColor });
 function GeneralTab({ bot, onClose }: { bot: Bot; onClose: () => void }) {
   const [draft, setDraft] = useState<Draft>(() => draftOf(bot));
   const [picker, setPicker] = useState(false);
@@ -79,13 +66,8 @@ function GeneralTab({ bot, onClose }: { bot: Bot; onClose: () => void }) {
     <section className="cfg-section">
       <Field label="نبذة" htmlFor="cfg-about"><textarea id="cfg-about" className="text-input cfg-textarea" rows={2} value={draft.description} maxLength={500} placeholder="ما الغرض من هذا البوت؟" onChange={(e) => put('description', e.target.value)} dir="auto" /></Field>
       <Field label="التعليمات" htmlFor="cfg-instructions" hint={`إرشادات دائمة يتبعها ${draft.name || 'هذا البوت'}، مثل الأسلوب والأولويات وما يجب تجنبه. كما يتعلم من المحادثة والمهارات والذكريات.`}><textarea id="cfg-instructions" className="text-input cfg-textarea cfg-textarea--tall" rows={7} value={draft.instructions} maxLength={8000} placeholder="مثال: اجعل التحديثات في ثلاث نقاط. لا ترسل بريداً لأي شخص خارج الفريق دون سؤالي." onChange={(e) => put('instructions', e.target.value)} dir="auto" /></Field>
-      <Field label="جهد التفكير" hint={EFFORT_HINT[draft.effort]}><Segmented label="جهد التفكير" value={draft.effort} options={EFFORTS} onChange={(v) => put('effort', v)} /></Field>
-      <Field label="نوع الاستخدام"><Segmented label="نوع البوت" value={draft.mode} options={[{ value: 'personal', label: 'مساعد شخصي' }, { value: 'teammate', label: 'زميل في الفريق' }]} onChange={(v) => put('mode', v)} /></Field>
     </section>
     <div className={`cfg-savebar${dirty ? ' is-dirty' : ''}`}><span className={`cfg-savebar__note${note?.tone === 'error' ? ' is-error' : ''}`} role="status">{note?.text ?? (dirty ? 'تغييرات غير محفوظة' : '')}</span><button type="button" className="cfg-btn cfg-btn--secondary" disabled={!dirty || saving} onClick={() => setDraft(draftOf(bot))}>تجاهل</button><button type="button" className="cfg-btn cfg-btn--primary" disabled={!dirty || saving || !nameOk} onClick={save}>{saving ? 'جارٍ الحفظ…' : 'حفظ التغييرات'}</button></div>
-    <section className="cfg-section"><div className="cfg-section__label">المحادثة</div><div className="cfg-card"><div className="cfg-row"><div className="cfg-row__text"><div className="cfg-row__title">محادثة جديدة</div><div className="cfg-row__sub">يمسح سجل المحادثة الحالي، وتبقى الذكريات والمهارات والمهام المجدولة.</div></div><ConfirmButton className="cfg-btn cfg-btn--secondary" confirmLabel="بدء محادثة جديدة" onConfirm={async () => { await configApi.fresh(bot.id); flash('بدأت محادثة جديدة'); }}>بدء محادثة</ConfirmButton></div>
-      {!bot.isPrimary && <div className="cfg-row"><div className="cfg-row__text"><div className="cfg-row__title">جعله البوت الرئيسي</div><div className="cfg-row__sub">بوتك الأساسي الذي يبدأ بالتواصل وينسق عمل البوتات الأخرى.</div></div><button type="button" className="cfg-btn cfg-btn--secondary" onClick={() => configApi.makePrimary(bot.id).then(() => flash(`${bot.name} هو الآن بوتك الرئيسي`)).catch((e) => flash(e.message, 'error'))}>جعله رئيسياً</button></div>}
-    </div></section>
     <section className="cfg-section"><div className="cfg-section__label">منطقة الخطر</div><div className="cfg-card"><div className="cfg-row"><div className="cfg-row__text"><div className="cfg-row__title">حذف {bot.name}</div><div className="cfg-row__sub">{bot.isPrimary ? 'اجعل بوتاً آخر رئيسياً أولاً.' : 'يحذف محادثاته وذكرياته ومهاراته ومهامه المجدولة نهائياً.'}</div></div><ConfirmButton disabled={bot.isPrimary} confirmLabel={`حذف ${bot.name}`} onConfirm={async () => {
       try { await configApi.deleteBot(bot.id); onClose(); const st = useStore.getState(); st.set({ bots: st.bots.filter((b) => b.id !== bot.id) }); st.loadBots().catch(() => {}); } catch (e) { flash((e as Error).message, 'error'); }
     }}>حذف…</ConfirmButton></div></div></section>
@@ -129,16 +111,18 @@ function MemoriesTab({ bot, data, onChange }: { bot: Bot; data: BotSettingsBundl
     {data && <div className="cfg-meter" title="تُلخص الرسائل القديمة تلقائياً عند امتلاء الذاكرة."><div className="cfg-meter__label"><span>ذاكرة المحادثة</span><span>ممتلئة بنسبة {fill}%</span></div><div className="cfg-meter__track"><span style={{ width: `${Math.max(2, fill)}%` }} /></div><div className="cfg-field__hint">عند امتلائها، تُلخص الرسائل القديمة ليتمكن {bot.name} من مواصلة العمل.{data.memory.lastCompaction ? ` آخر تلخيص في ${shortDate(data.memory.lastCompaction.created_at)}.` : ''}</div></div>}
   </div>;
 }
-function RoutinesTab({ bot, routines }: { bot: Bot; routines: Routine[] | undefined }) {
-  const [flash, setFlash] = useState<string | null>(null);
-  const say = (t: string) => { setFlash(t); setTimeout(() => setFlash(null), 2200); };
-  return <div className="cfg-page"><div className="cfg-page__head"><div><div className="cfg-page__title">المهام المجدولة</div><div className="cfg-page__sub">أعمال متكررة ينفذها {bot.name} وفق جدول. لإضافتها أو تعديلها، اطلب ذلك في المحادثة.</div></div>{flash && <span className="cfg-savebar__note" role="status">{flash}</span>}</div>
-    {!routines ? <div className="cfg-empty">جارٍ التحميل…</div> : routines.length === 0 ? <div className="cfg-empty">لا توجد مهام مجدولة بعد. جرب أن تطلب من {bot.name}: «كل جمعة في الرابعة مساءً، لخص أسبوعي».</div> : <div className="cfg-list">{routines.map((r) => <RoutineItem key={r.id} r={r} onFlash={say} />)}</div>}
+export function BotProfileSettings({ bot, initialTab = 'general', onClose }: { bot: Bot; initialTab?: BotSettingsTab; onClose: () => void }) {
+  const [selected, setSelected] = useState<BotSettingsTab>(initialTab);
+  const [data, setData] = useState<BotSettingsBundle | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const memVersion = useVersion(`memories:${bot.id}`);
+  const reload = useCallback(() => {
+    configApi.settings(bot.id).then(value => { setData(value); setLoadError(null); }).catch(error => setLoadError(error.message));
+  }, [bot.id]);
+  useEffect(() => { setSelected(initialTab); setData(null); reload(); }, [bot.id, initialTab, reload, memVersion]);
+  const tabs: { id: BotSettingsTab; label: string; count?: number }[] = [{ id: 'general', label: 'عام' }, { id: 'skills', label: 'المهارات', count: data?.skills.length }, { id: 'memories', label: 'الذكريات', count: data?.memories.length }];
+  return <div className="bot-profile-settings" style={botVars(bot.avatarColor)}>
+    <nav className="cfg-nav" aria-label="أقسام إعدادات البوت">{tabs.map(item => <button key={item.id} type="button" className={`cfg-nav__item${selected === item.id ? ' is-active' : ''}`} onClick={() => setSelected(item.id)} aria-current={selected === item.id || undefined}><span>{item.label}</span>{item.count ? <span className="cfg-nav__count">{item.count}</span> : null}</button>)}</nav>
+    <div className="cfg-content">{loadError && <div className="cfg-error">تعذر تحميل الإعدادات: {loadError}</div>}{selected === 'general' && <GeneralTab bot={bot} onClose={onClose} />}{selected === 'skills' && <SkillsTab bot={bot} skills={data?.skills} onChange={reload} />}{selected === 'memories' && <MemoriesTab bot={bot} data={data} onChange={reload} />}</div>
   </div>;
-}
-function RoutineItem({ r, onFlash }: { r: Routine; onFlash: (t: string) => void }) {
-  const [enabled, setEnabled] = useState(r.enabled);
-  useEffect(() => setEnabled(r.enabled), [r.enabled]);
-  const toggle = async (v: boolean) => { setEnabled(v); try { await configApi.setRoutine(r.id, v); onFlash(v ? 'استؤنفت' : 'توقفت مؤقتاً'); } catch { setEnabled(!v); } };
-  return <div className="cfg-item cfg-item--routine"><span className="cfg-item__icon"><Icon name="clock" size={14} /></span><div className="cfg-item__text"><div className="cfg-item__title">{r.name}</div><div className="cfg-item__sub">{enabled ? [r.description || r.schedule, nextRunLabel(r.nextRunAt, r.timezone)].filter(Boolean).join(' · ') : 'متوقفة مؤقتاً'}</div><div className="cfg-item__prompt">{r.prompt}</div></div><div className="cfg-item__actions"><button type="button" className="cfg-icon-btn" title="تشغيل الآن" aria-label={`تشغيل ${r.name} الآن`} onClick={() => configApi.runRoutine(r.id).then(() => onFlash('تعمل الآن')).catch((e) => onFlash(e.message))}><Glyph name="play" size={13} /></button><ConfirmButton className="cfg-icon-btn" title="حذف" onConfirm={() => configApi.deleteRoutine(r.id).then(() => onFlash('حُذفت'))}><Glyph name="trash" size={14} /></ConfirmButton><Switch on={enabled} onChange={toggle} label={`${r.name} ${enabled ? 'مفعلة' : 'متوقفة'}`} /></div></div>;
 }

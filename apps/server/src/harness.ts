@@ -2,6 +2,7 @@ import type { Store } from './db.js';
 import type { HostServices } from './host.js';
 import { Sandbox } from './harness/sandbox.js';
 import { extractLearnedMemories } from './memory.js';
+import { createRoutine } from './routines.js';
 
 export class Harness {
   private readonly queue: string[] = [];
@@ -96,7 +97,8 @@ export class Harness {
         .map(message => ({ role: message.role, content: message.content }));
       const skills = this.store.db.prepare('SELECT name,description,instructions FROM skills WHERE user_id=? AND agent_id=? ORDER BY created_at LIMIT 20')
         .all(task.userId, agent.id).map(row => ({ name: String(row.name), description: String(row.description), instructions: String(row.instructions) }));
-      const output = await this.runSandbox(taskId, {
+      if (task.mode === 'goal' && !this.host.modelEnabled) throw new Error('MODEL_NOT_CONFIGURED');
+      const payload = {
         title: task.title,
         goal: task.goal,
         modelEnabled: this.host.modelEnabled,
@@ -108,17 +110,42 @@ export class Harness {
           name: agent.name, role: agent.role, personality: agent.personality,
           instructions: agent.instructions, tools: agent.tools,
         },
-      }, message => {
+      };
+      const onEvent = (message: Parameters<Parameters<Sandbox['run']>[2]>[0]) => {
         if (message.type !== 'event') return;
         this.store.event(taskId, message.kind as 'step', String(message.title), String(message.detail ?? ''), String(message.status ?? 'active') as 'active' | 'done' | 'error');
         this.store.updateTask(taskId, 'running', String(message.currentStep ?? message.title ?? 'يعمل الآن'), Number(message.progress ?? 0));
-      }, (method, params, signal) => {
+      };
+      const onHostCall = (method: string, params: unknown, signal: AbortSignal) => {
         if (method === 'web_search' && !agent.tools.includes('web')) throw new Error('TOOL_NOT_ALLOWED');
+        if (method === 'schedule_task') {
+          if (!agent.tools.includes('planner')) throw new Error('TOOL_NOT_ALLOWED');
+          return Promise.resolve(createRoutine(this.store, task.userId, agent.id, params as Parameters<typeof createRoutine>[3]));
+        }
         return this.host.call(method, params, signal);
-      });
-      for (const artifact of output.artifacts) this.store.addArtifact(task.userId, taskId, artifact.name, artifact.mimeType, artifact.content, 'output');
-      this.store.updateTask(taskId, 'completed', 'اكتمل العمل', 100, output.result);
-      this.store.addMessage(task.userId, task.agentId, taskId, 'agent', output.result, task.conversationId);
+      };
+      const maxAttempts = task.mode === 'goal' ? task.maxGoalAttempts : 1;
+      let previousResult = '';
+      let finalResult = '';
+      for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+        if (this.store.taskById(taskId)?.cancelRequested) throw new Error('CANCELLED');
+        if (task.mode === 'goal') {
+          this.store.updateGoalAttempt(taskId, attempt);
+          this.store.event(taskId, 'step', `المحاولة ${attempt} من ${maxAttempts}`, 'ينفذ الوكيل الهدف ثم يراجع اكتماله.', 'active');
+        }
+        const output = await this.runSandbox(taskId, { ...payload, previousResult }, onEvent, onHostCall, { userId: task.userId, agentId: agent.id });
+        for (const artifact of output.artifacts) this.store.addArtifact(task.userId, taskId, artifact.name, artifact.mimeType, artifact.content, 'output', artifact.encoding);
+        finalResult = output.result;
+        if (task.mode !== 'goal') break;
+        const review = await this.runSandbox(taskId, { ...payload, goalReview: true, previousResult: output.result, history: [], skills: [], memories: [], attachments: [] }, () => {}, onHostCall, { userId: task.userId, agentId: agent.id });
+        const verdict = JSON.parse(review.result) as { complete: boolean; reason: string };
+        this.store.event(taskId, 'step', verdict.complete ? 'تحقق الهدف' : `لم تكتمل المحاولة ${attempt}`, verdict.reason, verdict.complete ? 'done' : 'active');
+        if (verdict.complete) break;
+        previousResult = output.result;
+        if (attempt === maxAttempts) throw new Error(`GOAL_ATTEMPTS_EXHAUSTED:${verdict.reason}`);
+      }
+      this.store.updateTask(taskId, 'completed', 'اكتمل العمل', 100, finalResult);
+      this.store.addMessage(task.userId, task.agentId, taskId, 'agent', finalResult, task.conversationId);
       void extractLearnedMemories({ store: this.store, host: this.host, userId: task.userId, agentId: task.agentId, taskId, conversationId: task.conversationId })
         .catch(error => console.warn('ANU_MEMORY_LEARNING_FAILED', error instanceof Error ? error.message : String(error)));
     } catch (error) {
@@ -128,7 +155,7 @@ export class Harness {
       const detail = cancelled ? 'أوقفت المهمة بناءً على طلبك.' : friendlyError(error);
       this.store.updateTask(taskId, cancelled ? 'cancelled' : 'failed', cancelled ? 'أوقفت المهمة' : 'تعذر إكمال المهمة', cancelled ? 0 : 100, null, cancelled ? null : detail);
       this.store.event(taskId, 'error', cancelled ? 'تم إيقاف المهمة' : 'تعذر إكمال المهمة', detail, 'error');
-      this.store.addMessage(task.userId, task.agentId, taskId, 'agent', cancelled ? 'تم إيقاف المهمة.' : 'تعذر إكمال المهمة. يمكنك إعادة المحاولة.', task.conversationId);
+      this.store.addMessage(task.userId, task.agentId, taskId, 'agent', detail, task.conversationId);
     } finally {
       this.active.delete(taskId);
       this.pump();
@@ -156,5 +183,6 @@ function friendlyError(error: unknown) {
   if (message === 'MODEL_NOT_CONFIGURED') return 'النموذج غير مهيأ على الخادم.';
   if (message === 'WEB_NOT_CONFIGURED') return 'البحث غير مهيأ على هذا الخادم.';
   if (message === 'MODEL_MAX_STEPS') return 'تجاوزت المهمة الحد الأقصى لخطوات النموذج.';
+  if (message.startsWith('GOAL_ATTEMPTS_EXHAUSTED:')) return `بلغ الهدف الحد الأقصى البالغ 12 محاولة دون تحققه. آخر مراجعة: ${message.slice(24) || 'لم يؤكد النموذج اكتمال الهدف.'}`;
   return 'لم يكتمل التنفيذ. حاول مرة أخرى أو قسّم طلبك.';
 }

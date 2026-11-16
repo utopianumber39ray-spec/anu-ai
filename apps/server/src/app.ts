@@ -2,6 +2,7 @@ import Fastify, { type FastifyReply, type FastifyRequest } from 'fastify';
 import cors from '@fastify/cors';
 import { createHash, randomBytes } from 'node:crypto';
 import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import type { AgentInput, AgentShape, AttachmentInput, Bootstrap, Message, RoutineInput, SearchResults, Settings, TaskDetail } from '@anu/shared';
 import { Store } from './db.js';
 import { Harness } from './harness.js';
@@ -11,6 +12,7 @@ import { conversationMessages, createConversation, exportConversation, getConver
 import { createSkill, deleteSkill, getSkill, listSkills, updateSkill } from './skills.js';
 import { createRoutine, deleteRoutine, getRoutine, listRoutines, RoutineScheduler, runRoutine as runRoutineRecord, updateRoutine } from './routines.js';
 import { registerWebRoutes, serveReact } from './web.js';
+import { WorkspaceFiles } from './workspace.js';
 
 const allowedTools = new Set(['notes', 'planner', 'calculator', 'files', 'web']);
 const shapes = new Set(['orb', 'pebble', 'arch', 'bloom', 'cube', 'spark', 'circle', 'triangle', 'diamond', 'pentagon', 'octagon', 'semicircle', 'trapezoid', 'parallelogram', 'ring', 'cross', 'prism', 'hourglass', 'rounded', 'hex', 'oval', 'capsule', 'shield', 'crystal', 'kite', 'hexa', 'flurry', 'sprig', 'stella', 'wisp', 'rime', 'cairn', 'gem', 'lynx']);
@@ -50,6 +52,7 @@ export async function createApp(options: AppOptions = {}) {
   };
   const routines = new RoutineScheduler({ store, run: runRoutineTask });
   routines.start();
+  const workspaceFiles = new WorkspaceFiles(sandbox);
   const app = Fastify({ logger: false, bodyLimit: 36_000_000 });
   app.decorateRequest('userId', '');
   await app.register(cors, { origin: true, methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'] });
@@ -314,8 +317,8 @@ export async function createApp(options: AppOptions = {}) {
     return store.updateSettings(request.userId, body as Partial<Settings>);
   });
 
-  registerWebRoutes(app, store, harness);
-  serveReact(app, resolve(options.webRoot ?? '../web/dist'));
+  registerWebRoutes(app, store, harness, workspaceFiles);
+  serveReact(app, options.webRoot ? resolve(options.webRoot) : fileURLToPath(new URL('../../web/dist', import.meta.url)));
 
   app.setErrorHandler((error, _request, reply) => {
     if (reply.sent) return;

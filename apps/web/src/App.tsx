@@ -10,9 +10,10 @@ import { ConnectAppsModal } from './components/modals/ConnectAppsModal';
 import { CreateBotModal } from './components/modals/CreateBotModal';
 import { CreateGroupModal } from './components/modals/CreateGroupModal';
 import { SearchModal } from './components/modals/SearchModal';
-import { ConversationsModal } from './components/modals/ConversationsModal';
 import { ConfigLayer } from './components/config/ConfigLayer';
 import { TasksView } from './components/config/TasksView';
+import { VoiceCallBar } from './components/VoiceCallBar';
+import { AgentBubble } from './components/AgentBubble';
 import { useConfigUI } from './configStore';
 import { mobilePreview, useMobileLayout } from './lib/mobileLayout';
 
@@ -72,8 +73,9 @@ function Shell() {
       {modal === 'group' && <CreateGroupModal />}
       {modal === 'search' && <SearchModal />}
       {modal === 'apps' && <ConnectAppsModal />}
-      {modal === 'conversations' && selectedBot && <ConversationsModal bot={selectedBot} />}
       {viewerOpen && <ComputerViewer />}
+      <VoiceCallBar />
+      <AgentBubble />
       <ConfigLayer />
     </div>
   );

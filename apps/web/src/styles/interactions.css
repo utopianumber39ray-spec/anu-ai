@@ -1,0 +1,32 @@
+.agent-bubble-wrap { position: fixed; right: max(18px, env(safe-area-inset-right)); bottom: max(22px, env(safe-area-inset-bottom)); z-index: 70; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+.agent-bubble { position: relative; display: flex; align-items: center; justify-content: center; width: 56px; height: 56px; overflow: visible; border: 0; border-radius: 50%; background: transparent; filter: drop-shadow(0 4px 12px #11162d26); touch-action: none; user-select: none; -webkit-user-select: none; animation: agent-bubble-in 240ms var(--ease-out); }
+.agent-bubble:hover { background: var(--color-bg-elevated-hover); }
+.agent-bubble.is-recording, .agent-bubble-wrap.is-recording .agent-bubble { box-shadow: 0 0 0 5px var(--bot-soft, #1E86FC22), var(--shadow-popover); }
+.agent-bubble__action { position: absolute; right: 0; bottom: 1px; display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; border: 2px solid var(--color-bg-pane); border-radius: 50%; background: var(--bot-action, var(--color-primary)); color: var(--bot-on-action, #FFF); }
+.agent-bubble-wrap.is-recording .agent-bubble__action, .agent-bubble-wrap.is-starting .agent-bubble__action { background: var(--color-danger); animation: breathe 1s ease-in-out infinite; }
+.agent-bubble__notice { max-width: min(280px, calc(100vw - 100px)); padding: 8px 12px; border: 0.5px solid var(--color-border-tertiary); border-radius: 12px; background: var(--color-bg-pane); box-shadow: var(--shadow-popover); color: var(--color-text-primary); font-size: 13px; line-height: 18px; }
+.agent-bubble__notice.is-error { background: var(--color-danger-bg); color: var(--color-danger-text); }
+@keyframes agent-bubble-in { from { opacity: 0; transform: translateY(12px) scale(.9); } to { opacity: 1; transform: none; } }
+
+.phone-share { position: fixed; inset: 0; z-index: 240; display: flex; align-items: center; justify-content: center; padding: 20px; }
+.phone-share__scrim { position: absolute; inset: 0; width: 100%; height: 100%; background: #11162D66; backdrop-filter: blur(3px); }
+.phone-share__panel { position: relative; display: flex; flex-direction: column; gap: 14px; width: min(900px, 100%); max-height: 100%; padding: 18px; overflow-y: auto; border: 0.5px solid var(--color-border-secondary); border-radius: 16px; background: var(--color-bg-pane); box-shadow: var(--shadow-modal); animation: pop 160ms var(--ease-out); }
+.phone-share__header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.phone-share__header h2 { margin: 0; color: var(--color-text-primary); font-size: 17px; font-weight: 500; }
+.phone-share__header p, .phone-share__privacy { margin: 4px 0 0; color: var(--color-text-tertiary); font-size: 12px; line-height: 18px; }
+.phone-share__stage { position: relative; display: flex; align-items: center; justify-content: center; min-height: 260px; overflow: hidden; border: 0.5px solid var(--color-border-secondary); border-radius: 10px; background: #111318; }
+.phone-share__stage video { display: block; width: 100%; max-height: min(65vh, 640px); object-fit: contain; }
+.phone-share__stage.is-cropping { cursor: crosshair; touch-action: none; }
+.phone-share__empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; background: var(--color-bg-pane); color: var(--color-text-secondary); text-align: center; }
+.phone-share__empty p { margin: 0; font-size: 13px; }
+.phone-share__selection { position: absolute; border: 2px solid #FFFFFF; box-shadow: 0 0 0 9999px #11162D88; pointer-events: none; }
+.phone-share__controls { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+body:has(.app.is-mobile-preview) .phone-share { position: absolute; inset: 50% auto auto 50%; width: min(390px, 100vw); height: min(844px, 100dvh); padding: 12px; transform: translate(-50%, -50%); }
+body:has(.app.is-mobile-preview) .phone-share__panel { border-radius: 20px; }
+@media (max-width: 640px) {
+  .phone-share { padding: 12px; }
+  .phone-share__panel { padding: 14px; }
+  .phone-share__stage { min-height: 220px; }
+  .phone-share__controls { justify-content: stretch; }
+  .phone-share__controls .btn { flex: 1 1 auto; }
+}
