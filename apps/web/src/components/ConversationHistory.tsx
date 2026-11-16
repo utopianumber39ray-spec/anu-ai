@@ -33,8 +33,7 @@ export function ConversationHistory({ bot }: { bot: Bot }) {
     catch (e) { setError((e as Error).message || 'تعذر بدء محادثة جديدة'); setBusy(null); }
   };
   return <section className="profile-conversations" aria-label={`المحادثات مع ${displayName(bot)}`}>
-    <div className="section-label section-label--row"><span>محادثاتك مع {displayName(bot)}</span><button type="button" className="btn btn--secondary btn--sm" onClick={fresh} disabled={!!busy}><Icon name="plus" size={12} />محادثة جديدة</button></div>
-    <p className="profile-conversations__intro">اختر محادثة لمتابعتها، أو ابدأ واحدة جديدة. تبقى رسائلك السابقة محفوظة هنا.</p>
+    <div className="section-label section-label--row"><span>المحادثات</span><button type="button" className="btn btn--secondary btn--sm" onClick={fresh} disabled={!!busy}><Icon name="plus" size={12} />محادثة جديدة</button></div>
     {error && <div className="cfg-error" role="alert">{error}</div>}
     <div className="profile-conversations__list" aria-busy={items === null}>
       {items === null ? <div className="cfg-empty">جارٍ تحميل المحادثات…</div> : items.length === 0 && !error ? <div className="cfg-empty">لا توجد محادثات بعد.</div> : items.map(conversation => <button key={conversation.id} type="button" className={`conversation-row${conversation.active ? ' is-active' : ''}`} onClick={() => void select(conversation.id)} disabled={!!busy} aria-label={`فتح محادثة ${conversation.title}`}>

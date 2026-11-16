@@ -5,10 +5,11 @@ import { api } from '../lib/api';
 import { botVars } from '../lib/colors';
 import { relativeShort } from '../lib/time';
 import { displayName, useSelectedBot, useStore } from '../store';
+import { useConfigUI } from '../configStore';
 import { Icon } from './Icon';
 import { MembersCard } from './MembersCard';
-import { BotProfileSettings } from './config/BotSettingsModal';
 import { ConversationHistory } from './ConversationHistory';
+import { RoutineComposer } from './config/RoutineComposer';
 
 export function computerStatusText(c: ComputerState | null): string {
   switch (c?.status) {
@@ -22,11 +23,18 @@ export function computerStatusText(c: ComputerState | null): string {
   }
 }
 
-function RoutineRow({ routine, onOpen }: { routine: Routine; onOpen: () => void }) {
+function openBotChat(botId: string) {
+  useStore.getState().selectBot(botId);
+  useStore.getState().openMobileChat();
+  useStore.getState().set({ detailsOpen: false });
+  useConfigUI.getState().setView('chat');
+}
+
+function RoutineRow({ routine }: { routine: Routine }) {
   const timing = routine.lastRunAt
     ? `آخر تنفيذ ${relativeShort(routine.lastRunAt)}`
     : routine.nextRunAt ? `التنفيذ التالي ${relativeShort(routine.nextRunAt)}` : 'بانتظار تحديد الموعد التالي';
-  return <button type="button" className="panel-row panel-row--routine panel-row--link" onClick={onOpen} title={routine.prompt}>
+  return <button type="button" className="panel-row panel-row--routine panel-row--link" onClick={() => openBotChat(routine.botId)} title={routine.prompt}>
     <span className="panel-row__icon"><Icon name="clock" opacity={0.52} /></span>
     <span className="panel-row__text"><span className="panel-row__title">{routine.name}</span><span className="panel-row__sub">{routine.enabled ? routine.description || routine.schedule : 'متوقفة مؤقتاً'} · {timing}</span></span>
     <span className={`status-dot${routine.enabled ? ' is-working' : ''}`} aria-label={routine.enabled ? 'مفعلة' : 'متوقفة'} />
@@ -72,36 +80,21 @@ function ComputerCard({ bot }: { bot: Bot }) {
   </div>;
 }
 
-type ProfileTab = 'activity' | 'conversations' | 'settings';
-const tabs: { id: ProfileTab; label: string }[] = [{ id: 'activity', label: 'النشاط' }, { id: 'conversations', label: 'المحادثات' }, { id: 'settings', label: 'الإعدادات' }];
-
 export function DetailsPanel() {
   const bot = useSelectedBot();
   const routines = useStore(s => bot ? s.routines[bot.id] : undefined);
   const set = useStore(s => s.set);
-  const [tab, setTab] = useState<ProfileTab>('activity');
-  useEffect(() => {
-    const listener = (event: Event) => {
-      const next = (event as CustomEvent<ProfileTab>).detail;
-      if (tabs.some(item => item.id === next)) setTab(next);
-    };
-    window.addEventListener('anu:profile-tab', listener);
-    return () => window.removeEventListener('anu:profile-tab', listener);
-  }, []);
-  useEffect(() => { setTab('activity'); }, [bot?.id]);
   if (!bot) return null;
   return <aside className="details" style={botVars(bot.avatarColor)} aria-label="تفاصيل المحادثة">
     <div className="details__top"><button type="button" className="icon-btn icon-btn--bordered" onClick={() => set({ detailsOpen: false })} aria-label="إغلاق التفاصيل"><Icon name="close" opacity={0.92} /></button></div>
     <div className="details__scroll">
-      <div className="details__identity"><div className="details__portrait"><BotAvatarFor bot={bot} size={64} /><button type="button" className="icon-btn icon-btn--bordered details__edit" onClick={() => setTab('settings')} aria-label={`تعديل ${displayName(bot)}`} title="تعديل البوت"><Icon name="edit" size={15} opacity={0.7} /></button></div><div className="details__name" title={displayName(bot)}>{displayName(bot)}</div></div>
-      <div className="details__tabs"><div className="segmented" role="tablist" aria-label="أقسام بروفايل البوت">{tabs.map(item => <button key={item.id} type="button" role="tab" aria-selected={tab === item.id} className={tab === item.id ? 'is-active' : ''} onClick={() => setTab(item.id)}>{item.label}</button>)}</div></div>
-      {tab === 'activity' && <div className="details__sections">
-        {bot.kind !== 'room' && <section><div className="section-label section-label--row"><span>المهام المجدولة</span><button type="button" className="link-btn link-btn--small" onClick={() => setTab('conversations')}>متابعة في المحادثة</button></div><div className="panel-card">{routines?.length ? routines.map(routine => <RoutineRow key={routine.id} routine={routine} onOpen={() => setTab('conversations')} />) : <div className="panel-empty">لا توجد مهام مجدولة. اطلب ذلك في المحادثة، مثلاً «أرسل لي ملخصاً كل يوم عمل في الثامنة صباحاً».</div>}</div></section>}
+      <div className="details__identity"><div className="details__portrait"><BotAvatarFor bot={bot} size={64} /><button type="button" className="icon-btn icon-btn--bordered details__edit" onClick={() => useConfigUI.getState().openBotSettings(bot.id)} aria-label={`تعديل ${displayName(bot)}`} title="تعديل البوت"><Icon name="edit" size={15} opacity={0.7} /></button></div><div className="details__name" title={displayName(bot)}>{displayName(bot)}</div></div>
+      <div className="details__sections">
+        {bot.kind !== 'room' && <section><div className="section-label section-label--row"><span>المهام المجدولة</span><RoutineComposer botId={bot.id} /></div>{routines?.length ? <div className="panel-card">{routines.map(routine => <RoutineRow key={routine.id} routine={routine} />)}</div> : <div className="panel-empty">لا توجد مهام مجدولة بعد.</div>}</section>}
         {bot.kind !== 'room' && <section><div className="section-label">الحاسوب</div><ComputerCard bot={bot} /></section>}
         {bot.kind === 'room' && <section><div className="section-label">الأعضاء</div><MembersCard room={bot} /></section>}
-      </div>}
-      {tab === 'conversations' && <div className="details__sections"><ConversationHistory bot={bot} /></div>}
-      {tab === 'settings' && <BotProfileSettings bot={bot} initialTab="general" onClose={() => set({ detailsOpen: false })} />}
+        <ConversationHistory bot={bot} />
+      </div>
     </div>
   </aside>;
 }

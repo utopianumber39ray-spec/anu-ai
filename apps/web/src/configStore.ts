@@ -74,6 +74,7 @@ window.addEventListener('grokbot:event', (e) => {
   const ev = (e as CustomEvent<ServerEvent>).detail;
   const { bump } = useConfigUI.getState();
   if (ev.type === 'tasks') { bump('tasks'); bump(`tasks:${ev.botId}`); }
+  if (ev.type === 'routines') bump('routines');
   if (ev.type === 'memories') bump(`memories:${ev.botId}`);
 });
 

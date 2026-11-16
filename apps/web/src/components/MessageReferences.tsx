@@ -1,4 +1,4 @@
-import { Children, cloneElement, isValidElement, useState, type ReactNode } from 'react';
+import { Children, cloneElement, isValidElement, useEffect, useState, type ReactNode } from 'react';
 import type { Bot } from '@shared/types';
 import { configApi } from '../lib/configApi';
 import { extractReferences, type MessageReference } from '../lib/references';
@@ -9,6 +9,7 @@ import { ReferenceIcon } from './ReferenceIcon';
 function SiteIcon({ url, kind }: { url: string; kind: MessageReference['kind'] }) {
   const [attempt, setAttempt] = useState(0);
   const origin = new URL(url).origin;
+  useEffect(() => setAttempt(0), [origin]);
   if (kind === 'github') return <ReferenceIcon kind="github" size={16} />;
   const source = attempt === 0 ? `${origin}/favicon.ico` : `https://www.google.com/s2/favicons?domain_url=${encodeURIComponent(origin)}&sz=32`;
   return attempt > 1 ? <ReferenceIcon kind="web" size={16} /> : <img className="inline-reference__favicon" src={source} alt="" width="16" height="16" loading="lazy" referrerPolicy="no-referrer" onError={() => setAttempt(value => value + 1)} />;

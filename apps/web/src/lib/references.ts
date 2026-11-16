@@ -58,13 +58,13 @@ export function extractReferences(text: string): MessageReference[] {
   const matches: MessageReference[] = [];
   const occupied: [number, number][] = [];
   const overlaps = (start: number, end: number) => occupied.some(([a, b]) => start < b && end > a);
-  for (const match of text.matchAll(/(?:https?:\/\/|www\.)[^\s<>"']+/gi)) {
+  for (const match of text.matchAll(/(?<![A-Za-z0-9_@/\\])(?:https?:\/\/|www\.)?[a-z0-9][a-z0-9.-]*\.[a-z]{2,}(?::\d{2,5})?(?:[/?#][^\s<>"']*)?/giu)) {
     const value = match[0].replace(/[),.;:!?،؛]+$/, '');
     const start = match.index;
     const reference = referenceFor(value, start);
     if (reference) { matches.push(reference); occupied.push([start, start + value.length]); }
   }
-  for (const match of text.matchAll(/(?<![\p{L}\p{N}_])@?(?:[a-z]:[\\/]|\/|\.{1,2}[\\/])?[\p{L}\p{N}_.-]+(?:[\\/][\p{L}\p{N}_.@-]+)*(?:\.[\p{L}\p{N}]{1,10}|[\\/])(?=$|[\s),.;:!?،؛])/giu)) {
+  for (const match of text.matchAll(/(?<![\p{L}\p{N}_@])@?(?:[a-z]:[\\/]|\/|\.{1,2}[\\/])?[\p{L}\p{N}_.-]+(?:[\\/][\p{L}\p{N}_.@-]+)*(?:\.[\p{L}\p{N}]{1,10}|[\\/])(?=$|[\s),.;:!?،؛])/giu)) {
     let start = match.index;
     let value = match[0];
     if (/^و(?=[A-Za-z0-9_.-]+(?:[\\/]|\.[A-Za-z]{1,10}$))/u.test(value)) { value = value.slice(1); start += 1; }

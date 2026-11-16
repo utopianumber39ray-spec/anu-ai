@@ -112,12 +112,6 @@
 
 /* ---------- details panel: header gear, library, tasks ---------- */
 .details__gear { margin-right: auto; }
-.bot-profile-settings { display: flex; flex-direction: column; min-width: 0; background: var(--color-bg-elevated); }
-.bot-profile-settings .cfg-nav { width: 100%; flex-direction: row; flex-wrap: wrap; padding: 8px 12px; border-right: 0; border-bottom: 0.5px solid var(--color-border-tertiary); }
-.bot-profile-settings .cfg-nav__item { flex: 1 1 auto; justify-content: center; width: auto; padding-inline: 8px; }
-.bot-profile-settings .cfg-content { overflow: visible; }
-.bot-profile-settings .cfg-page { padding: 16px 12px 24px; }
-.bot-profile-settings .cfg-page__head { align-items: flex-start; flex-wrap: wrap; }
 .routine-editor__schedule { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .routine-editor__schedule > :only-child, .routine-editor__schedule > :nth-last-child(2):first-child { grid-column: span 1; }
 .lib-crumbs { display: flex; align-items: center; gap: 2px; min-width: 0; overflow: hidden; white-space: nowrap; }
@@ -171,6 +165,10 @@
 .routine-manager .cfg-item__sub { display: flex; align-items: center; flex-wrap: wrap; }
 .routine-manager .cfg-item__text { min-width: 0; }
 .tasks-view__inner > .cfg-editor { margin-bottom: 18px; }
+.tasks-view__inner > .routine-manager { padding-bottom: 20px; margin-bottom: 20px; border-bottom: 0.5px solid var(--color-border-tertiary); }
+.routine-composer__open { flex-shrink: 0; }
+.routine-composer .text-input { width: 100%; }
+.routine-composer .routine-editor__schedule { align-items: end; }
 .tasks-view__scroll { flex: 1 1 0; min-height: 0; overflow-y: auto; }
 .tasks-view__inner { max-width: 720px; margin: 0 auto; padding: 20px 20px 40px; }
 .tasks-empty { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 72px 24px; text-align: center; color: var(--color-text-primary); }

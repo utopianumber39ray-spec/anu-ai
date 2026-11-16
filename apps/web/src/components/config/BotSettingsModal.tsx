@@ -111,18 +111,3 @@ function MemoriesTab({ bot, data, onChange }: { bot: Bot; data: BotSettingsBundl
     {data && <div className="cfg-meter" title="تُلخص الرسائل القديمة تلقائياً عند امتلاء الذاكرة."><div className="cfg-meter__label"><span>ذاكرة المحادثة</span><span>ممتلئة بنسبة {fill}%</span></div><div className="cfg-meter__track"><span style={{ width: `${Math.max(2, fill)}%` }} /></div><div className="cfg-field__hint">عند امتلائها، تُلخص الرسائل القديمة ليتمكن {bot.name} من مواصلة العمل.{data.memory.lastCompaction ? ` آخر تلخيص في ${shortDate(data.memory.lastCompaction.created_at)}.` : ''}</div></div>}
   </div>;
 }
-export function BotProfileSettings({ bot, initialTab = 'general', onClose }: { bot: Bot; initialTab?: BotSettingsTab; onClose: () => void }) {
-  const [selected, setSelected] = useState<BotSettingsTab>(initialTab);
-  const [data, setData] = useState<BotSettingsBundle | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const memVersion = useVersion(`memories:${bot.id}`);
-  const reload = useCallback(() => {
-    configApi.settings(bot.id).then(value => { setData(value); setLoadError(null); }).catch(error => setLoadError(error.message));
-  }, [bot.id]);
-  useEffect(() => { setSelected(initialTab); setData(null); reload(); }, [bot.id, initialTab, reload, memVersion]);
-  const tabs: { id: BotSettingsTab; label: string; count?: number }[] = [{ id: 'general', label: 'عام' }, { id: 'skills', label: 'المهارات', count: data?.skills.length }, { id: 'memories', label: 'الذكريات', count: data?.memories.length }];
-  return <div className="bot-profile-settings" style={botVars(bot.avatarColor)}>
-    <nav className="cfg-nav" aria-label="أقسام إعدادات البوت">{tabs.map(item => <button key={item.id} type="button" className={`cfg-nav__item${selected === item.id ? ' is-active' : ''}`} onClick={() => setSelected(item.id)} aria-current={selected === item.id || undefined}><span>{item.label}</span>{item.count ? <span className="cfg-nav__count">{item.count}</span> : null}</button>)}</nav>
-    <div className="cfg-content">{loadError && <div className="cfg-error">تعذر تحميل الإعدادات: {loadError}</div>}{selected === 'general' && <GeneralTab bot={bot} onClose={onClose} />}{selected === 'skills' && <SkillsTab bot={bot} skills={data?.skills} onChange={reload} />}{selected === 'memories' && <MemoriesTab bot={bot} data={data} onChange={reload} />}</div>
-  </div>;
-}

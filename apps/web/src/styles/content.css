@@ -41,7 +41,6 @@
 .profile-conversations .section-label--row { align-items: center; gap: 8px; padding: 0 4px; }
 .profile-conversations .section-label--row > span { flex: 1; }
 .profile-conversations .section-label--row .btn { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; }
-.profile-conversations__intro { margin: 0; padding: 0 4px; color: var(--color-text-tertiary); font-size: 13px; line-height: 20px; }
 .profile-conversations__list { display: flex; flex-direction: column; overflow: hidden; border: 0.5px solid var(--color-border-tertiary); border-radius: 12px; background: var(--color-bg-pane); }
 .profile-conversations .conversation-row { width: 100%; min-height: 68px; border: 0; border-bottom: 0.5px solid var(--color-border-tertiary); border-radius: 0; background: transparent; }
 .profile-conversations .conversation-row:last-child { border-bottom-color: transparent; }
@@ -50,7 +49,6 @@
 .profile-conversations .conversation-row__date { line-height: 18px; }
 .profile-conversations .conversation-row__state { min-width: 42px; justify-content: flex-end; }
 .details__sections--computer { padding: 4px 8px 16px; }
-.details__tabs .segmented { justify-content: flex-start; }
 
 @media (max-width: 640px) {
   .artifact-preview { padding: 0; }

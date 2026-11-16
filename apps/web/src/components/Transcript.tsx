@@ -1,5 +1,5 @@
 import { Fragment, memo, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type { Bot, LiveState, MessageBody, Row, ToolCallBody } from '@shared/types';
+import type { Bot, LiveState, MessageBody, Row } from '@shared/types';
 import { BotAvatar, BotAvatarFor } from '../avatar/BotAvatar';
 import { clock, dividerLabel } from '../lib/time';
 import { useStore } from '../store';
@@ -12,18 +12,18 @@ import { InlineText } from './MessageReferences';
 import { ReferenceIcon } from './ReferenceIcon';
 import { fileKind } from '../lib/references';
 
-type Item = { kind: 'divider'; key: string; ts: number } | { kind: 'group'; key: string; side: 'left' | 'right'; from?: MessageBody['from']; rows: Row[] } | { kind: 'steps'; key: string; rows: Row[] } | { kind: 'row'; key: string; row: Row };
+type Item = { kind: 'divider'; key: string; ts: number } | { kind: 'group'; key: string; side: 'left' | 'right'; from?: MessageBody['from']; rows: Row[] } | { kind: 'row'; key: string; row: Row };
 const DIVIDER_GAP = 60 * 60 * 1000;
 const GROUP_GAP = 5 * 60 * 1000;
 function buildItems(rows: Row[]): Item[] {
   const items: Item[] = [];
   let prevTs = 0;
   for (const row of rows) {
+    if (row.body.type === 'tool-call') continue;
     if (!prevTs || row.createdAt - prevTs > DIVIDER_GAP) items.push({ kind: 'divider', key: `d${row.seq}`, ts: row.createdAt });
     prevTs = row.createdAt;
     const last = items[items.length - 1];
     const b = row.body;
-    if (b.type === 'tool-call') { if (last?.kind === 'steps') last.rows.push(row); else items.push({ kind: 'steps', key: `s${row.seq}`, rows: [row] }); continue; }
     if (b.type === 'message') {
       if (!b.text && !b.streaming && !b.attachments?.length) continue;
       const side = b.role === 'user' && (!b.from || b.from.kind === 'voice') ? 'right' : 'left';
@@ -52,13 +52,6 @@ function SenderLabel({ from }: { from: NonNullable<MessageBody['from']> }) {
   const bot = useStore((s) => (from.kind === 'bot' ? s.bots.find((b) => b.id === from.id) : undefined));
   return <div className="sender-label">{bot ? <BotAvatarFor bot={bot} size={16} /> : from.kind === 'routine' ? <Icon name="clock" size={12} opacity={0.56} /> : from.kind === 'voice' ? <Icon name="voice_a" size={12} opacity={0.56} /> : <BotAvatar shape="hexa" color="gray" size={16} />}<span>{from.kind === 'routine' ? `مهمة مجدولة · ${from.name}` : from.kind === 'voice' ? 'سُئل في مكالمة صوتية' : `من ${from.name}`}</span></div>;
 }
-function Steps({ rows, hideRunning }: { rows: Row[]; hideRunning: boolean }) {
-  const [open, setOpen] = useState(false);
-  const calls = rows.map((r) => r.body as ToolCallBody);
-  const visible = hideRunning ? calls.filter((c) => c.status !== 'running') : calls;
-  if (!visible.length) return null;
-  return <div className={`steps${open ? ' is-open' : ''}`}><button type="button" className="steps__toggle" onClick={() => setOpen(!open)} aria-expanded={open}>{visible.length} {visible.length === 1 ? 'خطوة' : 'خطوات'}<Icon name="chev_down" size={10} opacity={0.66} className="steps__chev" /></button>{open && <ul className="steps__list">{visible.map((c) => <li key={c.callId} className={`step is-${c.status}`}><span className="step__dot" /><span className="step__label">{c.label}</span>{c.summary && <span className="step__summary">{c.summary}</span>}{c.status === 'error' && <span className="step__summary">فشلت</span>}{c.status === 'denied' && <span className="step__summary">غير مسموحة</span>}{c.screenshot && <img className="step__shot" src={c.screenshot} alt="" />}</li>)}</ul>}</div>;
-}
 function SystemRow({ row }: { row: Row }) {
   const b = row.body;
   if (b.type === 'event') return <div className="system-event">{b.text}</div>;
@@ -86,7 +79,6 @@ export function Transcript({ bot, rows, live, loaded, sentSeq }: Props) {
     {items.map((it) => {
       switch (it.kind) {
         case 'divider': return <div key={it.key} className="divider">{dividerLabel(it.ts)}</div>;
-        case 'steps': return <Steps key={it.key} rows={it.rows} hideRunning={running} />;
         case 'row': return <SystemRow key={it.key} row={it.row} />;
         case 'group': return <div key={it.key} className={`group is-${it.side}`}>{it.from && <SenderLabel from={it.from} />}{it.rows.map((r, i) => <Fragment key={r.seq}><Bubble row={r} side={it.side} pos={cornerClass(i, it.rows.length)} isNew={r.seq === sentSeq} bot={bot} /></Fragment>)}</div>;
       }
