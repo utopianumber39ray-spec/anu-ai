@@ -2,17 +2,27 @@ import { useEffect, useState } from 'react';
 import type { ReferenceKind } from '../lib/references';
 
 const codeIcons: Record<string, string> = {
-  js: 'javascript', mjs: 'javascript', cjs: 'javascript', jsx: 'reactjs', ts: 'typescript', mts: 'typescript', cts: 'typescript', tsx: 'reactts', json: 'json', map: 'json',
+  js: 'js', mjs: 'js', cjs: 'js', jsx: 'reactjs', ts: 'typescript', mts: 'typescript', cts: 'typescript', tsx: 'reactts', json: 'json', map: 'json',
   css: 'css', scss: 'sass', sass: 'sass', less: 'less', html: 'html', htm: 'html', xml: 'xml',
   java: 'java', kt: 'kotlin', kts: 'kotlin', swift: 'swift', c: 'c', h: 'c', cc: 'cpp', cpp: 'cpp', cxx: 'cpp', hpp: 'cpp', cs: 'csharp',
-  go: 'go', rs: 'rust', rb: 'ruby', php: 'php', sql: 'sql', db: 'database', sqlite: 'database', ipynb: 'jupyter',
+  go: 'go', rs: 'rust', rust: 'rust', rb: 'ruby', ry: 'ruby', php: 'php', sql: 'sql', db: 'database', sqlite: 'database', sqlite3: 'database', ipynb: 'jupyter',
   sh: 'shell', bash: 'shell', zsh: 'shell', ps1: 'powershell', bat: 'bat', cmd: 'bat',
   yaml: 'yaml', yml: 'yaml', toml: 'toml', ini: 'config', env: 'config', lock: 'lock',
   vue: 'vue', svelte: 'svelte', dart: 'dart', lua: 'lua', r: 'r', scala: 'scala', perl: 'perl', pl: 'perl',
-  dockerfile: 'docker', makefile: 'makefile', gradle: 'gradle', cmake: 'cmake', wasm: 'wasm',
+  dockerfile: 'docker', makefile: 'makefile', mk: 'makefile', gradle: 'gradle', cmake: 'cmake', hxx: 'cpp', wasm: 'wasm',
 };
 
-function iconName(name: string, kind: ReferenceKind) {
+/** Local Ruby gem so `.rb` / `.ry` always read as Ruby, even when the icon CDN is unavailable. */
+const RUBY_ICON = `data:image/svg+xml,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">'
+  + '<path fill="#CC342D" d="M12 2 21 9 16.5 21h-9L3 9 12 2Z"/>'
+  + '<path fill="#F2655A" d="M12 2 3 9h18L12 2Z"/>'
+  + '<path fill="#9E1B1B" d="M3 9h5l-.5 12h-1L3 9Z"/>'
+  + '<path fill="#A3181A" d="M21 9h-5l.5 12h1L21 9Z"/>'
+  + '</svg>',
+)}`;
+
+export function iconName(name: string, kind: ReferenceKind) {
   const extension = name.split('.').pop()?.toLowerCase() ?? '';
   const basename = name.split(/[\\/]/).at(-1)?.toLowerCase() ?? '';
   if (kind === 'python') return 'python';
@@ -34,7 +44,7 @@ export function ReferenceIcon({ kind, name = '', size = 22 }: { kind: ReferenceK
   const [failed, setFailed] = useState(false);
   const sourceKind = iconName(name, kind);
   useEffect(() => setFailed(false), [kind, name]);
-  const local = kind === 'github' ? '/icons/github.svg' : kind === 'python' ? '/icons/python.svg' : kind === 'excel' ? '/icons/excel-2025.svg' : null;
+  const local = kind === 'github' ? '/icons/github.svg' : kind === 'python' ? '/icons/python.svg' : kind === 'excel' ? '/icons/excel-2025.svg' : sourceKind === 'ruby' ? RUBY_ICON : null;
   const remote = !local && !['file', 'folder', 'web'].includes(kind) ? `https://cdn.jsdelivr.net/gh/vscode-icons/vscode-icons@master/icons/file_type_${sourceKind}.svg` : null;
   const source = local ?? remote;
   const basename = name.split(/[\\/]/).at(-1) ?? '';

@@ -87,7 +87,6 @@ export function CreateBotModal() {
           {error && <div className="card__error">{error}</div>}
         </div>
         <div className="modal__footer">
-          <button type="button" className="link-btn link-btn--small" style={{ marginRight: 'auto' }} onClick={() => setModal('group')}>إنشاء محادثة جماعية بدلاً من ذلك</button>
           <button type="button" className="btn btn--secondary btn--sm" onClick={close}>إلغاء</button>
           <button type="submit" className="btn btn--primary btn--sm" disabled={!canCreate}>{busy ? 'جارٍ الإنشاء…' : 'إنشاء'}</button>
         </div>

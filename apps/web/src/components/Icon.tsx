@@ -6,7 +6,8 @@ export type IconName =
   | 'search' | 'share' | 'sidebar' | 'slack' | 'star' | 'voice_a' | 'voice_b'
   | 'camera' | 'image' | 'tasks'
   // inline extras not in the icon font export
-  | 'arrow_up' | 'arrow_right' | 'stop' | 'more' | 'monitor' | 'refresh' | 'phone';
+  | 'arrow_up' | 'arrow_right' | 'stop' | 'more' | 'monitor' | 'refresh' | 'phone'
+  | 'reply' | 'smile';
 
 const INLINE: Partial<Record<IconName, string>> = {
   phone: 'M7.2 3.2 9.7 7c.4.6.3 1.4-.2 1.9L8 10.3c1.1 2.5 3.2 4.6 5.7 5.7l1.4-1.5c.5-.5 1.3-.6 1.9-.2l3.8 2.5c.8.5 1 1.5.5 2.2l-1.2 1.7c-.5.7-1.3 1.1-2.1 1C10.1 20.5 3.5 13.9 2.3 6c-.1-.8.3-1.6 1-2.1L5 2.7c.7-.5 1.7-.3 2.2.5Z',
@@ -19,17 +20,19 @@ const INLINE: Partial<Record<IconName, string>> = {
   more: 'M5 10.25a1.75 1.75 0 1 1 0 3.5 1.75 1.75 0 0 1 0-3.5Zm7 0a1.75 1.75 0 1 1 0 3.5 1.75 1.75 0 0 1 0-3.5Zm7 0a1.75 1.75 0 1 1 0 3.5 1.75 1.75 0 0 1 0-3.5Z',
   monitor: 'M4.5 4h15A2.5 2.5 0 0 1 22 6.5v9a2.5 2.5 0 0 1-2.5 2.5H13v1.5h3a1 1 0 1 1 0 2H8a1 1 0 1 1 0-2h3V18H4.5A2.5 2.5 0 0 1 2 15.5v-9A2.5 2.5 0 0 1 4.5 4Zm0 2a.5.5 0 0 0-.5.5v9c0 .28.22.5.5.5h15a.5.5 0 0 0 .5-.5v-9a.5.5 0 0 0-.5-.5h-15Z',
   refresh: 'M12 4a8 8 0 0 1 7.2 4.5V6a1 1 0 1 1 2 0v5a1 1 0 0 1-1 1h-5a1 1 0 1 1 0-2h2.6A6 6 0 1 0 18 14.4a1 1 0 1 1 1.9.6A8 8 0 1 1 12 4Z',
+  reply: 'M9.5 5 2.8 11.7a1 1 0 0 0 0 1.4L9.5 19.8a1 1 0 0 0 1.7-.7v-3.6c4.4 0 7.5 1.5 9 4.9.4-5.9-3.2-9.8-9-9.8V5.7a1 1 0 0 0-1.7-.7Z',
+  smile: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 2a8 8 0 1 1 0 16 8 8 0 0 1 0-16ZM8 10.5a1.25 1.25 0 1 0 0 2.5 1.25 1.25 0 0 0 0-2.5Zm8 0a1.25 1.25 0 1 0 0 2.5 1.25 1.25 0 0 0 0-2.5ZM12 15c1.8 0 3.4-1 4.1-2.6H7.9C8.6 14 10.2 15 12 15Z',
 };
 
-interface Props { name: IconName; size?: number; opacity?: number; className?: string; style?: CSSProperties; color?: string }
+interface Props { name: IconName; size?: number; opacity?: number; className?: string; style?: CSSProperties; color?: string; fillRule?: 'evenodd' | 'nonzero' }
 
 /** Single-color glyph from /assets/icons drawn as a CSS mask so it takes `currentColor`. */
-export function Icon({ name, size = 16, opacity, className, style, color }: Props) {
+export function Icon({ name, size = 16, opacity, className, style, color, fillRule }: Props) {
   const inline = INLINE[name];
   if (inline) {
     return (
       <svg className={className} width={size} height={size} viewBox="0 0 24 24" aria-hidden style={{ opacity, color, flexShrink: 0, ...style }}>
-        <path d={inline} fill="currentColor" />
+        <path d={inline} fill="currentColor" fillRule={fillRule} />
       </svg>
     );
   }

@@ -7,6 +7,10 @@ export type AgentTool = 'notes' | 'planner' | 'calculator' | 'files' | 'web';
 export type TaskStatus = 'queued' | 'running' | 'completed' | 'failed' | 'cancelled';
 export type TaskEventStatus = 'active' | 'done' | 'error';
 
+/** Emoji accepted for real message reactions (user picker and agent tool share this list). */
+export const REACTION_EMOJIS = ['👍', '❤️', '😂', '🎉', '😮', '😢', '🙏', '👏', '🔥', '✅'] as const;
+export type ReactionEmoji = (typeof REACTION_EMOJIS)[number];
+
 export interface User {
   id: string;
   name: string;
@@ -112,6 +116,17 @@ export interface Message {
   agentId: string;
   role: 'user' | 'agent';
   content: string;
+  /** Message id this message is a reply to, or null for a normal message. */
+  replyTo?: string | null;
+  createdAt: string;
+}
+
+export interface Reaction {
+  id: string;
+  userId: string;
+  messageId: string;
+  actor: 'user' | 'agent';
+  emoji: ReactionEmoji;
   createdAt: string;
 }
 

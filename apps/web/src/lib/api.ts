@@ -14,7 +14,6 @@ const ERROR_LABELS: Record<string, string> = {
   'Voice chat is not configured in ANU.': 'المحادثة الصوتية غير مهيأة في ANU.',
   'Voice preview is not configured in ANU.': 'معاينة الصوت غير مهيأة في ANU.',
   'Dictation is not configured in ANU.': 'الإملاء الصوتي غير مهيأ في ANU.',
-  'Group chats are not available in ANU yet.': 'المحادثات الجماعية غير متاحة في ANU بعد.',
   'External app connections are not configured in ANU.': 'اتصالات التطبيقات الخارجية غير مهيأة في ANU.',
 };
 export const errorMessage = (message: string) => ERROR_LABELS[message] ?? message;
@@ -39,8 +38,6 @@ export interface AppsResponse { apps: Toolkit[]; connected: string[]; categories
 export interface ConversationSummary { id: string; title: string; createdAt: number; lastMessageAt: number; active: boolean }
 export interface AttachmentInput { name: string; mimeType: string; base64: string }
 
-export interface RoomMember { id: string; name: string; label: string; avatarShape: string; avatarColor: string }
-
 export const api = {
   me: () => req<{ user: User | null; devLogin: boolean }>('GET', '/auth/me'),
   devLogin: (email: string, name?: string) => req<{ ok: true }>('POST', '/auth/dev', { email, name }),
@@ -50,7 +47,8 @@ export const api = {
   createBot: (b: Pick<Bot, 'name' | 'description' | 'avatarShape' | 'avatarColor' | 'mode'>) => req<{ bot: Bot }>('POST', '/bots', b),
   markRead: (id: string) => req<{ ok: true }>('POST', `/bots/${id}/read`),
   rows: (id: string) => req<{ generation: number; conversationId: string; rows: Row[] }>('GET', `/bots/${id}/rows`),
-  send: (id: string, text: string, attachments: AttachmentInput[] = []) => req<{ row: Row }>('POST', `/bots/${id}/messages`, { text, attachments }),
+  send: (id: string, text: string, attachments: AttachmentInput[] = [], replyTo?: string | null) => req<{ row: Row }>('POST', `/bots/${id}/messages`, { text, attachments, ...(replyTo ? { replyTo } : {}) }),
+  react: (id: string, messageId: string, emoji: string) => req<{ ok: true; active: boolean; row: Row }>('POST', `/bots/${id}/messages/${messageId}/reactions`, { emoji }),
   interrupt: (id: string) => req<{ ok: true }>('POST', `/bots/${id}/interrupt`),
   fresh: (id: string) => req<{ ok: true }>('POST', `/bots/${id}/fresh`),
   conversations: (id: string) => req<{ conversations: ConversationSummary[] }>('GET', `/bots/${id}/conversations`),
@@ -70,9 +68,6 @@ export const api = {
   connect: (slug: string, botId?: string, seq?: number) => req<{ redirectUrl: string }>('POST', `/apps/${slug}/connect`, { botId, seq }),
   disconnect: (slug: string) => req<{ ok: true }>('DELETE', `/apps/${slug}`),
 
-  roomMembers: (id: string) => req<{ members: RoomMember[] }>('GET', `/rooms/${id}/members`),
-  setRoomMembers: (id: string, botIds: string[]) => req<{ ok: true; members: string[] }>('PUT', `/rooms/${id}/members`, { botIds }),
-  createRoom: (name: string, botIds: string[]) => req<{ id: string }>('POST', '/rooms', { name, botIds }),
 };
 
 /** Open a Composio redirect in a centered popup. */

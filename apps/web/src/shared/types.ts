@@ -24,11 +24,9 @@ export interface Bot {
   avatarColor: AvatarColor;
   mode: 'personal' | 'teammate';
   isPrimary: boolean;
-  /** 'room' = group chat (members answer instead of the bot itself). */
-  kind?: 'agent' | 'room';
   pinned: boolean;
   effort: 'low' | 'medium' | 'high' | 'xhigh';
-  /** Voice chat settings: xAI voice id, speed multiplier (0.7–1.5), BCP-47 language or 'auto'. */
+  /** Browser speech settings: preferred voice URI, speed multiplier (0.7–1.5), BCP-47 language or 'auto'. */
   voice: string;
   voiceSpeed: number;
   voiceLanguage: string;
@@ -59,6 +57,27 @@ export type RowBody =
   | EventBody
   | NoticeBody;
 
+/** Emoji accepted by the reaction picker; must stay in sync with the server list. */
+export const REACTION_EMOJIS = ['👍', '❤️', '😂', '🎉', '😮', '😢', '🙏', '👏', '🔥', '✅'] as const;
+export type ReactionEmoji = (typeof REACTION_EMOJIS)[number];
+
+/** A compact reference to the message a bubble is replying to. */
+export interface MessageReplyRef {
+  id: string;
+  role: 'user' | 'assistant';
+  text: string;
+}
+
+/** One emoji reaction group on a message. */
+export interface MessageReaction {
+  emoji: ReactionEmoji;
+  count: number;
+  /** The signed-in user reacted with this emoji. */
+  mine: boolean;
+  /** The agent reacted with this emoji. */
+  byAgent: boolean;
+}
+
 export interface MessageBody {
   type: 'message';
   role: 'user' | 'assistant';
@@ -68,6 +87,12 @@ export interface MessageBody {
   from?: { kind: 'bot' | 'routine' | 'voice'; id: string; name: string };
   citations?: { url: string; title?: string }[];
   attachments?: { id: string; name: string; mimeType: string; size: number }[];
+  /** Stable message id; used as the target for replies and reactions. */
+  id?: string;
+  /** Present when this message is a reply to another message. */
+  replyTo?: MessageReplyRef;
+  /** Emoji reactions on this message. */
+  reactions?: MessageReaction[];
 }
 
 export interface ToolCallBody {

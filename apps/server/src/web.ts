@@ -3,7 +3,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { extname, resolve, sep } from 'node:path';
-import type { Agent, Message, Routine, Skill, Task } from '@anu/shared';
+import { REACTION_EMOJIS, type Agent, type Message, type Reaction, type ReactionEmoji, type Routine, type Skill, type Task } from '@anu/shared';
 import type { Store } from './db.js';
 import type { Harness } from './harness.js';
 import { createSkill, deleteSkill, getSkill, listSkills, updateSkill } from './skills.js';
@@ -72,7 +72,7 @@ function webBot(store: Store, agent: Agent): Record<string, unknown> {
   return {
     id: agent.id, name: agent.name, label: String(meta.label ?? ''), description: agent.role, instructions: agent.instructions,
     avatarShape: shapeName(agent.shape), avatarColor: colorName(agent.color), mode: meta.mode === 'teammate' ? 'teammate' : 'personal',
-    isPrimary: agent.isPrimary, kind: 'agent', pinned: agent.pinned,
+    isPrimary: agent.isPrimary, pinned: agent.pinned,
     effort: ['low', 'medium', 'high', 'xhigh'].includes(String(meta.effort)) ? meta.effort : 'medium',
     voice: String(meta.voice ?? 'ara'), voiceSpeed: Number(meta.voiceSpeed ?? 1), voiceLanguage: String(meta.voiceLanguage ?? 'auto'),
     generation: timestamp(store.defaultConversation(agent.userId, agent.id).createdAt) ?? 1, unread: 0,
@@ -121,6 +121,12 @@ function rowsFor(store: Store, userId: string, botId: string, conversationId?: s
   const tasks = store.tasks(userId).filter(task => task.conversationId === conversation.id);
   const messages = store.messages(userId, botId, conversation.id).map(message => ({ message, at: timestamp(message.createdAt) ?? 0 }));
   const events = tasks.flatMap(task => store.events(userId, task.id).map(event => ({ event, at: timestamp(event.createdAt) ?? 0 })));
+  const reactionsByMessage = new Map<string, Reaction[]>();
+  for (const reaction of store.reactionsForConversation(userId, conversation.id)) {
+    const list = reactionsByMessage.get(reaction.messageId) ?? [];
+    list.push(reaction);
+    reactionsByMessage.set(reaction.messageId, list);
+  }
   const entries = [
     ...messages.map(item => ({ ...item, kind: 'message' as const })),
     ...events.map(item => ({ ...item, kind: 'event' as const })),
@@ -131,7 +137,23 @@ function rowsFor(store: Store, userId: string, botId: string, conversationId?: s
       const message: Message = entry.message;
       const attachments = message.taskId ? store.artifacts(userId, message.taskId).filter(file => file.kind === (message.role === 'user' ? 'input' : 'output'))
         .map(file => ({ id: file.id, name: file.name, mimeType: file.mimeType, size: file.size })) : [];
-      return { ...common, kind: 'message', body: { type: 'message', role: message.role === 'user' ? 'user' : 'assistant', text: message.content, ...(attachments.length ? { attachments } : {}) } };
+      const ownReactions = reactionsByMessage.get(message.id) ?? [];
+      const grouped = ownReactions.reduce<Record<string, { emoji: ReactionEmoji; count: number; mine: boolean; byAgent: boolean }>>((acc, reaction) => {
+        const group = acc[reaction.emoji] ?? { emoji: reaction.emoji, count: 0, mine: false, byAgent: false };
+        group.count += 1;
+        if (reaction.actor === 'user' && reaction.userId === userId) group.mine = true;
+        if (reaction.actor === 'agent') group.byAgent = true;
+        acc[reaction.emoji] = group;
+        return acc;
+      }, {});
+      const reactions = Object.values(grouped);
+      const replied = message.replyTo ? store.message(userId, message.replyTo) : null;
+      const replyTo = replied ? { id: replied.id, role: replied.role === 'user' ? 'user' as const : 'assistant' as const, text: replied.content.slice(0, 240) } : undefined;
+      const reactionAt = ownReactions.reduce((max, reaction) => Math.max(max, timestamp(reaction.createdAt) ?? 0), 0);
+      return { ...common, updatedSeq: Math.max(entry.at, reactionAt), kind: 'message', body: {
+        type: 'message', role: message.role === 'user' ? 'user' : 'assistant', text: message.content, id: message.id,
+        ...(replyTo ? { replyTo } : {}), ...(reactions.length ? { reactions } : {}), ...(attachments.length ? { attachments } : {}),
+      } };
     }
     return { ...common, kind: 'tool-call', body: {
       type: 'tool-call', callId: entry.event.id, name: entry.event.kind, label: entry.event.title,
@@ -247,11 +269,38 @@ export function registerWebRoutes(app: FastifyInstance, store: Store, harness: H
     if (!text) return reply.code(400).send({ error: 'Message or attachment is required' });
     const goal = text.startsWith('/goal ') ? text.slice(6).trim() : text;
     if (!goal) return reply.code(400).send({ error: 'Goal is required' });
-    const task = store.createTask(request.userId, agent.id, goal, attachments, undefined, text.startsWith('/goal ') ? 'goal' : 'task');
+    const replyTo = input.replyTo === undefined || input.replyTo === null || input.replyTo === '' ? null : String(input.replyTo);
+    if (replyTo) {
+      const target = store.message(request.userId, replyTo);
+      if (!target || target.agentId !== agent.id || target.conversationId !== store.defaultConversation(request.userId, agent.id).id) {
+        return reply.code(400).send({ error: 'Reply target not found in this conversation' });
+      }
+    }
+    let task;
+    try {
+      task = store.createTask(request.userId, agent.id, goal, attachments, undefined, text.startsWith('/goal ') ? 'goal' : 'task', replyTo);
+    } catch (error) {
+      if (error instanceof Error && error.message === 'INVALID_REPLY_TARGET') return reply.code(400).send({ error: 'Reply target not found in this conversation' });
+      throw error;
+    }
     harness.enqueue(task.id);
     const { rows } = rowsFor(store, request.userId, agent.id)!;
     const row = [...rows].reverse().find(item => item.kind === 'message');
     return reply.code(201).send({ row });
+  });
+  app.post('/api/bots/:botId/messages/:messageId/reactions', secured, async (request, reply) => {
+    const agent = requireAgent(store, request, reply);
+    if (!agent) return;
+    const messageId = param(request, 'messageId');
+    const message = store.message(request.userId, messageId);
+    if (!message || message.agentId !== agent.id) return reply.code(404).send({ error: 'Message not found' });
+    const emoji = String(body(request.body).emoji ?? '');
+    if (!(REACTION_EMOJIS as readonly string[]).includes(emoji)) return reply.code(400).send({ error: 'Invalid reaction' });
+    const result = store.toggleReaction(request.userId, messageId, emoji as ReactionEmoji);
+    if (!result) return reply.code(404).send({ error: 'Message not found' });
+    const { rows } = rowsFor(store, request.userId, agent.id, message.conversationId)!;
+    const row = rows.find(item => item.kind === 'message' && (item.body as { id?: string }).id === messageId);
+    return { ok: true, active: result.active, row };
   });
   app.post('/api/bots/:botId/interrupt', secured, async (request, reply) => {
     const agent = requireAgent(store, request, reply);
@@ -443,11 +492,14 @@ export function registerWebRoutes(app: FastifyInstance, store: Store, harness: H
   app.get('/api/computer/details', secured, async () => ({ computer: computer(), screens: [], hibernation: { idleMinutes: 0, viewers: 0, dryRun: true } }));
   app.get('/api/apps', secured, async () => ({ apps: [], connected: [], connectedApps: [], categories: [], total: 0 }));
   app.get('/api/policies', secured, async () => ({ policies: [] }));
-  app.get('/api/voice/options', secured, async () => ({ voices: [], languages: [], speeds: [0.8, 1, 1.2] }));
-  app.post('/api/voice/session', secured, async (_request, reply) => reply.code(501).send({ error: 'Voice chat is not configured in ANU.' }));
+  app.get('/api/voice/options', secured, async () => ({ voices: [], languages: [{ code: 'auto', name: 'اكتشاف تلقائي' }, { code: 'ar', name: 'العربية' }, { code: 'en', name: 'الإنجليزية' }], speeds: [0.8, 1, 1.2] }));
+  app.post('/api/voice/session', secured, async (request, reply) => {
+    const agent = store.agent(request.userId, String(body(request.body).botId ?? ''));
+    if (!agent) return reply.code(404).send({ error: 'Bot not found' });
+    return { browser: true, callId: randomBytes(16).toString('base64url') };
+  });
   app.post('/api/voice/preview', secured, async (_request, reply) => reply.code(501).send({ error: 'Voice preview is not configured in ANU.' }));
   app.post('/api/voice/stt', secured, async (_request, reply) => reply.code(501).send({ error: 'Dictation is not configured in ANU.' }));
-  app.post('/api/rooms', secured, async (_request, reply) => reply.code(501).send({ error: 'Group chats are not available in ANU yet.' }));
   app.post('/api/apps/:slug/connect', secured, async (_request, reply) => reply.code(501).send({ error: 'External app connections are not configured in ANU.' }));
 }
 

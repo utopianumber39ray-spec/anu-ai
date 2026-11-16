@@ -14,7 +14,7 @@ import { Glyph } from './glyphs';
 import { ConfirmButton, Switch } from './ui';
 
 const SECTIONS: { id: AppSection; label: string }[] = [
-  { id: 'general', label: 'عام' }, { id: 'computer', label: 'الحاسوب' }, { id: 'permissions', label: 'الأذونات' },
+  { id: 'general', label: 'الواجهة' }, { id: 'computer', label: 'الحاسوب' }, { id: 'permissions', label: 'الأذونات' },
   { id: 'apps', label: 'التطبيقات المرتبطة' }, { id: 'account', label: 'الحساب' },
 ];
 export function AppSettings() {
@@ -39,11 +39,9 @@ export function AppSettings() {
         <button type="button" className="app-settings__back" onClick={close}><Glyph name="arrow_left" size={14} /> العودة إلى البوتات</button>
         <div className="app-settings__heading">الإعدادات</div>
         {SECTIONS.map((s) => <button key={s.id} type="button" className={`cfg-nav__item${section === s.id ? ' is-active' : ''}`} onClick={() => open(s.id)} aria-current={section === s.id || undefined}>{s.label}{mobile && <Icon name="chev_right" size={14} opacity={0.56} />}</button>)}
-        {mobile && <button type="button" className="app-settings__close icon-btn" onClick={close} aria-label="إغلاق الإعدادات" title="إغلاق (Esc)"><Icon name="close" opacity={0.8} /></button>}
       </aside>}
       {!menu && section !== 'menu' && <div className="app-settings__main">
         {mobile && <button type="button" className="app-settings__back app-settings__section-back" onClick={() => open('menu')}><Glyph name="arrow_left" size={14} /> الإعدادات</button>}
-        <button type="button" className="app-settings__close icon-btn" onClick={close} aria-label="إغلاق الإعدادات" title="إغلاق (Esc)"><Icon name="close" opacity={0.8} /></button>
         <div className="app-settings__page">{section === 'general' && <GeneralSection />}{section === 'computer' && <ComputerSection />}{section === 'permissions' && <PermissionsSection />}{section === 'apps' && <AppsSection />}{section === 'account' && <AccountSection />}</div>
       </div>}
     </div>, document.body,
@@ -60,7 +58,7 @@ function GeneralSection() {
   const setTheme = useConfigUI((s) => s.setTheme);
   const bubbleEnabled = useConfigUI((s) => s.bubbleEnabled);
   const setBubbleEnabled = useConfigUI((s) => s.setBubbleEnabled);
-  return <><PageHead title="عام" /><section className="cfg-section"><div className="cfg-section__label">المظهر</div><div className="theme-tiles" role="radiogroup" aria-label="المظهر"><ThemeTile value="system" label="النظام" current={theme} onPick={setTheme} /><ThemeTile value="light" label="فاتح" current={theme} onPick={setTheme} /><ThemeTile value="dark" label="داكن" current={theme} onPick={setTheme} /></div><div className="cfg-field__hint">خيار النظام يتبع إعداد المظهر الفاتح أو الداكن في جهازك.</div></section><section className="cfg-section"><div className="cfg-section__label">الوصول السريع</div><div className="cfg-card"><div className="cfg-row"><div className="cfg-row__text"><div className="cfg-row__title">فقاعة الوكيل</div><div className="cfg-row__sub">تظهر على الهاتف بعد الرجوع إلى قائمة البوتات، وتفتح المحادثة أو تسجل رسالة صوتية.</div></div><Switch on={bubbleEnabled} onChange={setBubbleEnabled} label="تفعيل فقاعة الوكيل" /></div></div><div className="cfg-field__hint">هذه فقاعة داخل صفحة الويب. الظهور فوق تطبيقات الهاتف الأخرى يتطلب تطبيقاً أصلياً وإذن النظام.</div></section></>;
+  return <><PageHead title="الواجهة" /><section className="cfg-section"><div className="cfg-section__label">المظهر</div><div className="theme-tiles" role="radiogroup" aria-label="المظهر"><ThemeTile value="system" label="النظام" current={theme} onPick={setTheme} /><ThemeTile value="light" label="فاتح" current={theme} onPick={setTheme} /><ThemeTile value="dark" label="داكن" current={theme} onPick={setTheme} /></div><div className="cfg-field__hint">خيار النظام يتبع إعداد المظهر الفاتح أو الداكن في جهازك.</div></section><section className="cfg-section"><div className="cfg-section__label">الوصول السريع</div><div className="cfg-card"><div className="cfg-row"><div className="cfg-row__text"><div className="cfg-row__title">فقاعة الوكيل</div><div className="cfg-row__sub">تظهر على الهاتف بعد الرجوع إلى قائمة البوتات، وتفتح المحادثة أو تسجل رسالة صوتية.</div></div><Switch on={bubbleEnabled} onChange={setBubbleEnabled} label="تفعيل فقاعة الوكيل" /></div></div><div className="cfg-field__hint">هذه فقاعة داخل صفحة الويب. الظهور فوق تطبيقات الهاتف الأخرى يتطلب تطبيقاً أصلياً وإذن النظام.</div></section></>;
 }
 const screenLabel = (id: string) => (id === 'default' ? 'الشاشة الرئيسية' : `الشاشة ${Number(id.replace('screen-', '')) - 98 || id}`);
 function ComputerSection() {

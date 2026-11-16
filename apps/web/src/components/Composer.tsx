@@ -41,7 +41,9 @@ export function Composer({ bot, running, onSent }: { bot: Bot; running: boolean;
   const cameraRef = useRef<HTMLInputElement>(null);
   const shareTriggerRef = useRef<HTMLButtonElement>(null);
   const upsertRows = useStore((s) => s.upsertRows);
-  useEffect(() => { setText(drafts.get(bot.id) ?? ''); setAttachments([]); setError(null); setMenu(false); ref.current?.focus(); }, [bot.id]);
+  const replyTo = useStore((s) => s.replyTo);
+  const setReplyTo = useStore((s) => s.setReplyTo);
+  useEffect(() => { setText(drafts.get(bot.id) ?? ''); setAttachments([]); setError(null); setMenu(false); setReplyTo(null); ref.current?.focus(); }, [bot.id, setReplyTo]);
   useEffect(() => { drafts.set(bot.id, text); }, [bot.id, text]);
   useLayoutEffect(() => {
     const el = ref.current;
@@ -85,10 +87,10 @@ export function Composer({ bot, running, onSent }: { bot: Bot; running: boolean;
     const outgoing = attachments.map(({ name, mimeType, base64 }) => ({ name, mimeType, base64 }));
     setSending(true); setError(null);
     try {
-      const { row } = await api.send(bot.id, value, outgoing);
+      const { row } = await api.send(bot.id, value, outgoing, replyTo?.id);
       upsertRows(bot.id, row.generation, [row]);
       onSent?.(row.seq);
-      setText(''); setAttachments([]); drafts.delete(bot.id);
+      setText(''); setAttachments([]); drafts.delete(bot.id); setReplyTo(null);
     } catch (e) { setError((e as Error).message || 'تعذر إرسال الرسالة'); }
     finally { setSending(false); ref.current?.focus(); }
   };
@@ -113,6 +115,11 @@ export function Composer({ bot, running, onSent }: { bot: Bot; running: boolean;
 
   return <div className="composer-area">
     {error && <div className="composer__error" role="alert">{error} <button type="button" className="link-btn" onClick={() => setError(null)}>إغلاق</button></div>}
+    {replyTo && <div className="composer__reply" role="status">
+      <Icon name="reply" size={14} opacity={0.7} />
+      <span className="composer__reply-body"><span className="composer__reply-author">{replyTo.role === 'user' ? 'أنت' : bot.name}</span><span className="composer__reply-text">{replyTo.text}</span></span>
+      <button type="button" className="composer__reply-cancel" onClick={() => { setReplyTo(null); ref.current?.focus(); }} aria-label="إلغاء الرد"><Icon name="close" size={12} /></button>
+    </div>}
     {attachments.length > 0 && <div className="composer__attachments" aria-label="المرفقات">{attachments.map((file) => <div key={file.id} className="composer-attachment">
       {file.mimeType.startsWith('image/') ? <img src={`data:${file.mimeType};base64,${file.base64}`} alt="" /> : <Icon name="file" size={20} opacity={0.66} />}
       <span className="composer-attachment__text"><span>{file.name}</span><small>{fileSize(file.size)}</small></span>

@@ -1,42 +1,22 @@
-// The in-browser voice agent. Grok Bot runs calls as a second, lightweight agent against the xAI realtime
-// API that speaks as the bot and relays real work to the bot's main text agent (send_task). Results come
-// back through the normal transcript stream and are injected into the call as [work_landed] notes.
-import { create } from 'zustand';
 import type { Row } from '@shared/types';
 import { sortedRows, useStore } from '../store';
 import { voiceApi, type VoiceSession } from './api';
 import { MicCapture, PcmPlayer, base64ToPcm, createAudioContext, micErrorMessage, openMic, pcmToBase64 } from './audio';
+import { BrowserVoiceCall, browserSpeechSupported } from './browserCall';
+import { setV, useVoice, type Caption } from './state';
 
-export interface Caption { id: string; role: 'user' | 'assistant'; text: string; final: boolean }
+export { isCallActive, useVoice } from './state';
 
-export type CallStatus = 'idle' | 'connecting' | 'live' | 'ending' | 'error';
-
-interface VoiceState {
-  status: CallStatus;
-  botId: string | null;
-  callId: string | null;
-  muted: boolean;
-  /** Bot audio is playing. */
-  speaking: boolean;
-  /** Server VAD hears the user. */
-  listening: boolean;
-  /** A response is being generated but no audio yet. */
-  thinking: boolean;
-  /** send_task requests still running in the text agent. */
-  working: { seq: number; request: string }[];
-  captions: Caption[];
-  error: string | null;
-  startedAt: number | null;
+interface ActiveCall {
+  ended: boolean;
+  readonly botId: string;
+  start(): Promise<void>;
+  end(error?: string): void;
+  setMuted(muted: boolean): void;
+  levels(): { out: number; mic: number };
 }
 
-export const useVoice = create<VoiceState>(() => ({
-  status: 'idle', botId: null, callId: null, muted: false, speaking: false, listening: false, thinking: false,
-  working: [], captions: [], error: null, startedAt: null,
-}));
-
-const setV = (p: Partial<VoiceState>) => useVoice.setState(p);
-
-let current: VoiceCall | null = null;
+let current: ActiveCall | null = null;
 
 /** Start a call with a bot. Must be called from a user gesture (click) so audio can start. */
 export function startCall(botId: string) {
@@ -44,16 +24,25 @@ export function startCall(botId: string) {
     if (current.botId === botId) return;
     current.end();
   }
-  current = new VoiceCall(botId);
-  void current.start();
+  if (browserSpeechSupported()) {
+    const browser = new BrowserVoiceCall(botId, session => {
+      if (current !== browser) return;
+      current = new VoiceCall(botId, session);
+      void current.start();
+    });
+    current = browser;
+    void browser.start();
+  } else {
+    current = new VoiceCall(botId);
+    void current.start();
+  }
 }
 
-export function endCall() { current?.end(); }
+export function endCall() { current?.end(); current = null; }
 export function toggleMute() { current?.setMuted(!useVoice.getState().muted); }
 export function callLevels(): { out: number; mic: number } {
-  return current && !current.ended ? { out: current.player.level(), mic: current.micLevel() } : { out: 0, mic: 0 };
+  return current && !current.ended ? current.levels() : { out: 0, mic: 0 };
 }
-export const isCallActive = (s: VoiceState = useVoice.getState()) => s.status === 'connecting' || s.status === 'live';
 
 type Json = Record<string, any>;
 
@@ -83,15 +72,16 @@ class VoiceCall {
   private connectTimer: ReturnType<typeof setTimeout> | null = null;
   private onUnload = () => { if (this.sess && !this.ended) voiceApi.endBeacon(this.botId, this.sess.callId, this.transcript()); };
 
-  constructor(readonly botId: string) {
+  constructor(readonly botId: string, session: VoiceSession | null = null) {
     // Created synchronously inside the click so autoplay policy lets it run.
     this.ctx = createAudioContext();
     this.player = new PcmPlayer(this.ctx);
+    this.sess = session;
     this.player.onStart = () => setV({ speaking: true, thinking: false });
     this.player.onIdle = () => setV({ speaking: false });
   }
 
-  micLevel() { return useVoice.getState().muted ? 0 : this.mic?.level ?? 0; }
+  levels() { return { out: this.player.level(), mic: useVoice.getState().muted ? 0 : this.mic?.level ?? 0 }; }
 
   async start() {
     setV({ status: 'connecting', botId: this.botId, callId: null, muted: false, speaking: false, listening: false, thinking: false, working: [], captions: [], error: null, startedAt: null });
@@ -107,10 +97,15 @@ class VoiceCall {
     try {
       this.mic = new MicCapture(this.ctx, stream, (pcm) => this.sendAudio(pcm));
       await this.mic.start();
-      this.sess = await voiceApi.session(this.botId);
-      if (this.ended) { void voiceApi.end(this.botId, this.sess.callId, [], 'Cancelled'); return; }
-      setV({ callId: this.sess.callId });
-      this.connect(this.sess);
+      const session = this.sess ?? await voiceApi.session(this.botId);
+      if ('browser' in session) {
+        this.end('هذا المتصفح لا يدعم التعرف الصوتي والنطق معاً. استخدم إصداراً حديثاً من Chrome أو Edge.');
+        return;
+      }
+      this.sess = session;
+      if (this.ended) { void voiceApi.end(this.botId, session.callId, [], 'Cancelled'); return; }
+      setV({ callId: session.callId });
+      this.connect(session);
     } catch (e) {
       this.end((e as Error).message || 'تعذر بدء المكالمة');
     }

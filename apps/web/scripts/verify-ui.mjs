@@ -32,10 +32,37 @@ try {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'light' });
   const page = await context.newPage();
   page.on('console', message => {
-    const expectedVoiceUnavailable = message.location().url.endsWith('/api/voice/session') && message.text().includes('501');
-    if (message.type() === 'error' && !expectedVoiceUnavailable) errors.push(`console: ${message.text()} (${message.location().url})`);
+    if (message.type() === 'error') errors.push(`console: ${message.text()} (${message.location().url})`);
   });
   page.on('pageerror', error => errors.push(`page: ${error.message}`));
+  await page.addInitScript(() => {
+    const mock = { recognition: null, spoken: [], cancelled: 0 };
+    window.__voiceMock = mock;
+    class MockRecognition {
+      constructor() { mock.recognition = this; }
+      start() { setTimeout(() => this.onstart?.(), 0); }
+      stop() { setTimeout(() => this.onend?.(), 0); }
+      abort() {}
+      emit(text) {
+        this.onresult?.({ resultIndex: 0, results: [{ 0: { transcript: text }, isFinal: true, length: 1 }], length: 1 });
+        this.onend?.();
+      }
+    }
+    class MockUtterance {
+      constructor(text) { this.text = text; this.rate = 1; this.lang = ''; }
+    }
+    Object.defineProperty(window, 'SpeechRecognition', { configurable: true, value: MockRecognition });
+    Object.defineProperty(window, 'SpeechSynthesisUtterance', { configurable: true, value: MockUtterance });
+    Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: {
+      getVoices: () => [],
+      cancel: () => { mock.cancelled += 1; },
+      speak: utterance => {
+        mock.spoken.push(utterance.text);
+        utterance.onstart?.({});
+        setTimeout(() => utterance.onend?.({}), 40);
+      },
+    } });
+  });
   const favicon = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64');
   await page.route('https://example.com/favicon.ico', route => route.fulfill({ status: 200, contentType: 'image/png', body: favicon }));
   await page.route('https://www.google.com/s2/favicons?*', route => route.fulfill({ status: 200, contentType: 'image/png', body: favicon }));
@@ -51,10 +78,47 @@ try {
   await page.getByText('الناتج', { exact: false }).waitFor({ state: 'visible', timeout: 20000 });
   assert.ok(await page.getByText('24', { exact: false }).count());
 
+  // Real reply: hover a bubble, set composer context, send, and see the quote on the outgoing message.
+  const assistantBubble = page.locator('.bubble-wrap.is-left').last();
+  await assistantBubble.hover();
+  await assistantBubble.getByRole('button', { name: 'رد على الرسالة' }).click();
+  const replyBanner = page.locator('.composer__reply');
+  await replyBanner.waitFor({ state: 'visible' });
+  assert.ok((await replyBanner.textContent()).includes('ANU'));
+  await composer.fill('رد من الواجهة');
+  await composer.press('Enter');
+  const quote = page.locator('.bubble__reply').filter({ hasText: 'الناتج' }).last();
+  await quote.waitFor({ state: 'visible', timeout: 15000 });
+  assert.equal(await replyBanner.count(), 0, 'Sending clears the reply context');
+  await page.getByText('رد من الواجهة', { exact: true }).waitFor({ state: 'visible', timeout: 15000 });
+
+  // Real reaction: pick an emoji from the picker; it persists across a full reload.
+  const outgoing = page.locator('.bubble-wrap.is-right').last();
+  await outgoing.hover();
+  await outgoing.getByRole('button', { name: 'تفاعل مع الرسالة' }).click();
+  await page.getByRole('button', { name: 'تفاعل 👍' }).click();
+  const chip = page.locator('.reaction-chip').filter({ hasText: '👍' }).last();
+  await chip.waitFor({ state: 'visible' });
+  assert.equal(await chip.getAttribute('aria-pressed'), 'true');
+  await page.screenshot({ path: resolve(shots, 'desktop-reply-reaction.png'), fullPage: true });
+
+  // Cancel path: starting a reply and cancelling it must not send anything.
+  await page.locator('.bubble-wrap.is-left').last().hover();
+  await page.locator('.bubble-wrap.is-left').last().getByRole('button', { name: 'رد على الرسالة' }).click();
+  await replyBanner.waitFor({ state: 'visible' });
+  await page.getByRole('button', { name: 'إلغاء الرد' }).click();
+  assert.equal(await replyBanner.count(), 0);
+
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.getByRole('textbox', { name: 'راسل ANU', exact: true }).waitFor({ state: 'visible', timeout: 15000 });
+  await page.locator('.reaction-chip').filter({ hasText: '👍' }).first().waitFor({ state: 'visible', timeout: 15000 });
+  await page.locator('.bubble__reply').filter({ hasText: 'الناتج' }).first().waitFor({ state: 'visible' });
+
   const newBotButton = page.getByRole('button', { name: 'بوت جديد', exact: true });
   await newBotButton.focus(); await newBotButton.press('Enter');
   const dialog = page.getByRole('dialog', { name: 'إنشاء بوت جديد' });
   await dialog.waitFor({ state: 'visible' });
+  assert.equal(await dialog.getByText(/مجموعة|غرفة/).count(), 0, 'Group chat entry points must stay removed');
   const shapeChoices = dialog.getByRole('radiogroup', { name: 'شكل الشخصية' }).getByRole('radio');
   assert.equal(await shapeChoices.count(), 10);
   for (let index = 0; index < 10; index++) {
@@ -90,10 +154,10 @@ try {
   assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'dark');
   await page.waitForTimeout(300);
   await page.screenshot({ path: resolve(shots, 'desktop-dark.png'), fullPage: true });
-  await page.getByRole('button', { name: 'إغلاق الإعدادات' }).click();
+  await page.getByRole('button', { name: 'العودة إلى البوتات' }).click();
   settings = await openSettings(page);
   await page.getByRole('radio', { name: 'فاتح', exact: true }).click();
-  await page.getByRole('button', { name: 'إغلاق الإعدادات' }).click();
+  await page.getByRole('button', { name: 'العودة إلى البوتات' }).click();
 
   const desktopComposer = page.getByRole('textbox', { name: 'راسل Geometry Bot', exact: true });
   await desktopComposer.fill('راجع https://github.com/nickvasilescu/bot-hq وexample.com/docs وanalysis.py وworker.mjs وbudget.xlsx وdata/file.unknownext وDocuments/');
@@ -109,7 +173,7 @@ try {
   const unknownIcon = page.locator('.inline-reference.is-file').filter({ hasText: 'file.unknownext' }).locator('.reference-icon');
   assert.equal(await unknownIcon.getAttribute('data-icon-source'), 'fallback');
   assert.equal(await unknownIcon.locator('text').textContent(), 'UNKN');
-  assert.equal(await page.locator('.inline-reference .reference-icon[data-icon-source="javascript"]').count(), 1);
+  assert.equal(await page.locator('.inline-reference .reference-icon[data-icon-source="js"]').count(), 1);
   assert.equal(await page.locator('.message-references, .reference-chip, #mention-files').count(), 0);
   assert.equal(await page.locator('.bubble__plain').last().locator('.inline-reference').count(), 7);
   await page.screenshot({ path: resolve(shots, 'desktop-references.png'), fullPage: true });
@@ -132,10 +196,12 @@ try {
   await desktopDetails.getByText('لا توجد مهام مجدولة بعد.', { exact: false }).waitFor({ state: 'visible' });
   const portraitBox = await desktopDetails.locator('.details__portrait').boundingBox();
   const editBox = await desktopDetails.getByRole('button', { name: 'تعديل Geometry Bot', exact: true }).boundingBox();
-  assert.ok(portraitBox && editBox && editBox.x + editBox.width / 2 < portraitBox.x + portraitBox.width / 2, 'Edit pencil must be left of the avatar');
+  assert.ok(portraitBox && editBox && editBox.x + editBox.width / 2 > portraitBox.x + portraitBox.width / 2, 'Edit pencil must be right of the avatar');
   await desktopDetails.getByRole('button', { name: 'مهمة مجدولة', exact: true }).click();
-  await desktopDetails.getByRole('textbox', { name: 'نص المهمة المجدولة', exact: true }).fill('ملخص يومي من البروفايل');
-  await desktopDetails.getByRole('button', { name: 'جدولة المهمة', exact: true }).click();
+  const profileRoutine = page.getByRole('dialog', { name: 'مهمة مجدولة جديدة', exact: true });
+  await profileRoutine.getByRole('textbox', { name: 'نص المهمة المجدولة', exact: true }).fill('ملخص يومي من البروفايل');
+  await profileRoutine.getByRole('button', { name: 'جدولة المهمة', exact: true }).click();
+  await profileRoutine.waitFor({ state: 'hidden' });
   await desktopDetails.locator('.panel-row--routine').filter({ hasText: 'ملخص يومي من البروفايل' }).waitFor({ state: 'visible' });
   await desktopDetails.getByRole('button', { name: 'تعديل Geometry Bot', exact: true }).click();
   const botSettings = page.getByRole('dialog', { name: 'إعدادات Geometry Bot', exact: true });
@@ -172,10 +238,13 @@ try {
   await routineManager.waitFor({ state: 'visible' });
   await routineManager.locator('.routine-task-row').filter({ hasText: 'ملخص يومي من البروفايل' }).waitFor({ state: 'visible' });
   await routineManager.getByRole('button', { name: 'مهمة مجدولة', exact: true }).click();
-  await routineManager.getByRole('textbox', { name: 'نص المهمة المجدولة', exact: true }).fill('تقرير أسبوعي من صفحة المهام');
-  await routineManager.getByRole('combobox', { name: 'تكرار المهمة', exact: true }).selectOption('weekly');
-  await routineManager.getByRole('combobox', { name: 'يوم المهمة', exact: true }).selectOption('5');
-  await routineManager.getByRole('button', { name: 'جدولة المهمة', exact: true }).click();
+  const taskRoutine = page.getByRole('dialog', { name: 'مهمة مجدولة جديدة', exact: true });
+  await taskRoutine.getByRole('textbox', { name: 'نص المهمة المجدولة', exact: true }).fill('تقرير أسبوعي من صفحة المهام');
+  await taskRoutine.getByRole('radio', { name: 'أسبوعياً', exact: true }).click();
+  await taskRoutine.getByRole('combobox', { name: 'يوم المهمة', exact: true }).selectOption('5');
+  assert.ok(await taskRoutine.locator('.routine-bots__opt').filter({ hasText: 'Geometry Bot' }).locator('svg').count());
+  await taskRoutine.getByRole('button', { name: 'جدولة المهمة', exact: true }).click();
+  await taskRoutine.waitFor({ state: 'hidden' });
   await routineManager.locator('.routine-task-row').filter({ hasText: 'تقرير أسبوعي من صفحة المهام' }).waitFor({ state: 'visible' });
   assert.equal(await routineManager.locator('.routine-task-row').count(), 2);
   for (const filter of ['قيد التنفيذ', 'المكتملة', 'الكل']) {
@@ -190,7 +259,7 @@ try {
   assert.equal(await mobileSettings.locator('.app-settings__main').count(), 0);
   assert.equal((await mobileSettings.locator('.app-settings__nav').boundingBox())?.width, 390);
   await page.screenshot({ path: resolve(shots, 'phone-settings-menu.png'), fullPage: true });
-  await mobileSettings.getByRole('button', { name: 'عام', exact: true }).click();
+  await mobileSettings.getByRole('button', { name: 'الواجهة', exact: true }).click();
   await mobileSettings.locator('.app-settings__main').waitFor({ state: 'visible' });
   assert.equal(await mobileSettings.locator('.app-settings__nav').count(), 0);
   const bubbleSwitch = mobileSettings.getByRole('switch', { name: 'تفعيل فقاعة الوكيل', exact: true });
@@ -200,7 +269,7 @@ try {
   await page.screenshot({ path: resolve(shots, 'phone-settings-general.png'), fullPage: true });
   await page.keyboard.press('Escape');
   await mobileSettings.locator('.app-settings__nav').waitFor({ state: 'visible' });
-  await mobileSettings.getByRole('button', { name: 'إغلاق الإعدادات', exact: true }).click();
+  await mobileSettings.getByRole('button', { name: 'العودة إلى البوتات', exact: true }).click();
   await page.locator('.agent-bubble').waitFor({ state: 'visible' });
   await page.screenshot({ path: resolve(shots, 'phone-agent-bubble.png'), fullPage: true });
   const bubbleBox = await page.locator('.agent-bubble').boundingBox();
@@ -211,21 +280,20 @@ try {
   await page.waitForTimeout(1100);
   await page.screenshot({ path: resolve(shots, 'phone-agent-bubble-recording.png'), fullPage: true });
   await page.mouse.up();
-  const bubbleCallError = page.locator('.vcall.is-error');
-  await bubbleCallError.waitFor({ state: 'visible', timeout: 15000 });
-  await bubbleCallError.getByText('المكالمات الصوتية غير مهيأة في ANU حالياً.', { exact: true }).waitFor({ state: 'visible' });
-  assert.equal(await page.locator('.vcall.is-live').count(), 0, 'A silent hold must not fake a connected call');
-  await bubbleCallError.getByRole('button', { name: 'إغلاق', exact: true }).click();
+  const bubbleCall = page.locator('.vcall.is-live');
+  await bubbleCall.waitFor({ state: 'visible', timeout: 15000 });
+  assert.equal(await page.locator('.vcall.is-error').count(), 0, 'A silent hold opens the browser call');
+  await bubbleCall.getByRole('button', { name: 'إنهاء المكالمة', exact: true }).click();
   await page.locator('.agent-bubble').click();
   await page.getByRole('textbox', { name: 'راسل Geometry Bot', exact: true }).waitFor({ state: 'visible' });
   await page.getByRole('button', { name: 'العودة إلى البوتات', exact: true }).click();
   const bubbleSettingsOff = await openSettings(page);
-  await bubbleSettingsOff.getByRole('button', { name: 'عام', exact: true }).click();
+  await bubbleSettingsOff.getByRole('button', { name: 'الواجهة', exact: true }).click();
   const bubbleSwitchOff = bubbleSettingsOff.getByRole('switch', { name: 'تفعيل فقاعة الوكيل', exact: true });
   await bubbleSwitchOff.click();
   assert.equal(await bubbleSwitchOff.getAttribute('aria-checked'), 'false');
   await page.keyboard.press('Escape');
-  await bubbleSettingsOff.getByRole('button', { name: 'إغلاق الإعدادات', exact: true }).click();
+  await bubbleSettingsOff.getByRole('button', { name: 'العودة إلى البوتات', exact: true }).click();
   assert.equal(await page.locator('.agent-bubble').count(), 0, 'Agent bubble must disappear when disabled');
   await page.getByRole('button', { name: 'متجر التطبيقات', exact: true }).click();
   await page.locator('.apps-modal').waitFor({ state: 'visible' });
@@ -376,13 +444,28 @@ try {
   await page.getByRole('textbox', { name: /^راسل / }).waitFor({ state: 'visible', timeout: 15000 });
   assert.equal(await page.getByRole('button', { name: 'المتابعة بالبريد الإلكتروني' }).count(), 0);
   await page.getByRole('button', { name: 'بدء مكالمة مع Geometry Bot', exact: true }).click();
-  const unavailableCall = page.locator('.vcall.is-error');
-  await unavailableCall.waitFor({ state: 'visible', timeout: 15000 });
-  await unavailableCall.getByText('المكالمات الصوتية غير مهيأة في ANU حالياً.', { exact: true }).waitFor({ state: 'visible' });
-  assert.equal(await page.locator('.vcall.is-live').count(), 0, 'An unavailable voice service must not appear connected');
-  await page.screenshot({ path: resolve(shots, 'phone-voice-unavailable.png'), fullPage: true });
-  await unavailableCall.getByRole('button', { name: 'إغلاق', exact: true }).click();
+  const browserCall = page.locator('.vcall.is-live');
+  await browserCall.waitFor({ state: 'visible', timeout: 15000 });
+  await browserCall.getByRole('button', { name: 'كتم الصوت', exact: true }).click();
+  assert.equal(await browserCall.getByRole('button', { name: 'إلغاء كتم الصوت', exact: true }).getAttribute('aria-pressed'), 'true');
+  await browserCall.getByRole('button', { name: 'إلغاء كتم الصوت', exact: true }).click();
+  await page.evaluate(() => window.__voiceMock.recognition.emit('احسب 2 * 3'));
+  await browserCall.locator('.vcall__caption.is-user').filter({ hasText: 'احسب 2 * 3' }).waitFor({ state: 'visible' });
+  await page.waitForFunction(() => window.__voiceMock.spoken.some(text => text.includes('6')), { timeout: 20000 });
+  await browserCall.locator('.vcall__caption.is-assistant').filter({ hasText: '6' }).waitFor({ state: 'visible' });
+  await page.screenshot({ path: resolve(shots, 'phone-voice-live.png'), fullPage: true });
+  await browserCall.getByRole('button', { name: 'إنهاء المكالمة', exact: true }).click();
   await page.locator('.vcall').waitFor({ state: 'hidden' });
+  assert.ok(await page.evaluate(() => window.__voiceMock.cancelled > 0), 'Ending the call cancels browser speech');
+  await page.evaluate(() => {
+    Object.defineProperty(window, 'SpeechRecognition', { configurable: true, value: undefined });
+    Object.defineProperty(window, 'webkitSpeechRecognition', { configurable: true, value: undefined });
+  });
+  await page.getByRole('button', { name: 'بدء مكالمة مع Geometry Bot', exact: true }).click();
+  const unsupportedCall = page.locator('.vcall.is-error');
+  await unsupportedCall.waitFor({ state: 'visible', timeout: 15000 });
+  await unsupportedCall.getByText('هذا المتصفح لا يدعم التعرف الصوتي والنطق معاً.', { exact: false }).waitFor({ state: 'visible' });
+  await unsupportedCall.getByRole('button', { name: 'إغلاق', exact: true }).click();
   await page.emulateMedia({ reducedMotion: 'reduce' });
   assert.ok(parseFloat(await page.locator('.bubble').first().evaluate(el => getComputedStyle(el).animationDuration)) <= 0.001);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
@@ -425,7 +508,7 @@ try {
   assert.ok(settingsBox && previewBox && Math.abs(settingsBox.x - previewBox.x) < 1);
   await page.waitForTimeout(300);
   await page.screenshot({ path: resolve(shots, 'desktop-mobile-preview-settings.png'), fullPage: true });
-  await previewSettings.getByRole('button', { name: 'إغلاق الإعدادات', exact: true }).click();
+  await previewSettings.getByRole('button', { name: 'العودة إلى البوتات', exact: true }).click();
   assert.deepEqual(errors, [], errors.join('\n'));
   console.log('ANU_UI_VERIFIED');
 } finally {

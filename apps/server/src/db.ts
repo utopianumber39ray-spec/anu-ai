@@ -1,7 +1,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import type { Agent, AgentInput, Artifact, AttachmentInput, Conversation, Memory, Message, Settings, Task, TaskEvent, TaskStatus, User } from '@anu/shared';
+import type { Agent, AgentInput, Artifact, AttachmentInput, Conversation, Memory, Message, Reaction, ReactionEmoji, Settings, Task, TaskEvent, TaskStatus, User } from '@anu/shared';
 
 export const now = () => new Date().toISOString();
 export const id = (prefix: string) => `${prefix}_${crypto.randomUUID()}`;
@@ -45,9 +45,16 @@ CREATE TABLE IF NOT EXISTS task_events (
 CREATE INDEX IF NOT EXISTS events_task_idx ON task_events(task_id, seq);
 CREATE TABLE IF NOT EXISTS messages (
   id TEXT PRIMARY KEY, task_id TEXT, user_id TEXT NOT NULL, agent_id TEXT NOT NULL,
-  conversation_id TEXT NOT NULL DEFAULT '', role TEXT NOT NULL, content TEXT NOT NULL, created_at TEXT NOT NULL
+  conversation_id TEXT NOT NULL DEFAULT '', role TEXT NOT NULL, content TEXT NOT NULL,
+  reply_to TEXT, created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS messages_agent_idx ON messages(agent_id, created_at);
+CREATE TABLE IF NOT EXISTS reactions (
+  id TEXT PRIMARY KEY, user_id TEXT NOT NULL, message_id TEXT NOT NULL REFERENCES messages(id) ON DELETE CASCADE,
+  actor TEXT NOT NULL, emoji TEXT NOT NULL, created_at TEXT NOT NULL,
+  UNIQUE(message_id, user_id, actor, emoji)
+);
+CREATE INDEX IF NOT EXISTS reactions_message_idx ON reactions(message_id);
 CREATE TABLE IF NOT EXISTS artifacts (
   id TEXT PRIMARY KEY, task_id TEXT NOT NULL, user_id TEXT NOT NULL,
   name TEXT NOT NULL, mime_type TEXT NOT NULL, content TEXT NOT NULL,
@@ -120,7 +127,12 @@ function fromEvent(row: Row): TaskEvent {
 
 function fromMessage(row: Row): Message {
   return { id: text(row.id), taskId: row.task_id ? text(row.task_id) : null, conversationId: text(row.conversation_id), agentId: text(row.agent_id),
-    role: text(row.role) as Message['role'], content: text(row.content), createdAt: text(row.created_at) };
+    role: text(row.role) as Message['role'], content: text(row.content), replyTo: row.reply_to ? text(row.reply_to) : null, createdAt: text(row.created_at) };
+}
+
+function fromReaction(row: Row): Reaction {
+  return { id: text(row.id), userId: text(row.user_id), messageId: text(row.message_id),
+    actor: text(row.actor) === 'agent' ? 'agent' : 'user', emoji: text(row.emoji) as Reaction['emoji'], createdAt: text(row.created_at) };
 }
 
 function fromArtifact(row: Row): Artifact {
@@ -149,7 +161,7 @@ export class Store {
     const additions: Record<string, string[]> = {
       artifacts: ["kind TEXT NOT NULL DEFAULT 'output'", "encoding TEXT NOT NULL DEFAULT 'text'"],
       tasks: ["conversation_id TEXT NOT NULL DEFAULT ''", "mode TEXT NOT NULL DEFAULT 'task'", "goal_attempt INTEGER NOT NULL DEFAULT 0", "max_goal_attempts INTEGER NOT NULL DEFAULT 12"],
-      messages: ["conversation_id TEXT NOT NULL DEFAULT ''"],
+      messages: ["conversation_id TEXT NOT NULL DEFAULT ''", 'reply_to TEXT'],
       memories: ["source TEXT NOT NULL DEFAULT 'manual'"],
       users: ["email TEXT"],
       agents: ["web_meta TEXT NOT NULL DEFAULT '{}'"],
@@ -351,7 +363,7 @@ export class Store {
     return this.conversation(userId, conversationId);
   }
 
-  createTask(userId: string, agentId: string, goal: string, attachments: AttachmentInput[] = [], conversationId?: string, mode: Task['mode'] = 'task'): Task {
+  createTask(userId: string, agentId: string, goal: string, attachments: AttachmentInput[] = [], conversationId?: string, mode: Task['mode'] = 'task', replyTo?: string | null): Task {
     const taskId = id('task');
     const title = goal.trim().replace(/\s+/g, ' ').slice(0, 72) || 'مرفقات للمراجعة';
     const createdAt = now();
@@ -360,7 +372,7 @@ export class Store {
     this.transaction(() => {
       this.run('INSERT INTO tasks (id,user_id,agent_id,conversation_id,title,goal,status,mode,progress,current_step,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',
         taskId, userId, agentId, conversation.id, title, goal, 'queued', mode, 0, 'في قائمة العمل', createdAt, createdAt);
-      this.addMessage(userId, agentId, taskId, 'user', goal, conversation.id);
+      this.addMessage(userId, agentId, taskId, 'user', goal, conversation.id, replyTo);
       for (const file of attachments) this.addArtifact(userId, taskId, file.name, file.mimeType, file.base64, 'input');
     });
     return this.task(userId, taskId)!;
@@ -407,18 +419,55 @@ export class Store {
     return this.all('SELECT * FROM task_events WHERE task_id=? AND task_id IN (SELECT id FROM tasks WHERE user_id=?) ORDER BY seq', taskId, userId).map(fromEvent);
   }
 
-  addMessage(userId: string, agentId: string, taskId: string | null, role: 'user' | 'agent', content: string, conversationId?: string): Message {
+  addMessage(userId: string, agentId: string, taskId: string | null, role: 'user' | 'agent', content: string, conversationId?: string, replyTo?: string | null): Message {
     const messageId = id('msg');
     const createdAt = now();
     const task = taskId ? this.task(userId, taskId) : null;
     const conversation = conversationId ? this.conversation(userId, conversationId) : task ? this.conversation(userId, task.conversationId) : this.defaultConversation(userId, agentId);
     if (!conversation || conversation.agentId !== agentId) throw new Error('INVALID_CONVERSATION');
-    this.run('INSERT INTO messages (id,user_id,agent_id,task_id,conversation_id,role,content,created_at) VALUES (?,?,?,?,?,?,?,?)',
-      messageId, userId, agentId, taskId, conversation.id, role, content, createdAt);
+    const target = replyTo ? this.message(userId, replyTo) : null;
+    if (replyTo && (!target || target.conversationId !== conversation.id)) throw new Error('INVALID_REPLY_TARGET');
+    this.run('INSERT INTO messages (id,user_id,agent_id,task_id,conversation_id,role,content,reply_to,created_at) VALUES (?,?,?,?,?,?,?,?,?)',
+      messageId, userId, agentId, taskId, conversation.id, role, content, target?.id ?? null, createdAt);
     const title = conversation.title === 'محادثة جديدة' && role === 'user' && content.trim()
       ? content.trim().replace(/\s+/g, ' ').slice(0, 60) : conversation.title;
     this.run('UPDATE conversations SET title=?,updated_at=?,last_message_at=? WHERE id=?', title, createdAt, createdAt, conversation.id);
-    return { id: messageId, taskId, conversationId: conversation.id, agentId, role, content, createdAt };
+    return { id: messageId, taskId, conversationId: conversation.id, agentId, role, content, replyTo: target?.id ?? null, createdAt };
+  }
+
+  /** Fetch a message only when it belongs to the signed-in user. */
+  message(userId: string, messageId: string): Message | null {
+    const row = this.one('SELECT * FROM messages WHERE id=? AND user_id=?', messageId, userId);
+    return row ? fromMessage(row) : null;
+  }
+
+  /** Toggle the signed-in user's emoji reaction on their own message. */
+  toggleReaction(userId: string, messageId: string, emoji: ReactionEmoji): { active: boolean } | null {
+    const message = this.message(userId, messageId);
+    if (!message) return null;
+    const existing = this.one('SELECT id FROM reactions WHERE message_id=? AND user_id=? AND actor=? AND emoji=?', messageId, userId, 'user', emoji);
+    if (existing) {
+      this.run('DELETE FROM reactions WHERE id=?', String(existing.id));
+      return { active: false };
+    }
+    this.run('INSERT INTO reactions (id,user_id,message_id,actor,emoji,created_at) VALUES (?,?,?,?,?,?)',
+      id('reac'), userId, messageId, 'user', emoji, now());
+    return { active: true };
+  }
+
+  /** Persist a real agent reaction produced by the model tool path, scoped to one conversation. */
+  addAgentReaction(userId: string, agentId: string, conversationId: string, messageId: string, emoji: ReactionEmoji): { ok: true; messageId: string; emoji: ReactionEmoji } {
+    const message = this.message(userId, messageId);
+    if (!message || message.agentId !== agentId || message.conversationId !== conversationId) throw new Error('INVALID_REACTION_TARGET');
+    this.run('INSERT OR IGNORE INTO reactions (id,user_id,message_id,actor,emoji,created_at) VALUES (?,?,?,?,?,?)',
+      id('reac'), userId, messageId, 'agent', emoji, now());
+    return { ok: true, messageId, emoji };
+  }
+
+  /** All reactions on messages of one conversation, used to decorate transcript rows. */
+  reactionsForConversation(userId: string, conversationId: string): Reaction[] {
+    return this.all(`SELECT r.* FROM reactions r JOIN messages m ON m.id=r.message_id
+      WHERE r.user_id=? AND m.conversation_id=? AND m.user_id=?`, userId, conversationId, userId).map(fromReaction);
   }
 
   messages(userId: string, agentId: string, conversationId?: string): Message[] {

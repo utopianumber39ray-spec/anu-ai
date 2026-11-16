@@ -1,3 +1,4 @@
+import { REACTION_EMOJIS, type ReactionEmoji } from '@anu/shared';
 import type { Store } from './db.js';
 import type { HostServices } from './host.js';
 import { Sandbox } from './harness/sandbox.js';
@@ -91,10 +92,14 @@ export class Harness {
     this.store.updateTask(taskId, 'running', 'فهم الهدف', 4);
     this.store.event(taskId, 'step', 'بدأ العمل', `يعمل ${agent.name} على مهمتك الآن.`, 'active');
     try {
-      const history = this.store.messages(task.userId, agent.id, task.conversationId)
+      const conversationMessages = this.store.messages(task.userId, agent.id, task.conversationId);
+      const history = conversationMessages
         .filter(message => message.taskId !== taskId)
         .slice(-16)
-        .map(message => ({ role: message.role, content: message.content }));
+        .map(message => ({ role: message.role, content: message.content, id: message.id }));
+      const currentMessage = conversationMessages.find(message => message.taskId === taskId && message.role === 'user');
+      const repliedTo = currentMessage?.replyTo ? this.store.message(task.userId, currentMessage.replyTo) : null;
+      const reactable = conversationMessages.slice(-12).map(message => ({ id: message.id, role: message.role, content: message.content }));
       const skills = this.store.db.prepare('SELECT name,description,instructions FROM skills WHERE user_id=? AND agent_id=? ORDER BY created_at LIMIT 20')
         .all(task.userId, agent.id).map(row => ({ name: String(row.name), description: String(row.description), instructions: String(row.instructions) }));
       if (task.mode === 'goal' && !this.host.modelEnabled) throw new Error('MODEL_NOT_CONFIGURED');
@@ -103,6 +108,8 @@ export class Harness {
         goal: task.goal,
         modelEnabled: this.host.modelEnabled,
         history,
+        reactable,
+        replyContext: repliedTo ? { role: repliedTo.role, text: repliedTo.content.slice(0, 300) } : null,
         skills,
         memories: this.store.memories(task.userId, agent.id).map(memory => memory.content),
         attachments: this.store.artifacts(task.userId, taskId).filter(file => file.kind === 'input'),
@@ -118,6 +125,13 @@ export class Harness {
       };
       const onHostCall = (method: string, params: unknown, signal: AbortSignal) => {
         if (method === 'web_search' && !agent.tools.includes('web')) throw new Error('TOOL_NOT_ALLOWED');
+        if (method === 'react_to_message') {
+          const args = params as { messageId?: unknown; emoji?: unknown };
+          const messageId = String(args.messageId ?? '');
+          const emoji = String(args.emoji ?? '');
+          if (!(REACTION_EMOJIS as readonly string[]).includes(emoji)) throw new Error('INVALID_REACTION');
+          return Promise.resolve(this.store.addAgentReaction(task.userId, task.agentId, task.conversationId, messageId, emoji as ReactionEmoji));
+        }
         if (method === 'schedule_task') {
           if (!agent.tools.includes('planner')) throw new Error('TOOL_NOT_ALLOWED');
           return Promise.resolve(createRoutine(this.store, task.userId, agent.id, params as Parameters<typeof createRoutine>[3]));

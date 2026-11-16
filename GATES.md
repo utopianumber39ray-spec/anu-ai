@@ -38,7 +38,7 @@
   CHECK: `npm run test:web-api`
   EXPECT: `ANU_WEB_API_VERIFIED`
 
-- [x] G10: البروفايل بلا تبويبات؛ المحادثات مدمجة في النشاط، القلم يسار الوجه يفتح الإعدادات المستقلة، وعارض الحاسوب متجاوب، ولا متصفح داخلي أو مكتبة أو `Steps`، والفقاعة غير مفعلة افتراضياً.
+- [x] G10: البروفايل بلا تبويبات؛ المحادثات مدمجة في النشاط، القلم يمين الوجه يفتح الإعدادات المستقلة، وعارض الحاسوب متجاوب، ولا متصفح داخلي أو مكتبة أو `Steps`، والفقاعة غير مفعلة افتراضياً.
   CHECK: `CHROME_BIN=/usr/bin/chromium npm run test:ui`
   EXPECT: `ANU_UI_VERIFIED`
 
@@ -54,10 +54,18 @@
   CHECK: `npm run test:web-api`
   EXPECT: `ANU_WEB_API_VERIFIED`
 
-- [x] G14: محاولة المكالمة تعرض رد 501 بصدق بالعربية ولا تظهر اتصالاً ناجحاً؛ رفض مشاركة الشاشة واضح ويدعم Escape وحصر التركيز واستعادته.
+- [x] G14: مكالمة المتصفح ترسل العبارة إلى الوكيل وتستلم الرد وتنطقه، ويعمل الكتم والإنهاء والتنظيف؛ المتصفح غير الداعم يرى خطأ صادقاً. محاكاة SpeechRecognition وspeechSynthesis في الاختبار ليست إثباتاً لميكروفون بشري.
   CHECK: `CHROME_BIN=/usr/bin/chromium npm run test:ui`
   EXPECT: `ANU_UI_VERIFIED`
 
 - [x] G15: خادم الإنتاج والنفق يستجيبان عبر `/health` محلياً وعبر HTTPS، مع إبقاء النفق يعمل للتجربة.
   CHECK: طلبا HTTP فعليان إلى `/health` بعد تشغيل البناء النهائي والنفق.
-  EXPECT: استجابة JSON صحية في المسارين.
+  EXPECT: استجابة JSON صحية في المسارين مع اسم النموذج المهيأ.
+
+- [x] G16: الردود والتفاعلات محفوظة ومعزولة، والوكيل يملك أداة تفاعل حقيقية، ولا توجد مداخل محادثات جماعية.
+  CHECK: `npm test && npm run test:web-api && CHROME_BIN=/usr/bin/chromium npm run test:ui`
+  EXPECT: `ANU_SERVER_TESTS_VERIFIED` و`ANU_WEB_API_VERIFIED` و`ANU_UI_VERIFIED`
+
+- [x] G17: نموذج OpenAI-compatible الحقيقي يستقبل رسالة عبر API ويعيد رداً بعلامة اختبار فريدة بدلاً من الرد المحلي.
+  CHECK: رحلة HTTP على قاعدة مؤقتة مع `ANU_MODEL_URL` و`ANU_MODEL_NAME` و`ANU_MODEL_KEY`.
+  EXPECT: `ANU_LIVE_MODEL_VERIFIED` ثم إثبات مماثل على خادم الإنتاج.

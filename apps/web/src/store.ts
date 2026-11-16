@@ -1,9 +1,9 @@
 import { create } from 'zustand';
-import type { Bot, ComputerState, LiveState, Routine, Row, ServerEvent, User } from '@shared/types';
+import type { Bot, ComputerState, LiveState, MessageReplyRef, Routine, Row, ServerEvent, User } from '@shared/types';
 import { api } from './lib/api';
 import { isMobileLayout } from './lib/mobileLayout';
 
-export type ModalKind = 'create' | 'search' | 'apps' | 'group' | 'conversations' | null;
+export type ModalKind = 'create' | 'search' | 'apps' | 'conversations' | null;
 
 interface Transcript { generation: number; bySeq: Record<number, Row>; loaded: boolean }
 
@@ -27,6 +27,8 @@ interface State {
   mobileChatOpen: boolean;
   modal: ModalKind;
   viewerOpen: boolean;
+  /** Message the composer is currently replying to, cleared on send or cancel. */
+  replyTo: MessageReplyRef | null;
 
   checkAuth(): Promise<void>;
   loadBots(): Promise<void>;
@@ -39,6 +41,7 @@ interface State {
   upsertRows(botId: string, generation: number, rows: Row[]): void;
   handleEvent(ev: ServerEvent): void;
   setModal(m: ModalKind): void;
+  setReplyTo(replyTo: MessageReplyRef | null): void;
   set(p: Partial<State>): void;
 }
 
@@ -65,6 +68,7 @@ export const useStore = create<State>((set, get) => ({
   mobileChatOpen: false,
   modal: null,
   viewerOpen: false,
+  replyTo: null,
 
   async checkAuth() {
     try {
@@ -88,7 +92,7 @@ export const useStore = create<State>((set, get) => ({
   },
 
   selectBot(id) {
-    set({ selectedBotId: id });
+    set({ selectedBotId: id, replyTo: null });
     lsSet(LS_SELECTED, id);
     const t = get().transcripts[id];
     if (!t?.loaded) get().loadRows(id).catch(console.error);
@@ -154,7 +158,7 @@ export const useStore = create<State>((set, get) => ({
         s.upsertRows(ev.botId, ev.generation, ev.rows);
         return;
       case 'cleared':
-        set((st) => ({ transcripts: { ...st.transcripts, [ev.botId]: { generation: ev.generation, bySeq: {}, loaded: true } } }));
+        set((st) => ({ replyTo: null, transcripts: { ...st.transcripts, [ev.botId]: { generation: ev.generation, bySeq: {}, loaded: true } } }));
         return;
       case 'live':
         set((st) => ({ live: { ...st.live, [ev.state.botId]: ev.state } }));
@@ -187,6 +191,8 @@ export const useStore = create<State>((set, get) => ({
   },
 
   setModal(modal) { set({ modal }); },
+
+  setReplyTo(replyTo) { set({ replyTo }); },
 
   set(p) {
     if (p.detailsOpen !== undefined) lsSet(LS_DETAILS, p.detailsOpen ? '1' : '0');

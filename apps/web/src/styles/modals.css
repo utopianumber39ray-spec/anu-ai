@@ -133,10 +133,3 @@
 .signin__divider::before, .signin__divider::after { content: ''; flex: 1; height: 0.5px; background: var(--color-border-secondary); }
 .signin__error { padding: 12px 0 0; text-align: center; }
 .signin__foot { margin: 24px 0 0; font-size: 12px; line-height: 16px; color: var(--color-text-quaternary); }
-
-/* new group chat */
-.group-pick { display: flex; flex-direction: column; gap: 2px; max-height: 260px; overflow: auto; margin-top: 6px; }
-.group-pick__opt { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px; text-align: left; width: 100%; }
-.group-pick__opt:hover { background: var(--color-bg-hover); }
-.group-pick__opt.is-active { background: var(--color-bg-active, var(--color-bg-hover)); }
-.group-pick__name { flex: 1; font-size: 13px; line-height: 18px; color: var(--color-ink); }

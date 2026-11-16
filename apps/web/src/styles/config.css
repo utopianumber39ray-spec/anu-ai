@@ -110,10 +110,25 @@
 .cfg-meter__track { height: 6px; border-radius: var(--radius-full); background: var(--color-bg-tertiary); overflow: hidden; }
 .cfg-meter__track span { display: block; height: 100%; border-radius: inherit; background: var(--bot-action, var(--color-primary)); }
 
+/* ---------- routine composer: one focused dialog ---------- */
+.routine-modal { width: 460px; max-width: 100%; }
+.routine-modal__form { display: flex; flex-direction: column; min-height: 0; }
+.routine-modal__body { display: flex; flex-direction: column; gap: 16px; padding: 16px; overflow-y: auto; scrollbar-width: thin; }
+.routine-modal__body .text-input { width: 100%; }
+.routine-modal__when { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: end; }
+.routine-bots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.routine-bots__opt {
+  display: flex; align-items: center; gap: 8px; min-width: 0; height: 42px; padding: 0 10px; border-radius: 10px;
+  background: var(--color-bg-tertiary); box-shadow: var(--color-border-tertiary) 0 0 0 0.5px inset; text-align: left;
+  transition: background-color 120ms, box-shadow 120ms;
+}
+.routine-bots__opt:hover { background: var(--color-bg-hover); }
+.routine-bots__opt.is-active { background: var(--color-bg-elevated); box-shadow: var(--color-border-focus) 0 0 0 1px inset; }
+.routine-bots__opt .bot-avatar { flex-shrink: 0; }
+.routine-bots__name { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; line-height: 18px; color: var(--color-text-primary); }
+
 /* ---------- details panel: header gear, library, tasks ---------- */
 .details__gear { margin-right: auto; }
-.routine-editor__schedule { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-.routine-editor__schedule > :only-child, .routine-editor__schedule > :nth-last-child(2):first-child { grid-column: span 1; }
 .lib-crumbs { display: flex; align-items: center; gap: 2px; min-width: 0; overflow: hidden; white-space: nowrap; }
 .lib-crumbs .link-btn { padding: 2px 4px; margin: -2px 0; }
 .lib-crumbs__part { display: inline-flex; align-items: center; gap: 2px; min-width: 0; }
@@ -164,11 +179,9 @@
 .routine-item__bot { display: inline-flex; align-items: center; gap: 4px; }
 .routine-manager .cfg-item__sub { display: flex; align-items: center; flex-wrap: wrap; }
 .routine-manager .cfg-item__text { min-width: 0; }
-.tasks-view__inner > .cfg-editor { margin-bottom: 18px; }
 .tasks-view__inner > .routine-manager { padding-bottom: 20px; margin-bottom: 20px; border-bottom: 0.5px solid var(--color-border-tertiary); }
+.tasks-view__inner > .tasks-activity { display: flex; flex-direction: column; gap: 12px; }
 .routine-composer__open { flex-shrink: 0; }
-.routine-composer .text-input { width: 100%; }
-.routine-composer .routine-editor__schedule { align-items: end; }
 .tasks-view__scroll { flex: 1 1 0; min-height: 0; overflow-y: auto; }
 .tasks-view__inner { max-width: 720px; margin: 0 auto; padding: 20px 20px 40px; }
 .tasks-empty { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 72px 24px; text-align: center; color: var(--color-text-primary); }
@@ -231,7 +244,8 @@
   .tasks-view__header-actions .segmented { order: 2; width: 100%; }
   .tasks-view__header-actions .segmented button { flex: 1; }
   .tasks-view__header-actions .cfg-btn { margin-right: auto; }
-  .routine-editor__schedule { grid-template-columns: 1fr; }
+  .routine-modal__when { grid-template-columns: 1fr; }
+  .routine-bots { grid-template-columns: 1fr; }
 }
 
 .app-settings.is-mobile .app-settings__nav { position: relative; width: 100%; padding: 16px 12px; border-right: 0; }

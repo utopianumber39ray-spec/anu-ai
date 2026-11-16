@@ -67,7 +67,7 @@ export function TasksView() {
   const tasks = useTasks();
   const routines = useRoutines();
   const [filter, setFilter] = useState<Filter>('open');
-  const agentBots = useMemo(() => bots.filter(bot => bot.kind !== 'room'), [bots]);
+  const agentBots = bots;
   const byId = useMemo(() => new Map(bots.map(bot => [bot.id, bot])), [bots]);
   const counts = useMemo(() => ({ open: tasks?.filter(task => task.state !== 'done').length ?? 0, done: tasks?.filter(task => task.state === 'done').length ?? 0 }), [tasks]);
   const shown = useMemo(() => sortTasks((tasks ?? []).filter(task => filter === 'all' || (filter === 'done' ? task.state === 'done' : task.state !== 'done'))), [tasks, filter]);
@@ -75,7 +75,10 @@ export function TasksView() {
     <header className="tasks-view__header"><MobileBackButton /><div className="tasks-view__title">المهام</div><div className="segmented" role="tablist" aria-label="تصفية المهام">{([['open', `قيد التنفيذ${counts.open ? ` ${counts.open}` : ''}`], ['done', 'المكتملة'], ['all', 'الكل']] as [Filter, string][]).map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={filter === id} className={filter === id ? 'is-active' : ''} onClick={() => setFilter(id)}>{label}</button>)}</div></header>
     <div className="tasks-view__scroll"><div className="tasks-view__inner">
       <section className="routine-manager" aria-label="المهام المجدولة"><div className="cfg-page__head"><div><div className="cfg-page__title">المهام المجدولة</div><div className="cfg-page__sub">أنشئ تذكيراً أو مهمة متكررة، وتنفذ في محادثة الوكيل.</div></div><RoutineComposer bots={agentBots} /></div>{routines === null ? <div className="cfg-empty">جارٍ تحميل المهام المجدولة…</div> : routines.length > 0 && <div className="task-list">{routines.map(routine => <RoutineRow key={routine.id} routine={routine} bot={byId.get(routine.botId)} />)}</div>}</section>
-      <section className="tasks-activity" aria-label="نشاط الوكلاء">{tasks === null ? <div className="cfg-empty">جارٍ التحميل…</div> : shown.length === 0 ? <div className="tasks-empty"><Glyph name="tasks" size={28} opacity={0.35} /><div className="tasks-empty__title">{filter === 'done' ? 'لا توجد مهام مكتملة بعد' : 'لا توجد مهام قيد التنفيذ'}</div><div className="tasks-empty__sub">اطلب المهمة من الوكيل في المحادثة. يظهر هنا ما انتهى منه وما يزال يعمل عليه.</div></div> : <div className="task-list">{shown.map(task => <TaskRow key={task.id} task={task} bot={byId.get(task.botId)} />)}</div>}</section>
+      <section className="tasks-activity" aria-label="مهام المحادثة">
+        <div className="cfg-page__head"><div><div className="cfg-page__title">مهام المحادثة</div><div className="cfg-page__sub">ما ينفّذه الوكلاء الآن وما اكتمل من مهام داخل محادثاتهم.</div></div></div>
+        {tasks === null ? <div className="cfg-empty">جارٍ التحميل…</div> : shown.length === 0 ? <div className="tasks-empty"><Glyph name="tasks" size={28} opacity={0.35} /><div className="tasks-empty__title">{filter === 'done' ? 'لا توجد مهام مكتملة بعد' : 'لا توجد مهام قيد التنفيذ'}</div><div className="tasks-empty__sub">اطلب المهمة من الوكيل في المحادثة. يظهر هنا ما انتهى منه وما يزال يعمل عليه.</div></div> : <div className="task-list">{shown.map(task => <TaskRow key={task.id} task={task} bot={byId.get(task.botId)} />)}</div>}
+      </section>
     </div></div>
   </main>;
 }
