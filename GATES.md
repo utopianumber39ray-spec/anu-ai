@@ -102,3 +102,8 @@
 - [x] G25: مقارنة موثقة بالمستودع الأصلي تغطي الوظائف والحالات الأساسية، وتبقى الاختلافات مقصودة ومطلوبة دون إعادة العناصر التي حذفها المستخدم.
   CHECK: `node scripts/verify-reference-parity.mjs`
   EXPECT: `ANU_REFERENCE_PARITY_VERIFIED`
+
+- [x] G26: محرك DSH يعمل خلف علم `ANU_AGENT_ENGINE=dsh`؛ رسالة حقيقية تمر عبر SDK JSON-RPC وتُحفظ كرد نموذج فعلي، مع سياسة أدوات fail-closed وترجمة أحداث بلا `Steps`، بينما يبقى `current` هو الافتراضي.
+  CHECK: `npm test` (وحدة الترجمة والسياسة) ثم تشغيل خادم بـ`ANU_AGENT_ENGINE=dsh` و`node scripts/verify-dsh-engine.mjs`
+  EXPECT: `ANU_SERVER_TESTS_VERIFIED` و`DSH_ENGINE_LIVE_VERIFIED`.
+  ملاحظة (2026-11-17): DSH مُثبّت عند `ca33fd68` ومبني بالكامل، ويوجَّه إلى جسر النموذج المحلي عبر `config/dsh-local-bridge.patch.yml`. تحققت من رحلة رسالة واحدة حقيقية فقط؛ **تكافؤ السيناريوهات الاثني عشر في `PLAN.md` §12 لم يُثبت بعد**، لذلك لا يجوز جعل DSH افتراضياً ولا الادعاء بأنه يغطي البحث/الجدولة/الأهداف/المرفقات كما يغطيها المحرك الحالي.

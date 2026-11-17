@@ -1,7 +1,7 @@
 import { REACTION_EMOJIS, type ReactionEmoji } from '@anu/shared';
 import type { Store } from './db.js';
 import type { HostServices } from './host.js';
-import { Sandbox } from './harness/sandbox.js';
+import type { AgentEngine, AgentMessage, AgentRunArgs } from './harness/engine.js';
 import { extractLearnedMemories } from './memory.js';
 import { createRoutine } from './routines.js';
 
@@ -13,7 +13,7 @@ export class Harness {
 
   constructor(
     private readonly store: Store,
-    readonly sandbox: Sandbox,
+    readonly engine: AgentEngine,
     private readonly host: HostServices,
     private readonly concurrency = 2,
   ) {}
@@ -31,7 +31,7 @@ export class Harness {
   async close() {
     this.stopping = true;
     for (const taskId of this.queue) this.finishCancelled(taskId);
-    for (const taskId of this.active) this.sandbox.cancel(taskId);
+    for (const taskId of this.active) this.engine.cancel(taskId);
     for (let attempt = 0; attempt < 200 && this.active.size; attempt++) {
       await new Promise(resolve => setTimeout(resolve, 10));
     }
@@ -50,7 +50,7 @@ export class Harness {
     if (!task || !['queued', 'running'].includes(task.status)) return;
     this.store.requestCancel(task.userId, task.id);
     if (task.status === 'queued') this.finishCancelled(taskId);
-    else this.sandbox.cancel(taskId);
+    else this.engine.cancel(taskId);
     this.pump();
   }
 
@@ -118,7 +118,7 @@ export class Harness {
           instructions: agent.instructions, tools: agent.tools,
         },
       };
-      const onEvent = (message: Parameters<Parameters<Sandbox['run']>[2]>[0]) => {
+      const onEvent = (message: AgentMessage) => {
         if (message.type !== 'event') return;
         this.store.event(taskId, message.kind as 'step', String(message.title), String(message.detail ?? ''), String(message.status ?? 'active') as 'active' | 'done' | 'error');
         this.store.updateTask(taskId, 'running', String(message.currentStep ?? message.title ?? 'يعمل الآن'), Number(message.progress ?? 0));
@@ -141,6 +141,7 @@ export class Harness {
       const maxAttempts = task.mode === 'goal' ? task.maxGoalAttempts : 1;
       let previousResult = '';
       let finalResult = '';
+      let finalCitations: { url: string; title?: string }[] = [];
       for (let attempt = 1; attempt <= maxAttempts; attempt++) {
         if (this.store.taskById(taskId)?.cancelRequested) throw new Error('CANCELLED');
         if (task.mode === 'goal') {
@@ -150,16 +151,17 @@ export class Harness {
         const output = await this.runSandbox(taskId, { ...payload, previousResult }, onEvent, onHostCall, { userId: task.userId, agentId: agent.id });
         for (const artifact of output.artifacts) this.store.addArtifact(task.userId, taskId, artifact.name, artifact.mimeType, artifact.content, 'output', artifact.encoding);
         finalResult = output.result;
+        finalCitations = output.citations;
         if (task.mode !== 'goal') break;
-        const review = await this.runSandbox(taskId, { ...payload, goalReview: true, previousResult: output.result, history: [], skills: [], memories: [], attachments: [] }, () => {}, onHostCall, { userId: task.userId, agentId: agent.id });
+        const review = await this.runSandbox(taskId, { ...payload, goalReview: true, previousResult: output.result, confirmedArtifacts: output.artifacts, history: [], skills: [], memories: [], attachments: [] }, () => {}, onHostCall, { userId: task.userId, agentId: agent.id });
         const verdict = JSON.parse(review.result) as { complete: boolean; reason: string };
         this.store.event(taskId, 'step', verdict.complete ? 'تحقق الهدف' : `لم تكتمل المحاولة ${attempt}`, verdict.reason, verdict.complete ? 'done' : 'active');
         if (verdict.complete) break;
         previousResult = output.result;
         if (attempt === maxAttempts) throw new Error(`GOAL_ATTEMPTS_EXHAUSTED:${verdict.reason}`);
       }
+      this.store.addMessage(task.userId, task.agentId, taskId, 'agent', finalResult, task.conversationId, null, finalCitations);
       this.store.updateTask(taskId, 'completed', 'اكتمل العمل', 100, finalResult);
-      this.store.addMessage(task.userId, task.agentId, taskId, 'agent', finalResult, task.conversationId);
       void extractLearnedMemories({ store: this.store, host: this.host, userId: task.userId, agentId: task.agentId, taskId, conversationId: task.conversationId })
         .catch(error => console.warn('ANU_MEMORY_LEARNING_FAILED', error instanceof Error ? error.message : String(error)));
     } catch (error) {
@@ -176,10 +178,10 @@ export class Harness {
     }
   }
 
-  private async runSandbox(...args: Parameters<Sandbox['run']>): ReturnType<Sandbox['run']> {
+  private async runSandbox(...args: AgentRunArgs): Promise<Awaited<ReturnType<AgentEngine['run']>>> {
     for (let attempt = 0; attempt < 5; attempt++) {
       try {
-        return await this.sandbox.run(...args);
+        return await this.engine.run(...args);
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         if (!message.includes('Creating new namespace failed: Resource temporarily unavailable') || attempt === 4) throw error;

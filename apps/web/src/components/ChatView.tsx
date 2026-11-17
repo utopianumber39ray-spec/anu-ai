@@ -42,7 +42,7 @@ export function ChatView() {
         <MobileBackButton />
         <span className="chat__pill-anchor">
           <button type="button" className="chat__pill" onClick={() => set({ detailsOpen: true })} aria-label={`بروفايل ${displayName(bot)}`} title="فتح بروفايل البوت">
-            <BotAvatarFor bot={bot} size={24} /><span className="chat__pill-name">{displayName(bot)}</span>
+            <BotAvatarFor bot={bot} size={24} working={!!live?.isRunning} /><span className="chat__pill-name">{displayName(bot)}</span>
           </button>
         </span>
         <div className="chat__header-right">

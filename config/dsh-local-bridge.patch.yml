@@ -1,0 +1,30 @@
+# DSH profile patch: route all model calls to the local OpenAI-compatible bridge
+# at http://127.0.0.1:8120/v1 (model moonshotai/kimi-k3.1-pro).
+# Disable the direct DeepSeek adapter so no deepseek-official route is registered.
+- id: llm-deepseek
+  disabled: true
+
+# Mount/configure the pi-ai multi-provider adapter with one hand-declared route.
+- id: llm-pi-ai
+  config:
+    providers:
+      kimi-local:
+        displayName: Local Kimi bridge
+        apiKeyEnv: DSH_LOCAL_BRIDGE_KEY
+        api: openai-completions
+        baseURL: http://127.0.0.1:8120/v1
+        compat:
+          supportsDeveloperRole: false
+          maxTokensField: max_tokens
+        models:
+          - id: moonshotai/kimi-k3.1-pro
+            name: Kimi K3.1 Pro (local bridge)
+            contextWindow: 262144
+            maxTokens: 8192
+
+# Default route used by headless (it reads agentDefaultModel.currentSelection()).
+# The SDK profile overrides this per-session through initialize.provider/model.
+- id: agent-default-model
+  config:
+    provider: kimi-local
+    model: moonshotai/kimi-k3.1-pro

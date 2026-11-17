@@ -8,6 +8,8 @@ import { Store } from './db.js';
 import { Harness } from './harness.js';
 import { HostServices } from './host.js';
 import { Sandbox, type SandboxMode } from './harness/sandbox.js';
+import { CurrentEngine, type AgentEngine } from './harness/engine.js';
+import { DshEngine, dshConfigFromEnv } from './harness/dsh-engine.js';
 import { conversationMessages, createConversation, exportConversation, getConversation, listConversations, updateConversation } from './conversations.js';
 import { createSkill, deleteSkill, getSkill, listSkills, updateSkill } from './skills.js';
 import { deleteRoutine, getRoutine, listRoutines, RoutineScheduler, runRoutine as runRoutineRecord, updateRoutine } from './routines.js';
@@ -26,6 +28,7 @@ export interface AppOptions {
   taskTimeoutMs?: number;
   concurrency?: number;
   sandboxMode?: SandboxMode;
+  agentEngine?: 'current' | 'dsh';
   webRoot?: string;
 }
 
@@ -42,7 +45,13 @@ export async function createApp(options: AppOptions = {}) {
     options.taskTimeoutMs ?? duration(env.ANU_TASK_TIMEOUT_MS, 15 * 60_000),
     options.sandboxMode ?? 'auto',
   );
-  const harness = new Harness(store, sandbox, host, options.concurrency ?? 2);
+  const engineName = options.agentEngine ?? env.ANU_AGENT_ENGINE ?? 'current';
+  if (engineName !== 'current' && engineName !== 'dsh') throw new Error('INVALID_AGENT_ENGINE');
+  const engine: AgentEngine = engineName === 'dsh'
+    ? new DshEngine(sandbox, dshConfigFromEnv(env))
+    : new CurrentEngine(sandbox);
+  const harness = new Harness(store, engine, host, options.concurrency ?? 2);
+  console.log('ANU_AGENT_ENGINE', engineName);
   harness.recover();
   const runRoutineTask = (routine: RoutineInput & { id: string; userId: string; agentId: string }) => {
     if (!store.agent(routine.userId, routine.agentId)) return null;

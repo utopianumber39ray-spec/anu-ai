@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import type { AvatarColor, AvatarShape, Bot } from '@shared/types';
+import type { AvatarColor, AvatarShape } from '@shared/types';
 import { BotAvatar, PICKER_SHAPES, SHAPE_LABELS } from '../../avatar/BotAvatar';
 import { api } from '../../lib/api';
 import { COLOR_LABELS, COLOR_ORDER, palette } from '../../lib/colors';
@@ -16,7 +16,6 @@ export function CreateBotModal() {
   const [job, setJob] = useState('');
   const [shape, setShape] = useState<AvatarShape>('hexa');
   const [color, setColor] = useState<AvatarColor>('orange');
-  const [mode, setMode] = useState<Bot['mode']>('personal');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const close = useCallback(() => setModal(null), [setModal]);
@@ -26,7 +25,7 @@ export function CreateBotModal() {
     if (!canCreate) return;
     setBusy(true); setError(null);
     try {
-      const { bot } = await api.createBot({ name: name.trim(), description: job.trim(), avatarShape: shape, avatarColor: color, mode });
+      const { bot } = await api.createBot({ name: name.trim(), description: job.trim(), avatarShape: shape, avatarColor: color, mode: 'personal' });
       const st = useStore.getState();
       st.set({ bots: st.bots.some((b) => b.id === bot.id) ? st.bots : [...st.bots, bot] });
       st.selectBot(bot.id);
@@ -73,16 +72,6 @@ export function CreateBotModal() {
                 ))}
               </div>
             ))}
-          </div>
-          <div className="mode-pick" role="radiogroup" aria-label="نوع البوت">
-            <button type="button" role="radio" aria-checked={mode === 'personal'} className={`mode-pick__opt${mode === 'personal' ? ' is-active' : ''}`} onClick={() => setMode('personal')}>
-              <span className="mode-pick__title">مساعد شخصي</span>
-              <span className="mode-pick__sub">يعمل لصالحك ومع تطبيقاتك</span>
-            </button>
-            <button type="button" role="radio" aria-checked={mode === 'teammate'} className={`mode-pick__opt${mode === 'teammate' ? ' is-active' : ''}`} onClick={() => setMode('teammate')}>
-              <span className="mode-pick__title">زميل في الفريق</span>
-              <span className="mode-pick__sub">يعمل مع فريقك بالكامل</span>
-            </button>
           </div>
           {error && <div className="card__error">{error}</div>}
         </div>

@@ -77,7 +77,7 @@ assert.match(component, /FROSTLING_VIEWBOX/, 'Frostlings viewBox drives the SVG'
 assert.match(component, /\.\.\/styles\/avatar\.css/, 'Avatar styles are loaded without main.tsx changes');
 
 const css = readFileSync('apps/web/src/styles/avatar.css', 'utf8');
-for (const animation of ['avatar-float', 'avatar-blink', 'avatar-react', 'avatar-speaking', 'avatar-talk']) {
+for (const animation of ['avatar-float', 'avatar-blink', 'avatar-react', 'avatar-speaking', 'avatar-talk', 'avatar-working']) {
   assert.ok(css.includes(`@keyframes ${animation}`), `${animation} exists`);
 }
 assert.match(css, /@media \(prefers-reduced-motion: reduce\)/, 'Reduced motion is respected');

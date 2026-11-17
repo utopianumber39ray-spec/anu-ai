@@ -147,5 +147,5 @@ export function Transcript({ bot, rows, live, loaded, sentSeq }: Props) {
   </div></div>{showJump && <button type="button" className="jump-btn" onClick={jump} aria-label="الانتقال إلى الأسفل"><Icon name="arrow_down" size={16} /></button>}</div>;
 }
 function EmptyChat({ bot }: { bot: Bot }) {
-  return <div className="empty-chat"><BotAvatarFor bot={bot} size={72} /><div className="empty-chat__title">{bot.name}</div><div className="empty-chat__sub">{bot.description || (bot.mode === 'teammate' ? 'بوت للفريق بأكمله. امنحه مهمة وسيتابعها حتى إنجازها.' : 'مساعدك الشخصي. امنحه مهمة وسيتابعها حتى إنجازها.')}</div></div>;
+  return <div className="empty-chat"><BotAvatarFor bot={bot} size={72} /><div className="empty-chat__title">{bot.name}</div><div className="empty-chat__sub">{bot.description || 'مساعدك الشخصي. امنحه مهمة وسيتابعها حتى إنجازها.'}</div></div>;
 }

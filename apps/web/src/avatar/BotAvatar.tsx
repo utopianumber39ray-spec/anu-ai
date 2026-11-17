@@ -48,14 +48,18 @@ interface Props {
   title?: string;
   speaking?: boolean;
   reacting?: boolean;
+  /** True while the bot is executing a task; drives the thinking face and pulse. */
+  working?: boolean;
   expression?: AvatarExpression;
 }
 
 const OVERDRAW = 55.2 / 36;
 
-export function BotAvatar({ shape, color, size, star, ring, className, title, speaking, reacting, expression }: Props) {
+export function BotAvatar({ shape, color, size, star, ring, className, title, speaking, reacting, working, expression }: Props) {
   const avatarName = resolveCharacter(shape);
-  const selectedExpression = expression ?? DEFAULT_AVATAR_EXPRESSIONS[avatarName];
+  // Expressions follow what the bot is actually doing; an explicit expression still wins.
+  const selectedExpression = expression
+    ?? (reacting ? 'starry' : speaking ? 'wide-eyed' : working ? 'curious' : DEFAULT_AVATAR_EXPRESSIONS[avatarName]);
   // Every face is traced directly from the reference sheet, so eyes already sit
   // in the character's native coordinates and need no placement transform.
   const face = getAvatarFace(avatarName, selectedExpression);
@@ -69,7 +73,7 @@ export function BotAvatar({ shape, color, size, star, ring, className, title, sp
     height: size,
     '--avatar-delay': `${-PICKER_SHAPES.indexOf(avatarName) * 0.53}s`,
   } as CSSProperties;
-  const classes = ['bot-avatar', speaking && 'is-speaking', reacting && 'is-reacting', className].filter(Boolean).join(' ');
+  const classes = ['bot-avatar', speaking && 'is-speaking', reacting && 'is-reacting', working && 'is-working', className].filter(Boolean).join(' ');
   return (
     <span className={classes} style={style} title={title} role="img" aria-label={title} data-avatar-expression={selectedExpression}>
       <span className="bot-avatar__motion" style={{ position: 'absolute', left: -off, top: -off, width: draw, height: draw }}>
@@ -95,14 +99,15 @@ export function BotAvatar({ shape, color, size, star, ring, className, title, sp
   );
 }
 
-export function BotAvatarFor({ bot, size, star, className, speaking, reacting, expression }: {
+export function BotAvatarFor({ bot, size, star, className, speaking, reacting, working, expression }: {
   bot: Pick<Bot, 'avatarShape' | 'avatarColor' | 'name'> & { isPrimary?: boolean };
   size: number;
   star?: boolean;
   className?: string;
   speaking?: boolean;
   reacting?: boolean;
+  working?: boolean;
   expression?: AvatarExpression;
 }) {
-  return <BotAvatar shape={bot.avatarShape} color={bot.avatarColor} size={size} star={star} className={className} title={bot.name} speaking={speaking} reacting={reacting} expression={expression} />;
+  return <BotAvatar shape={bot.avatarShape} color={bot.avatarColor} size={size} star={star} className={className} title={bot.name} speaking={speaking} reacting={reacting} working={working} expression={expression} />;
 }
