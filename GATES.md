@@ -85,3 +85,20 @@
 - [x] G21: النموذج الحقيقي ينجح في حساب يومي وإنشاء Markdown وتنزيل محتواه وإنشاء موعد بعد ساعة وحذفه وإعادة الصورة والفيديو دون تغيير، ويعمل أيضاً عبر نفق HTTPS.
   CHECK: `node scripts/verify-live-agent.mjs` ثم `ANU_LIVE_SCENARIO=smoke ANU_LIVE_BASE_URL=<tunnel> node scripts/verify-live-agent.mjs`
   EXPECT: `ANU_LIVE_DAILY_VERIFIED` ثم `ANU_LIVE_SMOKE_VERIFIED`.
+
+- [x] G22: رحلة تدقيق شاملة تفتح قائمة الوكلاء والمحادثة والبروفايل والإعدادات وإنشاء وكيل والبحث والمهام والمكالمة ومعاينات المرفقات على الهاتف والحاسوب، وتفحص الأخطاء والتجاوب والتفاعلات ولوحة المفاتيح.
+  CHECK: `CHROME_BIN=/usr/bin/chromium npm run test:ui && CHROME_BIN=/usr/bin/chromium node apps/web/scripts/audit-product.mjs`
+  EXPECT: `ANU_UI_VERIFIED` و`ANU_COMPUTER_VERIFIED` و`ANU_PRODUCT_AUDIT_VERIFIED`
+
+- [x] G23: تدقيق 320px وتكبير 200% والوضع الداكن وأسماء عناصر التحكم والتركيز وعدم وجود تمرير أفقي أو أخطاء شبكة/console غير متوقعة ينجح في الشاشات المشمولة، وأهداف اللمس الرئيسية على الهاتف لا تقل عن 44px.
+  CHECK: `CHROME_BIN=/usr/bin/chromium node apps/web/scripts/audit-product.mjs`
+  EXPECT: `ANU_PRODUCT_AUDIT_VERIFIED`
+
+- [x] G24: مهام إنتاجية حقيقية عبر النموذج تشمل بحثاً موثقاً وكتابة ملف وتلخيص مرفق ومحادثة بسياق وجدولة فعلية وهدفاً متعدد الخطوات ووسائط، مع التحقق من النتائج والملفات وعدم قبول الادعاءات دون أدوات.
+  CHECK: `node scripts/verify-productive-agent.mjs`
+  EXPECT: `ANU_PRODUCTIVE_LIVE_VERIFIED`
+  ملاحظة تحقق (2026-11-17): أُعيد تشغيل الفحص فعلياً على البناء الحالي عبر جسر النموذج المحلي `moonshotai/kimi-k3.1-pro`، فنجحت الفحوص السبع وطُبعت `ANU_PRODUCTIVE_LIVE_VERIFIED`؛ مشكلة `MODEL_MAX_STEPS` الموثقة سابقاً في `PLAN.md` §10 لم تعد تظهر. هذه نتيجة تشغيل حقيقية وليست افتراضاً، ويجب إعادة الفحص بعد أي تغيير في المحرك أو النموذج.
+
+- [x] G25: مقارنة موثقة بالمستودع الأصلي تغطي الوظائف والحالات الأساسية، وتبقى الاختلافات مقصودة ومطلوبة دون إعادة العناصر التي حذفها المستخدم.
+  CHECK: `node scripts/verify-reference-parity.mjs`
+  EXPECT: `ANU_REFERENCE_PARITY_VERIFIED`
