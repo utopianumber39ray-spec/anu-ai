@@ -9,7 +9,6 @@ import { useConfigUI, useVersion } from '../../configStore';
 import { useStore } from '../../store';
 import { Glyph } from './glyphs';
 import { Icon } from '../Icon';
-import { MobileBackButton } from '../MobileBackButton';
 import { ConfirmButton, nextRunLabel } from './ui';
 import './ui';
 
@@ -104,7 +103,7 @@ export function TasksView() {
   const counts = useMemo(() => ({ open: tasks?.filter(task => task.state !== 'done').length ?? 0, done: tasks?.filter(task => task.state === 'done').length ?? 0 }), [tasks]);
   const shown = useMemo(() => sortTasks((tasks ?? []).filter(task => filter === 'all' || (filter === 'done' ? task.state === 'done' : task.state !== 'done'))), [tasks, filter]);
   return <main className="chat tasks-view">
-    <header className="tasks-view__header"><div className="tasks-view__title"><Glyph name="tasks" size={18} /> المهام</div><div className="segmented" role="tablist" aria-label="تصفية المهام">{([['open', `قيد التنفيذ${counts.open ? ` ${counts.open}` : ''}`], ['done', 'المكتملة'], ['all', 'الكل']] as [Filter, string][]).map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={filter === id} className={filter === id ? 'is-active' : ''} onClick={() => setFilter(id)}>{label}</button>)}</div><button type="button" className="tasks-view__exit icon-btn icon-btn--bordered" onClick={() => useConfigUI.getState().setView('chat')} aria-label="إغلاق المهام" title="إغلاق المهام"><Icon name="close" size={16} /></button><MobileBackButton /></header>
+    <header className="tasks-view__header"><div className="tasks-view__title"><Glyph name="tasks" size={18} /> المهام</div><div className="segmented" role="tablist" aria-label="تصفية المهام">{([['open', `قيد التنفيذ${counts.open ? ` ${counts.open}` : ''}`], ['done', 'المكتملة'], ['all', 'الكل']] as [Filter, string][]).map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={filter === id} className={filter === id ? 'is-active' : ''} onClick={() => setFilter(id)}>{label}</button>)}</div><button type="button" className="tasks-view__exit icon-btn icon-btn--bordered" onClick={() => { useConfigUI.getState().setView('chat'); useStore.getState().closeMobileChat(); }} aria-label="إغلاق المهام" title="إغلاق المهام"><Icon name="close" size={16} /></button></header>
     <div className="tasks-view__scroll"><div className="tasks-view__inner">
       <section className="routine-manager" aria-label="المهام المجدولة"><div className="cfg-page__head"><div><div className="cfg-page__title">المهام المجدولة</div><div className="cfg-page__sub">اطلب الجدولة من الوكيل في المحادثة؛ تظهر هنا مواعيدها واستمراريتها.</div></div></div>{routines === null ? <div className="cfg-empty">جارٍ تحميل المهام المجدولة…</div> : routines.length > 0 ? <div className="task-list">{routines.map(routine => <RoutineRow key={routine.id} routine={routine} bot={byId.get(routine.botId)} />)}</div> : <div className="cfg-empty">لا توجد مهام مجدولة. اطلب من وكيلك مثلاً: «ذكّرني بهذا كل يوم الساعة 9».</div>}</section>
       <section className="tasks-activity" aria-label="مهام المحادثة">

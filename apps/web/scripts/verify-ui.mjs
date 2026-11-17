@@ -252,7 +252,7 @@ try {
   }
   assert.equal(await page.getByRole('dialog', { name: 'الإعدادات', exact: true }).count(), 0);
   await page.screenshot({ path: resolve(shots, 'phone-tasks.png'), fullPage: true, animations: 'disabled' });
-  await page.getByRole('button', { name: 'العودة إلى البوتات', exact: true }).click();
+  await page.getByRole('button', { name: 'إغلاق المهام', exact: true }).click();
   assert.equal(await page.locator('.agent-bubble').count(), 0, 'Agent bubble is opt-in');
   const mobileSettings = await openSettings(page);
   await mobileSettings.waitFor({ state: 'visible' });

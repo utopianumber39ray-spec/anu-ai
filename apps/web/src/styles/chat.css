@@ -114,7 +114,7 @@
 .notice.is-error { background: var(--color-danger-bg); color: var(--color-danger-text); }
 
 /* ---------- live activity line ---------- */
-.activity-line { display: flex; align-items: center; gap: 8px; padding: 2px 4px; font-size: 14px; line-height: 20px; letter-spacing: 0.14px; }
+.activity-line { display: flex; flex-direction: row-reverse; align-items: center; gap: 8px; padding: 2px 4px; font-size: 14px; line-height: 20px; letter-spacing: 0.14px; }
 .activity-line__mark { display: inline-flex; animation: bob 2.4s ease-in-out infinite; }
 .activity-line__time { color: var(--color-text-tertiary); }
 .shimmer {
@@ -221,8 +221,8 @@ a.bubble__attachment:hover { text-decoration: underline; text-underline-offset: 
 .app.is-mobile-layout .details { position: absolute; inset: 0; z-index: 20; width: 100%; max-width: 100%; border-left: 0; }
 .app.is-mobile-layout .tasks-view__header { height: auto; min-height: 60px; padding: 12px; flex-wrap: wrap; }
 .app.is-mobile-layout .tasks-view .chat__back { position: static; flex-shrink: 0; order: 3; margin-left: auto; }
-.tasks-view__exit { display: none; }
-.app:not(.is-mobile-layout) .tasks-view__exit { display: inline-flex; flex-shrink: 0; }
+.tasks-view__exit { display: inline-flex; flex-shrink: 0; }
+.app.is-mobile-layout .tasks-view__exit { width: 44px; height: 44px; }
 .app.is-mobile-layout .bot-row { animation: mobile-row-in 240ms var(--ease-out) both; }
 
 .app.is-mobile-preview { position: relative; top: max(0px, calc((100dvh - 844px) / 2)); width: min(390px, 100%); height: min(844px, 100dvh); margin: 0 auto; border-radius: 24px; box-shadow: 0 24px 80px #00000055; }
