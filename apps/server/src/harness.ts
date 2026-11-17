@@ -193,7 +193,9 @@ export class Harness {
 function friendlyError(error: unknown) {
   const message = error instanceof Error ? error.message : String(error);
   if (message.includes('Creating new namespace failed: Resource temporarily unavailable')) return 'تعذر بدء المساحة المعزولة بسبب ضغط مؤقت على موارد الخادم. أعد المحاولة بعد قليل.';
-  if (message === 'TASK_TIMEOUT') return 'انتهت المهلة قبل اكتمال المهمة. جرّب طلبًا أقصر.';
+  if (message === 'TASK_TIMEOUT') return 'استغرقت المهمة وقتاً أطول من الحد الأقصى. يمكنك متابعة النتيجة أو طلب استكمالها في رسالة جديدة.';
+  if (message === 'MODEL_REQUEST_TIMEOUT') return 'تأخر النموذج في الرد. أعد المحاولة بعد قليل؛ لم تنقطع محادثتك.';
+  if (message === 'SEARCH_REQUEST_TIMEOUT') return 'تأخر البحث أكثر من المتوقع. أعد المحاولة أو اطلب الإجابة دون بحث.';
   if (message === 'MODEL_NOT_CONFIGURED') return 'النموذج غير مهيأ على الخادم.';
   if (message === 'WEB_NOT_CONFIGURED') return 'البحث غير مهيأ على هذا الخادم.';
   if (message === 'MODEL_MAX_STEPS') return 'تجاوزت المهمة الحد الأقصى لخطوات النموذج.';

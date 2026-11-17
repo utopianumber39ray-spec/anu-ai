@@ -65,7 +65,7 @@
 }
 .account__name { font-size: 14px; font-weight: 500; line-height: 20px; letter-spacing: 0.14px; color: var(--color-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-.app.is-mobile-layout .sidebar__titlebar { justify-content: flex-start; gap: 8px; }
+.app.is-mobile-layout .sidebar__titlebar { direction: ltr; justify-content: flex-start; gap: 8px; }
 .app.is-mobile-layout .sidebar__controls { gap: 6px; margin-left: auto; }
 .app.is-mobile-layout .sidebar__account { flex-shrink: 0; }
 .app.is-mobile-layout .sidebar__account .account { padding-right: 0; }

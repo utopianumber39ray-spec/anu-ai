@@ -88,7 +88,7 @@ try {
     assert.ok(g.eyes.x >= 52 && g.eyes.x + g.eyes.w <= 92,
       `bloom.${g.expr}: eyes clear of side notches (got ${g.eyes.x.toFixed(1)}..${(g.eyes.x + g.eyes.w).toFixed(1)})`);
     assert.ok(g.eyes.y >= 68 && g.eyes.y + g.eyes.h <= 94,
-      `bloom.${g.expr}: eyes within flower centre vertically`);
+      `bloom.${g.expr}: eyes within flower centre vertically (got ${g.eyes.y.toFixed(1)}..${(g.eyes.y + g.eyes.h).toFixed(1)})`);
   }
 
   // Clean, hand-authored cubic outlines: bounded curve count, no noisy 3+ decimal coordinates.

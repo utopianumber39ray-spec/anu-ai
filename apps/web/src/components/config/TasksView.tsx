@@ -8,7 +8,6 @@ import { useStore } from '../../store';
 import { Glyph } from './glyphs';
 import { Icon } from '../Icon';
 import { MobileBackButton } from '../MobileBackButton';
-import { RoutineComposer } from './RoutineComposer';
 import { nextRunLabel } from './ui';
 import './ui';
 
@@ -67,14 +66,13 @@ export function TasksView() {
   const tasks = useTasks();
   const routines = useRoutines();
   const [filter, setFilter] = useState<Filter>('open');
-  const agentBots = bots;
   const byId = useMemo(() => new Map(bots.map(bot => [bot.id, bot])), [bots]);
   const counts = useMemo(() => ({ open: tasks?.filter(task => task.state !== 'done').length ?? 0, done: tasks?.filter(task => task.state === 'done').length ?? 0 }), [tasks]);
   const shown = useMemo(() => sortTasks((tasks ?? []).filter(task => filter === 'all' || (filter === 'done' ? task.state === 'done' : task.state !== 'done'))), [tasks, filter]);
   return <main className="chat tasks-view">
-    <header className="tasks-view__header"><MobileBackButton /><div className="tasks-view__title">المهام</div><div className="segmented" role="tablist" aria-label="تصفية المهام">{([['open', `قيد التنفيذ${counts.open ? ` ${counts.open}` : ''}`], ['done', 'المكتملة'], ['all', 'الكل']] as [Filter, string][]).map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={filter === id} className={filter === id ? 'is-active' : ''} onClick={() => setFilter(id)}>{label}</button>)}</div></header>
+    <header className="tasks-view__header"><MobileBackButton /><div className="tasks-view__title"><Glyph name="bell" size={18} /> المهام</div><div className="segmented" role="tablist" aria-label="تصفية المهام">{([['open', `قيد التنفيذ${counts.open ? ` ${counts.open}` : ''}`], ['done', 'المكتملة'], ['all', 'الكل']] as [Filter, string][]).map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={filter === id} className={filter === id ? 'is-active' : ''} onClick={() => setFilter(id)}>{label}</button>)}</div></header>
     <div className="tasks-view__scroll"><div className="tasks-view__inner">
-      <section className="routine-manager" aria-label="المهام المجدولة"><div className="cfg-page__head"><div><div className="cfg-page__title">المهام المجدولة</div><div className="cfg-page__sub">أنشئ تذكيراً أو مهمة متكررة، وتنفذ في محادثة الوكيل.</div></div><RoutineComposer bots={agentBots} /></div>{routines === null ? <div className="cfg-empty">جارٍ تحميل المهام المجدولة…</div> : routines.length > 0 && <div className="task-list">{routines.map(routine => <RoutineRow key={routine.id} routine={routine} bot={byId.get(routine.botId)} />)}</div>}</section>
+      <section className="routine-manager" aria-label="المهام المجدولة"><div className="cfg-page__head"><div><div className="cfg-page__title">المهام المجدولة</div><div className="cfg-page__sub">اطلب الجدولة من الوكيل في المحادثة؛ تظهر هنا مواعيدها واستمراريتها.</div></div></div>{routines === null ? <div className="cfg-empty">جارٍ تحميل المهام المجدولة…</div> : routines.length > 0 ? <div className="task-list">{routines.map(routine => <RoutineRow key={routine.id} routine={routine} bot={byId.get(routine.botId)} />)}</div> : <div className="cfg-empty">لا توجد مهام مجدولة. اطلب من وكيلك مثلاً: «ذكّرني بهذا كل يوم الساعة 9».</div>}</section>
       <section className="tasks-activity" aria-label="مهام المحادثة">
         <div className="cfg-page__head"><div><div className="cfg-page__title">مهام المحادثة</div><div className="cfg-page__sub">ما ينفّذه الوكلاء الآن وما اكتمل من مهام داخل محادثاتهم.</div></div></div>
         {tasks === null ? <div className="cfg-empty">جارٍ التحميل…</div> : shown.length === 0 ? <div className="tasks-empty"><Glyph name="tasks" size={28} opacity={0.35} /><div className="tasks-empty__title">{filter === 'done' ? 'لا توجد مهام مكتملة بعد' : 'لا توجد مهام قيد التنفيذ'}</div><div className="tasks-empty__sub">اطلب المهمة من الوكيل في المحادثة. يظهر هنا ما انتهى منه وما يزال يعمل عليه.</div></div> : <div className="task-list">{shown.map(task => <TaskRow key={task.id} task={task} bot={byId.get(task.botId)} />)}</div>}
@@ -86,5 +84,5 @@ export function TasksIsland() {
   const view = useConfigUI(s => s.view);
   const tasks = useTasks();
   const waiting = tasks?.filter(task => task.state === 'needs_input').length ?? 0;
-  return <button type="button" className={`sidebar-island${view === 'tasks' ? ' is-active' : ''}`} onClick={() => useConfigUI.getState().setView(view === 'tasks' ? 'chat' : 'tasks')} title="المهام" aria-pressed={view === 'tasks'}><span className="sidebar-island__icon"><Glyph name="tasks" size={18} /></span><span className="sidebar-island__label">المهام</span>{waiting > 0 && <span className="sidebar-island__count" aria-label={`${waiting} بانتظارك`}>{waiting}</span>}</button>;
+  return <button type="button" className={`sidebar-island${view === 'tasks' ? ' is-active' : ''}`} onClick={() => useConfigUI.getState().setView(view === 'tasks' ? 'chat' : 'tasks')} title="المهام" aria-pressed={view === 'tasks'}><span className="sidebar-island__icon"><Glyph name="bell" size={18} /></span><span className="sidebar-island__label">المهام</span>{waiting > 0 && <span className="sidebar-island__count" aria-label={`${waiting} بانتظارك`}>{waiting}</span>}</button>;
 }

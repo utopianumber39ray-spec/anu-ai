@@ -3,11 +3,11 @@ import { createHash, randomBytes } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { extname, resolve, sep } from 'node:path';
-import { REACTION_EMOJIS, type Agent, type Message, type Reaction, type ReactionEmoji, type Routine, type Skill, type Task } from '@anu/shared';
+import { type Agent, type Message, type Reaction, type ReactionEmoji, type Routine, type Skill, type Task } from '@anu/shared';
 import type { Store } from './db.js';
 import type { Harness } from './harness.js';
 import { createSkill, deleteSkill, getSkill, listSkills, updateSkill } from './skills.js';
-import { createRoutine, deleteRoutine, getRoutine, listRoutines, updateRoutine } from './routines.js';
+import { deleteRoutine, getRoutine, listRoutines, updateRoutine } from './routines.js';
 import { attachmentInputs } from './app.js';
 import type { WorkspaceFiles } from './workspace.js';
 
@@ -123,6 +123,7 @@ function rowsFor(store: Store, userId: string, botId: string, conversationId?: s
   const events = tasks.flatMap(task => store.events(userId, task.id).map(event => ({ event, at: timestamp(event.createdAt) ?? 0 })));
   const reactionsByMessage = new Map<string, Reaction[]>();
   for (const reaction of store.reactionsForConversation(userId, conversation.id)) {
+    if (reaction.actor !== 'agent') continue;
     const list = reactionsByMessage.get(reaction.messageId) ?? [];
     list.push(reaction);
     reactionsByMessage.set(reaction.messageId, list);
@@ -288,20 +289,6 @@ export function registerWebRoutes(app: FastifyInstance, store: Store, harness: H
     const row = [...rows].reverse().find(item => item.kind === 'message');
     return reply.code(201).send({ row });
   });
-  app.post('/api/bots/:botId/messages/:messageId/reactions', secured, async (request, reply) => {
-    const agent = requireAgent(store, request, reply);
-    if (!agent) return;
-    const messageId = param(request, 'messageId');
-    const message = store.message(request.userId, messageId);
-    if (!message || message.agentId !== agent.id) return reply.code(404).send({ error: 'Message not found' });
-    const emoji = String(body(request.body).emoji ?? '');
-    if (!(REACTION_EMOJIS as readonly string[]).includes(emoji)) return reply.code(400).send({ error: 'Invalid reaction' });
-    const result = store.toggleReaction(request.userId, messageId, emoji as ReactionEmoji);
-    if (!result) return reply.code(404).send({ error: 'Message not found' });
-    const { rows } = rowsFor(store, request.userId, agent.id, message.conversationId)!;
-    const row = rows.find(item => item.kind === 'message' && (item.body as { id?: string }).id === messageId);
-    return { ok: true, active: result.active, row };
-  });
   app.post('/api/bots/:botId/interrupt', secured, async (request, reply) => {
     const agent = requireAgent(store, request, reply);
     if (!agent) return;
@@ -317,22 +304,6 @@ export function registerWebRoutes(app: FastifyInstance, store: Store, harness: H
   app.get('/api/bots/:botId/routines', secured, async (request, reply) => {
     const agent = requireAgent(store, request, reply);
     return agent ? { routines: listRoutines(store, request.userId, agent.id).map(webRoutine) } : undefined;
-  });
-  app.post('/api/bots/:botId/routines', secured, async (request, reply) => {
-    const agent = requireAgent(store, request, reply);
-    if (!agent) return;
-    try {
-      const input = body(request.body);
-      const schedule = String(input.schedule ?? '');
-      if (!['once', 'hourly', 'daily', 'weekly'].includes(schedule)) throw new Error('INVALID_ROUTINE_SCHEDULE');
-      const routine = createRoutine(store, request.userId, agent.id, {
-        name: String(input.name ?? ''), prompt: String(input.prompt ?? ''), schedule: schedule as Routine['schedule'],
-        time: String(input.time ?? ''), weekday: Number(input.weekday ?? 0), delayMinutes: input.delayMinutes === undefined ? undefined : Number(input.delayMinutes), timezone: String(input.timezone ?? 'UTC'), enabled: true,
-      });
-      return reply.code(201).send({ routine: webRoutine(routine) });
-    } catch {
-      return reply.code(400).send({ error: 'تحقق من اسم التذكير ونصه ووقته ومنطقته الزمنية' });
-    }
   });
   app.get('/api/bots/:botId/settings', secured, async (request, reply) => {
     const agent = requireAgent(store, request, reply);

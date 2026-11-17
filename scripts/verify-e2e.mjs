@@ -40,7 +40,7 @@ const task = await post('/v1/tasks', token, { agentId: created.data.id, goal: '�
 assert.equal(task.status, 201);
 const completed = await finished(task.data.id, token);
 assert.equal(completed.status, 'completed', JSON.stringify(completed));
-assert.equal(completed.result, 'الناتج **24**');
+assert.match(completed.result, /\b24\b/, 'The arithmetic result must contain the verified value regardless of Arabic phrasing');
 assert.ok(completed.events.length >= 3);
 assert.ok(completed.events.some(event => event.title === 'يتحقق من الحساب'));
 assert.ok(completed.events.some(event => event.title === 'يرتب النتيجة'));

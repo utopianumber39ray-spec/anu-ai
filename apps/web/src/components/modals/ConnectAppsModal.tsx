@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Toolkit } from '@shared/types';
-import { BotAvatarFor } from '../../avatar/BotAvatar';
 import { api, openPopup, type AppsResponse } from '../../lib/api';
 import { useStore } from '../../store';
 import { Icon } from '../Icon';
@@ -67,7 +66,6 @@ function Section({ title, apps, onViewAll, onChanged }: { title: string; apps: T
 export function ConnectAppsModal() {
   const setModal = useStore((s) => s.setModal);
   const connectionsVersion = useStore((s) => s.connectionsVersion);
-  const primary = useStore((s) => s.bots.find((b) => b.isPrimary));
   const close = useCallback(() => setModal(null), [setModal]);
   const [view, setView] = useState<View>({ kind: 'all' });
   const [search, setSearch] = useState('');
@@ -109,31 +107,32 @@ export function ConnectAppsModal() {
   if (error) body = <div className="apps-empty">تعذر تحميل التطبيقات. {error}</div>;
   else if (!data && loading) body = <div className="apps-empty">جارٍ تحميل التطبيقات…</div>;
   else if (view.kind === 'connected') body = connectedApps.length ? <Section title="التطبيقات المرتبطة" apps={connectedApps} onChanged={refresh} /> : <div className="apps-empty">لا توجد تطبيقات مرتبطة بعد.</div>;
+  else if (data?.total === 0 && !searching) body = <div className="apps-empty"><Icon name="apps" size={28} opacity={0.4} /><p>اتصالات التطبيقات غير مهيأة على هذا الخادم.</p><span>لا توجد تطبيقات يمكن ربطها حالياً. لن تظهر هنا اتصالات وهمية.</span></div>;
   else if (searching || view.kind === 'category') body = apps.length ? <Section title={searching ? `النتائج${activeCategory ? ` في ${pillLabel(activeCategory)}` : ''}` : pillLabel(activeCategory!)} apps={apps} onChanged={refresh} /> : <div className="apps-empty">لا توجد تطبيقات تطابق «{debounced}».</div>;
   else body = <><Section title="مختارة لك" apps={apps.slice(0, 6)} onChanged={refresh} />{PILLS.map((p) => {
     const list = apps.filter((a) => a.categories.includes(p.category));
     return <Section key={p.category} title={p.label} apps={list.slice(0, 4)} onViewAll={list.length > 2 ? () => setView({ kind: 'category', category: p.category }) : undefined} onChanged={refresh} />;
   })}</>;
   const connectedCount = data?.connected.length ?? 0;
+  const unavailable = data?.total === 0 && !searching;
   return (
     <Modal onClose={close} className="apps-modal" label="ربط التطبيقات">
       <button type="button" className="modal__close apps-modal__close" onClick={close} aria-label="إغلاق"><Icon name="close" size={16} opacity={0.68} /></button>
       <div className="apps-modal__head">
-        <div className="apps-modal__titlerow"><span className="apps-modal__title">ربط التطبيقات</span><button type="button" className={`apps-modal__connected${view.kind === 'connected' ? ' is-active' : ''}`} onClick={() => setView(view.kind === 'connected' ? { kind: 'all' } : { kind: 'connected' })}>
+        <div className="apps-modal__titlerow"><span className="apps-modal__title">ربط التطبيقات</span>{!unavailable && <button type="button" className={`apps-modal__connected${view.kind === 'connected' ? ' is-active' : ''}`} onClick={() => setView(view.kind === 'connected' ? { kind: 'all' } : { kind: 'connected' })}>
           {connectedApps.length > 0 && <span className="apps-modal__connected-logos">{connectedApps.slice(0, 4).map((a) => a.logo ? <img key={a.slug} src={a.logo} alt="" /> : null)}</span>}
           <span>{connectedCount} مرتبط</span><Icon name="chev_right" size={12} opacity={0.56} />
-        </button></div>
-        <div className="apps-modal__controls">
+        </button>}</div>
+        {!unavailable && <div className="apps-modal__controls">
           <div className="apps-modal__searchrow">
             <label className="pill-input"><Icon name="search" size={14} opacity={0.56} /><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="ابحث في التطبيقات والمهارات" aria-label="البحث في التطبيقات" dir="auto" /></label>
-            <button type="button" className="pill-chip" title="قوالب البوتات قادمة قريباً" disabled>{primary && <BotAvatarFor bot={primary} size={22} />}<span>قوالب البوتات</span><Icon name="share" size={12} opacity={0.56} /></button>
           </div>
           <div className="cat-pills">
             <button type="button" className={`cat-pill${view.kind === 'all' ? ' is-active' : ''}`} onClick={() => setView({ kind: 'all' })}>الكل</button>
             {PILLS.map((p) => <button key={p.category} type="button" className={`cat-pill${activeCategory === p.category ? ' is-active' : ''}`} onClick={() => setView({ kind: 'category', category: p.category })}>{p.label}</button>)}
             <span className="cat-pill-anchor"><button type="button" className={`cat-pill${moreActive ? ' is-active' : ''}`} onClick={() => setMore(!more)} aria-expanded={more}>{moreActive ? pillLabel(activeCategory!) : 'المزيد'}<Icon name="chev_down" size={10} opacity={0.66} /></button>{more && <Menu onClose={() => setMore(false)} items={moreCategories.map((c) => ({ label: titleCase(c), onSelect: () => setView({ kind: 'category', category: c }) }))} />}</span>
           </div>
-        </div>
+        </div>}
       </div>
       <div className={`apps-modal__body${loading ? ' is-loading' : ''}`}>{body}</div>
     </Modal>

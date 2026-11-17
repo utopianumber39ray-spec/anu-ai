@@ -48,9 +48,8 @@ export const api = {
   markRead: (id: string) => req<{ ok: true }>('POST', `/bots/${id}/read`),
   rows: (id: string) => req<{ generation: number; conversationId: string; rows: Row[] }>('GET', `/bots/${id}/rows`),
   send: (id: string, text: string, attachments: AttachmentInput[] = [], replyTo?: string | null) => req<{ row: Row }>('POST', `/bots/${id}/messages`, { text, attachments, ...(replyTo ? { replyTo } : {}) }),
-  react: (id: string, messageId: string, emoji: string) => req<{ ok: true; active: boolean; row: Row }>('POST', `/bots/${id}/messages/${messageId}/reactions`, { emoji }),
   interrupt: (id: string) => req<{ ok: true }>('POST', `/bots/${id}/interrupt`),
-  fresh: (id: string) => req<{ ok: true }>('POST', `/bots/${id}/fresh`),
+  fresh: (id: string) => req<{ ok: true }>('POST', `/bots/${id}/fresh`, {}),
   conversations: (id: string) => req<{ conversations: ConversationSummary[] }>('GET', `/bots/${id}/conversations`),
   selectConversation: (id: string, conversationId: string) => req<{ ok: true }>('POST', `/bots/${id}/conversations/${conversationId}`, {}),
 

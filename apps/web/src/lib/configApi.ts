@@ -47,7 +47,6 @@ export const configApi = {
   updateSkill: (id: string, s: Partial<Pick<Skill, 'name' | 'description' | 'body'>>) => req<{ skill: Skill }>('PATCH', `/skills/${id}`, s),
   deleteSkill: (id: string) => req<{ ok: true }>('DELETE', `/skills/${id}`),
 
-  createRoutine: (botId: string, routine: { name: string; prompt: string; schedule: 'once' | 'hourly' | 'daily' | 'weekly'; time: string; weekday: number; delayMinutes?: number; timezone: string }) => req<{ routine: Routine }>('POST', `/bots/${botId}/routines`, routine),
   routines: () => req<{ routines: Routine[] }>('GET', '/routines'),
   setRoutine: (id: string, enabled: boolean) => req<{ routine: Routine }>('PATCH', `/routines/${id}`, { enabled }),
   runRoutine: (id: string) => req<{ ok: true }>('POST', `/routines/${id}/run`),

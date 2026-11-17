@@ -1,9 +1,7 @@
 import { Fragment, memo, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Bot, LiveState, MessageBody, MessageReplyRef, Row } from '@shared/types';
-import { REACTION_EMOJIS } from '@shared/types';
 import { BotAvatar, BotAvatarFor } from '../avatar/BotAvatar';
 import { clock, dividerLabel } from '../lib/time';
-import { api } from '../lib/api';
 import { useStore } from '../store';
 import { ActivityLine } from './ActivityLine';
 import { CardRow } from './cards/Cards';
@@ -55,25 +53,20 @@ interface BubbleProps {
 const Bubble = memo(function Bubble({ row, side, pos, isNew, bot, onReply, onJump }: BubbleProps) {
   const b = row.body as MessageBody;
   const [preview, setPreview] = useState<PreviewFile | null>(null);
-  const [pickerOpen, setPickerOpen] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [copied, setCopied] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
-  const upsertRows = useStore((s) => s.upsertRows);
   const messageId = b.id;
 
-  const react = async (emoji: string) => {
-    if (!messageId || busy) return;
-    setBusy(true); setActionError(null);
+  const copy = async () => {
+    setActionError(null);
     try {
-      const { row: updated } = await api.react(bot.id, messageId, emoji);
-      upsertRows(bot.id, updated.generation, [updated]);
-      setPickerOpen(false);
-    } catch (e) { setActionError((e as Error).message || 'تعذر حفظ التفاعل'); }
-    finally { setBusy(false); }
+      await navigator.clipboard.writeText(b.text);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1600);
+    } catch { setActionError('تعذر نسخ الرسالة. حدّد النص وانسخه يدوياً.'); }
   };
   const reply = () => {
     if (!messageId) return;
-    setPickerOpen(false);
     onReply({ id: messageId, role: b.role, text: b.text.slice(0, 240) });
   };
 
@@ -82,27 +75,15 @@ const Bubble = memo(function Bubble({ row, side, pos, isNew, bot, onReply, onJum
       <div className={`bubble is-${side === 'right' ? 'user' : 'agent'}${pos}${b.streaming ? ' is-streaming' : ''}`}>
         {b.replyTo && <button type="button" className="bubble__reply" onClick={() => onJump(b.replyTo!.id)} aria-label={`الانتقال إلى الرسالة المشار إليها: ${b.replyTo.text}`}>
           <span className="bubble__reply-author">{b.replyTo.role === 'user' ? 'أنت' : bot.name}</span>
-          <span className="bubble__reply-text">{b.replyTo.text}</span>
+          <span className="bubble__reply-text" dir="auto">{b.replyTo.text}</span>
         </button>}
         {side === 'right' ? <div className="bubble__plain" dir="auto"><InlineText text={b.text} bot={bot} /></div> : <Markdown text={b.text || ' '} bot={bot} />}
-        {b.attachments && b.attachments.length > 0 && <div className="bubble__attachments">{b.attachments.map((file) => file.mimeType.startsWith('image/') ? <button key={file.id} type="button" className="bubble__attachment-image" onClick={() => setPreview(file)} aria-label={`معاينة ${file.name}`}><img src={`/api/artifacts/${file.id}/download?inline=1`} alt={file.name} loading="lazy" /><span className="bubble__attachment-name">{file.name}</span></button> : <button key={file.id} type="button" className="bubble__attachment" onClick={() => setPreview(file)} aria-label={`معاينة ${file.name}`}><ReferenceIcon kind={fileKind(file.name, file.mimeType)} name={file.name} size={22} /><span className="bubble__attachment-name">{file.name}</span><span className="bubble__attachment-size">{file.size < 1024 ? `${file.size} بايت` : `${Math.ceil(file.size / 1024)} ك.ب`}</span></button>)}</div>}
+        {b.attachments && b.attachments.length > 0 && <div className="bubble__attachments">{b.attachments.map((file) => file.mimeType.startsWith('image/') ? <button key={file.id} type="button" className="bubble__attachment-image" onClick={() => setPreview(file)} aria-label={`معاينة ${file.name}`}><img src={`/api/artifacts/${file.id}/download?inline=1`} alt={file.name} loading="lazy" /><span className="bubble__attachment-name">{file.name}</span></button> : <button key={file.id} type="button" className="bubble__attachment" onClick={() => setPreview(file)} aria-label={`معاينة ${file.name}`}><ReferenceIcon kind={fileKind(file.name, file.mimeType)} name={file.name} size={36} /><span className="bubble__attachment-copy"><span className="bubble__attachment-name" dir="auto">{file.name}</span><small className="bubble__attachment-size">{fileKind(file.name, file.mimeType) === 'document' ? 'مستند' : 'ملف'} · {file.size < 1024 ? `${file.size} بايت` : `${Math.ceil(file.size / 1024)} ك.ب`}</small></span></button>)}</div>}
         {b.citations && b.citations.length > 0 && <div className="bubble__cites">{b.citations.slice(0, 6).map((c, i) => { let host = c.url; try { host = new URL(c.url).hostname.replace(/^www\./, ''); } catch { /* keep */ } return <a key={i} className="cite-chip" href={c.url} target="_blank" rel="noreferrer noopener" title={c.title ?? c.url}>{host}</a>; })}</div>}
-        {b.reactions && b.reactions.length > 0 && <div className="bubble__reactions" aria-label="التفاعلات">{b.reactions.map((reaction) => (
-          <button key={reaction.emoji} type="button" className={`reaction-chip${reaction.mine ? ' is-mine' : ''}${reaction.byAgent ? ' is-agent' : ''}`}
-            aria-pressed={reaction.mine} aria-label={`${reaction.emoji} ${reaction.count}${reaction.byAgent ? ' · تفاعل الوكيل' : ''}`}
-            onClick={() => void react(reaction.emoji)} disabled={busy}>
-            <span aria-hidden="true">{reaction.emoji}</span><span className="reaction-chip__count">{reaction.count}</span>
-          </button>
-        ))}</div>}
       </div>
+      {b.reactions && b.reactions.length > 0 && <div className="bubble__reactions" aria-label="تفاعل الوكيل">{b.reactions.map((reaction) => <span key={reaction.emoji} className="reaction-chip is-agent" aria-label={`${reaction.emoji} · تفاعل الوكيل`}><span aria-hidden="true">{reaction.emoji}</span>{reaction.count > 1 && <span className="reaction-chip__count">{reaction.count}</span>}</span>)}</div>}
       {messageId && <div className="bubble__tools">
-        <div className="reaction-picker-anchor" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setPickerOpen(false); }}>
-          <button type="button" className="bubble__tool" aria-label="تفاعل مع الرسالة" aria-expanded={pickerOpen} onClick={() => setPickerOpen((open) => !open)} disabled={busy}><Icon name="smile" size={15} fillRule="evenodd" opacity={0.72} /></button>
-          {pickerOpen && <div className="reaction-picker" role="group" aria-label="اختر تفاعلاً" onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); setPickerOpen(false); } }}>
-            {REACTION_EMOJIS.map((emoji) => <button key={emoji} type="button" className="reaction-picker__emoji" aria-label={`تفاعل ${emoji}`} onClick={() => void react(emoji)} disabled={busy}>{emoji}</button>)}
-            <button type="button" className="reaction-picker__close" aria-label="إغلاق التفاعلات" onClick={() => setPickerOpen(false)}><Icon name="close" size={12} /></button>
-          </div>}
-        </div>
+        {b.text && <button type="button" className="bubble__tool" aria-label={copied ? 'تم نسخ الرسالة' : 'نسخ الرسالة'} onClick={() => void copy()}><Icon name={copied ? 'check' : 'copy'} size={15} opacity={0.72} /></button>}
         <button type="button" className="bubble__tool" aria-label="رد على الرسالة" onClick={reply}><Icon name="reply" size={15} opacity={0.72} /></button>
       </div>}
       <span className="bubble__time">{clock(row.createdAt)}</span>

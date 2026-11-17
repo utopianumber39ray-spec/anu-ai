@@ -12,8 +12,7 @@ export function ActivityLine({ bot, live, rows }: { bot: Bot; live: LiveState; r
     return () => clearInterval(t);
   }, []);
   const since = live.startedAt ?? live.activity?.since ?? live.awaiting?.since ?? now;
-  const tick = Math.floor((now - (live.activity?.since ?? since)) / 6000);
-  const phrase = activityPhrase(live, rows, tick);
+  const phrase = activityPhrase(live, rows);
   const waiting = !live.isRunning && (live.awaiting || live.activity?.kind === 'waiting_for_you');
   return (
     <div className={`activity-line${waiting ? ' is-waiting' : ''}`} role="status" aria-live="polite">

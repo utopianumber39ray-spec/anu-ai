@@ -8,6 +8,8 @@ export class HostServices {
   private readonly searchUrl: URL;
   private readonly searchKey?: string;
   private readonly allowedHosts: Set<string>;
+  private readonly modelTimeoutMs: number;
+  private readonly searchTimeoutMs: number;
 
   constructor(env: NodeJS.ProcessEnv = process.env) {
     const modelUrl = env.ANU_MODEL_URL?.trim();
@@ -22,6 +24,8 @@ export class HostServices {
     this.modelEnabled = Boolean(this.modelUrl && this.modelName && this.modelKey);
     this.searchUrl = endpoint(env.ANU_SEARCH_URL || 'https://api.search.brave.com/res/v1/web/search');
     this.searchKey = env.ANU_SEARCH_KEY;
+    this.modelTimeoutMs = duration(env.ANU_MODEL_TIMEOUT_MS, 120_000);
+    this.searchTimeoutMs = duration(env.ANU_SEARCH_TIMEOUT_MS, 45_000);
     this.allowedHosts = new Set([
       'api.search.brave.com',
       ...String(env.ANU_ALLOWED_HOSTS ?? '').split(',').map(host => host.trim().toLowerCase()).filter(Boolean),
@@ -48,7 +52,7 @@ export class HostServices {
       method: 'POST',
       headers: { 'content-type': 'application/json', authorization: `Bearer ${this.modelKey}` },
       body,
-    }, signal);
+    }, signal, this.modelTimeoutMs, 'MODEL_REQUEST_TIMEOUT');
   }
 
   private async search(params: unknown, signal: AbortSignal) {
@@ -66,7 +70,7 @@ export class HostServices {
       if (url.hostname === 'api.search.brave.com') headers['X-Subscription-Token'] = this.searchKey;
       else headers.Authorization = `Bearer ${this.searchKey}`;
     }
-    const data = await this.request(url, { headers }, signal);
+    const data = await this.request(url, { headers }, signal, this.searchTimeoutMs, 'SEARCH_REQUEST_TIMEOUT');
     const web = data.web as { results?: unknown } | undefined;
     const results = Array.isArray(data.results) ? data.results : web?.results;
     if (!Array.isArray(results)) return { results: [] };
@@ -83,29 +87,40 @@ export class HostServices {
     if (url.protocol === 'http:' && !['127.0.0.1', 'localhost', '::1'].includes(url.hostname)) throw new Error('HTTPS_REQUIRED');
   }
 
-  private async request(url: URL, init: RequestInit, signal: AbortSignal): Promise<Record<string, unknown>> {
+  private async request(url: URL, init: RequestInit, signal: AbortSignal, timeoutMs: number, timeoutError: string): Promise<Record<string, unknown>> {
     this.assertAllowed(url);
-    const response = await fetch(url, {
-      ...init,
-      signal: AbortSignal.any([signal, AbortSignal.timeout(20_000)]),
-      redirect: 'error',
-    });
-    if (!response.ok) throw new Error(`SERVICE_HTTP_${response.status}`);
-    const contentLength = Number(response.headers.get('content-length') ?? 0);
-    if (contentLength > 1_000_000) throw new Error('SERVICE_RESPONSE_TOO_LARGE');
-    const reader = response.body?.getReader();
-    if (!reader) throw new Error('EMPTY_SERVICE_RESPONSE');
-    const chunks: Uint8Array[] = [];
-    let size = 0;
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      size += value.byteLength;
-      if (size > 1_000_000) { await reader.cancel(); throw new Error('SERVICE_RESPONSE_TOO_LARGE'); }
-      chunks.push(value);
+    const timeout = AbortSignal.timeout(timeoutMs);
+    try {
+      const response = await fetch(url, {
+        ...init,
+        signal: AbortSignal.any([signal, timeout]),
+        redirect: 'error',
+      });
+      if (!response.ok) throw new Error(`SERVICE_HTTP_${response.status}`);
+      const contentLength = Number(response.headers.get('content-length') ?? 0);
+      if (contentLength > 1_000_000) throw new Error('SERVICE_RESPONSE_TOO_LARGE');
+      const reader = response.body?.getReader();
+      if (!reader) throw new Error('EMPTY_SERVICE_RESPONSE');
+      const chunks: Uint8Array[] = [];
+      let size = 0;
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        size += value.byteLength;
+        if (size > 1_000_000) { await reader.cancel(); throw new Error('SERVICE_RESPONSE_TOO_LARGE'); }
+        chunks.push(value);
+      }
+      return JSON.parse(Buffer.concat(chunks).toString('utf8')) as Record<string, unknown>;
+    } catch (error) {
+      if (timeout.aborted) throw new Error(timeoutError);
+      throw error;
     }
-    return JSON.parse(Buffer.concat(chunks).toString('utf8')) as Record<string, unknown>;
   }
+}
+
+function duration(value: string | undefined, fallback: number) {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed >= 1000 && parsed <= 3_600_000 ? parsed : fallback;
 }
 
 function endpoint(value: string): URL {

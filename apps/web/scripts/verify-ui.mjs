@@ -18,7 +18,7 @@ async function layout(page, name) {
   const composer = page.getByRole('textbox', { name: /^راسل / });
   assert.ok(await composer.isVisible(), `${name} composer is not visible`);
   const box = await composer.boundingBox();
-  await page.screenshot({ path: resolve(shots, `${name}.png`), fullPage: true });
+  await page.screenshot({ path: resolve(shots, `${name}.png`), fullPage: true, animations: 'disabled' });
   assert.ok(box && box.x >= 0 && box.x + box.width <= size.viewport + 1, `${name} composer is outside the viewport`);
 }
 async function openSettings(page) {
@@ -92,15 +92,15 @@ try {
   assert.equal(await replyBanner.count(), 0, 'Sending clears the reply context');
   await page.getByText('رد من الواجهة', { exact: true }).waitFor({ state: 'visible', timeout: 15000 });
 
-  // Real reaction: pick an emoji from the picker; it persists across a full reload.
+  // Copy is a real clipboard action; users no longer get an emoji picker.
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   const outgoing = page.locator('.bubble-wrap.is-right').last();
   await outgoing.hover();
-  await outgoing.getByRole('button', { name: 'تفاعل مع الرسالة' }).click();
-  await page.getByRole('button', { name: 'تفاعل 👍' }).click();
-  const chip = page.locator('.reaction-chip').filter({ hasText: '👍' }).last();
-  await chip.waitFor({ state: 'visible' });
-  assert.equal(await chip.getAttribute('aria-pressed'), 'true');
-  await page.screenshot({ path: resolve(shots, 'desktop-reply-reaction.png'), fullPage: true });
+  await outgoing.getByRole('button', { name: 'نسخ الرسالة', exact: true }).click();
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), 'رد من الواجهة');
+  await outgoing.getByRole('button', { name: 'تم نسخ الرسالة', exact: true }).waitFor({ state: 'visible' });
+  assert.equal(await page.getByRole('button', { name: 'تفاعل مع الرسالة' }).count(), 0);
+  await page.screenshot({ path: resolve(shots, 'desktop-reply-copy.png'), fullPage: true, animations: 'disabled' });
 
   // Cancel path: starting a reply and cancelling it must not send anything.
   await page.locator('.bubble-wrap.is-left').last().hover();
@@ -111,7 +111,7 @@ try {
 
   await page.reload({ waitUntil: 'networkidle' });
   await page.getByRole('textbox', { name: 'راسل ANU', exact: true }).waitFor({ state: 'visible', timeout: 15000 });
-  await page.locator('.reaction-chip').filter({ hasText: '👍' }).first().waitFor({ state: 'visible', timeout: 15000 });
+  assert.equal(await page.getByRole('button', { name: 'تفاعل مع الرسالة' }).count(), 0);
   await page.locator('.bubble__reply').filter({ hasText: 'الناتج' }).first().waitFor({ state: 'visible' });
 
   const newBotButton = page.getByRole('button', { name: 'بوت جديد', exact: true });
@@ -134,7 +134,7 @@ try {
   }
   assert.ok(await page.evaluate(() => !!document.querySelector('[role="dialog"]')?.contains(document.activeElement)));
   assert.equal(await page.locator('.create-modal__preview').evaluate(el => getComputedStyle(el).animationName), 'bot-float');
-  await page.screenshot({ path: resolve(shots, 'geometry-picker.png'), fullPage: true });
+  await page.screenshot({ path: resolve(shots, 'geometry-picker.png'), fullPage: true, animations: 'disabled' });
   await page.keyboard.press('Escape'); await dialog.waitFor({ state: 'hidden' });
   await newBotButton.focus();
   assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('aria-label')), 'بوت جديد');
@@ -150,17 +150,24 @@ try {
   let settings = await openSettings(page);
   await settings.waitFor({ state: 'visible' });
   assert.equal(await page.getByRole('menu').count(), 0, 'Account must open settings without an intermediate menu');
+  const settingsBounds = await settings.boundingBox();
+  const settingsBack = await settings.getByRole('button', { name: 'العودة إلى البوتات', exact: true }).boundingBox();
+  await page.screenshot({ path: resolve(shots, 'desktop-settings.png'), fullPage: true, animations: 'disabled' });
+  const settingsNav = await settings.locator('.app-settings__nav').boundingBox();
+  assert.ok(settingsBounds && settingsNav && settingsBack && settingsBack.x < settingsNav.x + settingsNav.width / 2, `Settings back button must be on the left of its navigation panel: ${JSON.stringify({ settingsNav, settingsBack })}`);
+  assert.equal(await settings.getByRole('button', { name: 'إغلاق', exact: true }).count(), 0, 'Settings must not have duplicate back and close buttons');
+  assert.equal(await page.evaluate(() => document.documentElement.dir), 'rtl');
   await page.getByRole('radio', { name: 'داكن', exact: true }).click();
   assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'dark');
   await page.waitForTimeout(300);
-  await page.screenshot({ path: resolve(shots, 'desktop-dark.png'), fullPage: true });
+  await page.screenshot({ path: resolve(shots, 'desktop-dark.png'), fullPage: true, animations: 'disabled' });
   await page.getByRole('button', { name: 'العودة إلى البوتات' }).click();
   settings = await openSettings(page);
   await page.getByRole('radio', { name: 'فاتح', exact: true }).click();
   await page.getByRole('button', { name: 'العودة إلى البوتات' }).click();
 
   const desktopComposer = page.getByRole('textbox', { name: 'راسل Geometry Bot', exact: true });
-  await desktopComposer.fill('راجع https://github.com/nickvasilescu/bot-hq وexample.com/docs وanalysis.py وworker.mjs وbudget.xlsx وdata/file.unknownext وDocuments/');
+  await desktopComposer.fill('راجع https://github.com/nickvasilescu/bot-hq وexample.com/docs وanalysis.py وworker.mjs وbudget.xlsx وdata/file.unknownext وDocuments/ وddd.md');
   await desktopComposer.press('Enter');
   for (const kind of ['python', 'excel', 'folder']) await page.locator(`.inline-reference .reference-icon.is-${kind}`).last().waitFor({ state: 'visible' });
   const githubLink = page.locator('.inline-reference.is-web[href="https://github.com/nickvasilescu/bot-hq"]').last();
@@ -174,9 +181,11 @@ try {
   assert.equal(await unknownIcon.getAttribute('data-icon-source'), 'fallback');
   assert.equal(await unknownIcon.locator('text').textContent(), 'UNKN');
   assert.equal(await page.locator('.inline-reference .reference-icon[data-icon-source="js"]').count(), 1);
+  const markdownReference = page.locator('.inline-reference.is-file').filter({ hasText: 'ddd.md' }).last();
+  await markdownReference.locator('.reference-icon[data-icon-source="markdown"] img[src="/icons/markdown.svg"]').waitFor({ state: 'visible' });
   assert.equal(await page.locator('.message-references, .reference-chip, #mention-files').count(), 0);
-  assert.equal(await page.locator('.bubble__plain').last().locator('.inline-reference').count(), 7);
-  await page.screenshot({ path: resolve(shots, 'desktop-references.png'), fullPage: true });
+  assert.equal(await page.locator('.bubble__plain').last().locator('.inline-reference').count(), 8);
+  await page.screenshot({ path: resolve(shots, 'desktop-references.png'), fullPage: true, animations: 'disabled' });
   await desktopComposer.fill('@');
   assert.equal(await page.locator('#mention-files').count(), 0);
   assert.equal(await desktopComposer.getAttribute('aria-controls'), null);
@@ -193,24 +202,19 @@ try {
   assert.equal(await desktopDetails.locator('.computer-thumb__face, .computer-thumb__awake, .computer-thumb.has-shot').count(), 1);
   assert.equal(await desktopDetails.locator('.computer-browser, .bot-browser-home, .browser-viewer').count(), 0);
   assert.equal(await desktopDetails.locator('.panel-row--routine').count(), 0);
-  await desktopDetails.getByText('لا توجد مهام مجدولة بعد.', { exact: false }).waitFor({ state: 'visible' });
+  await desktopDetails.getByText('اطلب من الوكيل في المحادثة جدولة مهمة، وستظهر هنا.', { exact: true }).waitFor({ state: 'visible' });
   const portraitBox = await desktopDetails.locator('.details__portrait').boundingBox();
   const editBox = await desktopDetails.getByRole('button', { name: 'تعديل Geometry Bot', exact: true }).boundingBox();
-  assert.ok(portraitBox && editBox && editBox.x + editBox.width / 2 > portraitBox.x + portraitBox.width / 2, 'Edit pencil must be right of the avatar');
-  await desktopDetails.getByRole('button', { name: 'مهمة مجدولة', exact: true }).click();
-  const profileRoutine = page.getByRole('dialog', { name: 'مهمة مجدولة جديدة', exact: true });
-  await profileRoutine.getByRole('textbox', { name: 'نص المهمة المجدولة', exact: true }).fill('ملخص يومي من البروفايل');
-  await profileRoutine.getByRole('button', { name: 'جدولة المهمة', exact: true }).click();
-  await profileRoutine.waitFor({ state: 'hidden' });
-  await desktopDetails.locator('.panel-row--routine').filter({ hasText: 'ملخص يومي من البروفايل' }).waitFor({ state: 'visible' });
+  assert.ok(portraitBox && editBox && editBox.x + editBox.width / 2 < portraitBox.x + portraitBox.width / 2, 'Edit pencil must be left of the avatar');
+  assert.equal(await desktopDetails.getByRole('button', { name: 'مهمة مجدولة', exact: true }).count(), 0);
   await desktopDetails.getByRole('button', { name: 'تعديل Geometry Bot', exact: true }).click();
   const botSettings = page.getByRole('dialog', { name: 'إعدادات Geometry Bot', exact: true });
   await botSettings.waitFor({ state: 'visible' });
   await page.waitForTimeout(300);
   for (const removed of ['مستوى التفكير', 'نوع الاستخدام', 'محادثة جديدة', 'جعله رئيسياً', 'التذكيرات']) assert.equal(await botSettings.getByText(removed, { exact: false }).count(), 0);
-  await page.screenshot({ path: resolve(shots, 'desktop-profile-settings.png'), fullPage: true });
+  await page.screenshot({ path: resolve(shots, 'desktop-profile-settings.png'), fullPage: true, animations: 'disabled' });
   await botSettings.getByRole('button', { name: 'إغلاق', exact: true }).click();
-  await page.screenshot({ path: resolve(shots, 'desktop-computer.png'), fullPage: true });
+  await page.screenshot({ path: resolve(shots, 'desktop-computer.png'), fullPage: true, animations: 'disabled' });
   await page.getByRole('button', { name: 'إغلاق التفاصيل', exact: true }).click();
 
   await page.setViewportSize({ width: 768, height: 1024 });
@@ -228,57 +232,53 @@ try {
   assert.deepEqual(await page.locator('.sidebar__controls button').evaluateAll(nodes => nodes.map(node => node.getAttribute('aria-label'))), ['متجر التطبيقات', 'المهام', 'البحث', 'بوت جديد']);
   const accountBox = await page.getByRole('button', { name: 'إعدادات الحساب', exact: true }).boundingBox();
   const newBotBox = await page.getByRole('button', { name: 'بوت جديد', exact: true }).boundingBox();
-  assert.ok(accountBox && accountBox.x === 16);
-  assert.ok(newBotBox && Math.abs(newBotBox.x + newBotBox.width - 374) < 1);
+  await page.screenshot({ path: resolve(shots, 'phone-home-layout.png'), fullPage: true, animations: 'disabled' });
+  assert.ok(accountBox && accountBox.x === 16, `Account button must be at the physical left edge: ${JSON.stringify(accountBox)}`);
+  assert.ok(newBotBox && Math.abs(newBotBox.x + newBotBox.width - 374) < 1, `New bot button must be at the physical right edge: ${JSON.stringify(newBotBox)}`);
   await page.getByRole('button', { name: 'المهام', exact: true }).click();
   await page.locator('.tasks-view').waitFor({ state: 'visible' });
   assert.equal(await page.getByRole('button', { name: 'هدف جديد', exact: true }).count(), 0);
   assert.equal(await page.locator('.goal-manager').count(), 0);
   const routineManager = page.locator('.routine-manager');
   await routineManager.waitFor({ state: 'visible' });
-  await routineManager.locator('.routine-task-row').filter({ hasText: 'ملخص يومي من البروفايل' }).waitFor({ state: 'visible' });
-  await routineManager.getByRole('button', { name: 'مهمة مجدولة', exact: true }).click();
-  const taskRoutine = page.getByRole('dialog', { name: 'مهمة مجدولة جديدة', exact: true });
-  await taskRoutine.getByRole('textbox', { name: 'نص المهمة المجدولة', exact: true }).fill('تقرير أسبوعي من صفحة المهام');
-  await taskRoutine.getByRole('radio', { name: 'أسبوعياً', exact: true }).click();
-  await taskRoutine.getByRole('combobox', { name: 'يوم المهمة', exact: true }).selectOption('5');
-  assert.ok(await taskRoutine.locator('.routine-bots__opt').filter({ hasText: 'Geometry Bot' }).locator('svg').count());
-  await taskRoutine.getByRole('button', { name: 'جدولة المهمة', exact: true }).click();
-  await taskRoutine.waitFor({ state: 'hidden' });
-  await routineManager.locator('.routine-task-row').filter({ hasText: 'تقرير أسبوعي من صفحة المهام' }).waitFor({ state: 'visible' });
-  assert.equal(await routineManager.locator('.routine-task-row').count(), 2);
+  await routineManager.getByText('لا توجد مهام مجدولة.', { exact: false }).waitFor({ state: 'visible' });
+  assert.equal(await routineManager.getByRole('button', { name: 'مهمة مجدولة', exact: true }).count(), 0);
+  assert.equal(await page.getByRole('dialog', { name: 'مهمة مجدولة جديدة', exact: true }).count(), 0);
+  assert.equal(await page.locator('.routine-composer, .routine-bots__opt').count(), 0);
   for (const filter of ['قيد التنفيذ', 'المكتملة', 'الكل']) {
     await page.getByRole('tab', { name: filter === 'قيد التنفيذ' ? /^قيد التنفيذ/ : filter, exact: filter !== 'قيد التنفيذ' }).click();
   }
   assert.equal(await page.getByRole('dialog', { name: 'الإعدادات', exact: true }).count(), 0);
-  await page.screenshot({ path: resolve(shots, 'phone-tasks.png'), fullPage: true });
+  await page.screenshot({ path: resolve(shots, 'phone-tasks.png'), fullPage: true, animations: 'disabled' });
   await page.getByRole('button', { name: 'العودة إلى البوتات', exact: true }).click();
   assert.equal(await page.locator('.agent-bubble').count(), 0, 'Agent bubble is opt-in');
   const mobileSettings = await openSettings(page);
   await mobileSettings.waitFor({ state: 'visible' });
   assert.equal(await mobileSettings.locator('.app-settings__main').count(), 0);
   assert.equal((await mobileSettings.locator('.app-settings__nav').boundingBox())?.width, 390);
-  await page.screenshot({ path: resolve(shots, 'phone-settings-menu.png'), fullPage: true });
+  await page.screenshot({ path: resolve(shots, 'phone-settings-menu.png'), fullPage: true, animations: 'disabled' });
   await mobileSettings.getByRole('button', { name: 'الواجهة', exact: true }).click();
   await mobileSettings.locator('.app-settings__main').waitFor({ state: 'visible' });
   assert.equal(await mobileSettings.locator('.app-settings__nav').count(), 0);
+  const sectionBack = await mobileSettings.locator('.app-settings__section-back').boundingBox();
+  assert.ok(sectionBack && sectionBack.x < 40, 'The section back button must be on the left side of the phone');
   const bubbleSwitch = mobileSettings.getByRole('switch', { name: 'تفعيل فقاعة الوكيل', exact: true });
   assert.equal(await bubbleSwitch.getAttribute('aria-checked'), 'false');
   await bubbleSwitch.click();
   assert.equal(await bubbleSwitch.getAttribute('aria-checked'), 'true');
-  await page.screenshot({ path: resolve(shots, 'phone-settings-general.png'), fullPage: true });
+  await page.screenshot({ path: resolve(shots, 'phone-settings-general.png'), fullPage: true, animations: 'disabled' });
   await page.keyboard.press('Escape');
   await mobileSettings.locator('.app-settings__nav').waitFor({ state: 'visible' });
   await mobileSettings.getByRole('button', { name: 'العودة إلى البوتات', exact: true }).click();
   await page.locator('.agent-bubble').waitFor({ state: 'visible' });
-  await page.screenshot({ path: resolve(shots, 'phone-agent-bubble.png'), fullPage: true });
+  await page.screenshot({ path: resolve(shots, 'phone-agent-bubble.png'), fullPage: true, animations: 'disabled' });
   const bubbleBox = await page.locator('.agent-bubble').boundingBox();
   assert.ok(bubbleBox);
   await page.mouse.move(bubbleBox.x + bubbleBox.width / 2, bubbleBox.y + bubbleBox.height / 2);
   await page.mouse.down();
   await page.locator('.agent-bubble-wrap.is-recording').waitFor({ state: 'visible', timeout: 15000 });
   await page.waitForTimeout(1100);
-  await page.screenshot({ path: resolve(shots, 'phone-agent-bubble-recording.png'), fullPage: true });
+  await page.screenshot({ path: resolve(shots, 'phone-agent-bubble-recording.png'), fullPage: true, animations: 'disabled' });
   await page.mouse.up();
   const bubbleCall = page.locator('.vcall.is-live');
   await bubbleCall.waitFor({ state: 'visible', timeout: 15000 });
@@ -307,12 +307,22 @@ try {
   assert.ok(await mobileCreate.getByRole('textbox', { name: 'وظيفة البوت', exact: true }).isVisible());
   const createBox = await mobileCreate.boundingBox();
   assert.ok(createBox && createBox.x >= 0 && createBox.x + createBox.width <= 390);
-  await page.screenshot({ path: resolve(shots, 'phone-create.png'), fullPage: true });
+  await page.screenshot({ path: resolve(shots, 'phone-create.png'), fullPage: true, animations: 'disabled' });
   await mobileCreate.getByRole('button', { name: 'إغلاق', exact: true }).click();
-  await page.screenshot({ path: resolve(shots, 'phone-home.png'), fullPage: true });
+  await page.screenshot({ path: resolve(shots, 'phone-home.png'), fullPage: true, animations: 'disabled' });
   await page.locator('.bot-row').filter({ hasText: 'Geometry Bot' }).click();
   await layout(page, 'phone');
-  assert.equal((await page.locator('.chat').boundingBox())?.width, 390);
+  const phoneChatBounds = await page.locator('.chat').boundingBox();
+  assert.equal(phoneChatBounds?.width, 390);
+  const phoneUserBubble = await page.locator('.group.is-right .bubble.is-user').last().boundingBox();
+  const alignmentDebug = await page.locator('.group.is-right .bubble.is-user').last().evaluate(bubble => {
+    const wrap = bubble.parentElement;
+    const group = wrap?.parentElement;
+    const column = group?.parentElement;
+    const describe = element => element ? { className: element.className, direction: getComputedStyle(element).direction, alignItems: getComputedStyle(element).alignItems, marginLeft: getComputedStyle(element).marginLeft, marginRight: getComputedStyle(element).marginRight, width: getComputedStyle(element).width, transform: getComputedStyle(element).transform, rect: element.getBoundingClientRect().toJSON() } : null;
+    return { bubble: describe(bubble), wrap: describe(wrap), group: describe(group), column: describe(column), rootDirection: getComputedStyle(document.documentElement).direction };
+  });
+  assert.ok(phoneChatBounds && phoneUserBubble && phoneUserBubble.x + phoneUserBubble.width / 2 > phoneChatBounds.x + phoneChatBounds.width / 2, `User messages must align to the physical right in RTL: ${JSON.stringify({ phoneChatBounds, phoneUserBubble, alignmentDebug })}`);
   const backButton = page.getByRole('button', { name: 'العودة إلى البوتات', exact: true });
   assert.ok((await backButton.boundingBox())?.x > 300);
   assert.equal(await page.getByRole('button', { name: 'عرض التفاصيل', exact: true }).isVisible(), false);
@@ -332,7 +342,7 @@ try {
   }
   assert.deepEqual(await page.locator('.composer .menu__item').allTextContents(), ['ملفات', 'صور', 'التقاط صورة', 'مشاركة الشاشة']);
   assert.equal(await page.locator('input[aria-label="التقاط صورة"]').getAttribute('capture'), 'environment');
-  await page.screenshot({ path: resolve(shots, 'phone-attachment-menu.png'), fullPage: true });
+  await page.screenshot({ path: resolve(shots, 'phone-attachment-menu.png'), fullPage: true, animations: 'disabled' });
   await page.evaluate(() => {
     const mediaDevices = navigator.mediaDevices;
     Object.defineProperty(window, '__originalGetDisplayMedia', { configurable: true, value: mediaDevices.getDisplayMedia });
@@ -349,7 +359,7 @@ try {
   await shareDialog.getByRole('button', { name: 'اختيار الشاشة', exact: true }).click();
   await shareDialog.getByRole('alert').filter({ hasText: 'لم تتم مشاركة الشاشة' }).waitFor({ state: 'visible' });
   await page.waitForTimeout(250);
-  await page.screenshot({ path: resolve(shots, 'phone-share-denied.png'), fullPage: true });
+  await page.screenshot({ path: resolve(shots, 'phone-share-denied.png'), fullPage: true, animations: 'disabled' });
   await page.keyboard.press('Escape');
   await shareDialog.waitFor({ state: 'hidden' });
   assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('aria-label')), 'إضافة مرفق');
@@ -369,18 +379,31 @@ try {
   await page.locator('.composer-attachment').nth(1).waitFor({ state: 'visible' });
   assert.equal(await page.locator('.composer-attachment').count(), 2);
   await mobileComposer.fill('راجع الملفات المرفقة');
-  await page.screenshot({ path: resolve(shots, 'phone-attachments.png'), fullPage: true });
+  await page.screenshot({ path: resolve(shots, 'phone-attachments.png'), fullPage: true, animations: 'disabled' });
   await page.getByRole('button', { name: 'إرسال', exact: true }).click();
   const sentBubble = page.locator('.bubble-wrap.is-new');
   await sentBubble.waitFor({ state: 'visible' });
   assert.equal(await sentBubble.evaluate(el => getComputedStyle(el).animationName), 'message-sent');
-  await page.screenshot({ path: resolve(shots, 'phone-sent-animation.png'), fullPage: true });
+  await page.screenshot({ path: resolve(shots, 'phone-sent-animation.png'), fullPage: true, animations: 'disabled' });
   await sentBubble.waitFor({ state: 'hidden', timeout: 2000 });
   await page.locator('.bubble__attachment').filter({ hasText: 'notes.txt' }).click();
   let preview = page.getByRole('dialog', { name: 'معاينة notes.txt', exact: true });
   await preview.getByText('ANU mobile file upload', { exact: true }).waitFor({ state: 'visible' });
+  assert.equal(await preview.locator('.artifact-preview__file-icon .reference-icon').getAttribute('data-icon-source'), 'text');
+  await page.waitForFunction(() => (document.querySelector('.artifact-preview__file-icon img')?.naturalWidth ?? 0) > 0);
+  await preview.getByRole('button', { name: 'المزيد من خيارات الملف', exact: true }).click();
+  await preview.getByRole('menuitem', { name: 'فتح في تبويب جديد', exact: true }).waitFor({ state: 'visible' });
+  await page.keyboard.press('Escape');
+  assert.equal(await preview.getByRole('menu').count(), 0, 'Escape closes the file menu before closing the preview');
+  await preview.getByRole('button', { name: 'توسيع المعاينة', exact: true }).click();
+  assert.equal(await preview.getByRole('button', { name: 'تصغير المعاينة', exact: true }).getAttribute('aria-pressed'), 'true');
+  await preview.getByRole('button', { name: 'تصغير المعاينة', exact: true }).click();
+  const downloadHref = await preview.getByRole('link', { name: 'تنزيل notes.txt', exact: true }).getAttribute('href');
+  const downloadedPreview = await page.request.get(`${base}${downloadHref}`);
+  assert.equal(downloadedPreview.status(), 200);
+  assert.equal(await downloadedPreview.text(), 'ANU mobile file upload');
   await page.waitForTimeout(250);
-  await page.screenshot({ path: resolve(shots, 'phone-text-preview.png'), fullPage: true });
+  await page.screenshot({ path: resolve(shots, 'phone-text-preview.png'), fullPage: true, animations: 'disabled' });
   await preview.getByRole('button', { name: 'إغلاق المعاينة', exact: true }).click();
   await page.locator('.bubble__attachment-image img[alt="pixel.png"]').click();
   preview = page.getByRole('dialog', { name: 'معاينة pixel.png', exact: true });
@@ -410,7 +433,7 @@ try {
   assert.equal(await conversations.locator('.conversation-row').count(), 2);
   assert.equal(await conversations.locator('.profile-conversations__intro').count(), 0);
   await conversations.scrollIntoViewIfNeeded();
-  await page.screenshot({ path: resolve(shots, 'phone-conversations.png'), fullPage: true });
+  await page.screenshot({ path: resolve(shots, 'phone-conversations.png'), fullPage: true, animations: 'disabled' });
   await conversations.locator('.conversation-row:not(.is-active)').click();
   await page.locator('.bubble__plain').filter({ hasText: 'احسب 2 * 3' }).waitFor({ state: 'visible' });
   assert.equal(await page.locator('.bubble__plain').filter({ hasText: 'المحادثة الثانية' }).count(), 0);
@@ -425,16 +448,17 @@ try {
   assert.equal(await page.getByText('Add to Slack', { exact: false }).count(), 0);
   assert.equal(await mobileDetails.getByRole('tab').count(), 0);
   assert.equal(await mobileDetails.locator('.computer-browser, .bot-browser-home, .browser-viewer').count(), 0);
-  await page.screenshot({ path: resolve(shots, 'phone-details.png'), fullPage: true });
+  await page.screenshot({ path: resolve(shots, 'phone-details.png'), fullPage: true, animations: 'disabled' });
   assert.equal(await mobileDetails.locator('.panel-row--computer').count(), 1);
   assert.equal(await mobileDetails.locator('.computer-thumb__face, .computer-thumb__awake, .computer-thumb.has-shot').count(), 1);
-  await page.screenshot({ path: resolve(shots, 'phone-computer.png'), fullPage: true });
+  await page.screenshot({ path: resolve(shots, 'phone-computer.png'), fullPage: true, animations: 'disabled' });
   await mobileDetails.locator('.panel-row--computer').click();
   const phoneViewer = page.getByRole('dialog', { name: 'حاسوب Geometry Bot', exact: true });
   await phoneViewer.waitFor({ state: 'visible' });
   const phoneViewerBox = await phoneViewer.boundingBox();
   assert.ok(phoneViewerBox && phoneViewerBox.x === 0 && phoneViewerBox.width === 390);
-  await page.screenshot({ path: resolve(shots, 'phone-computer-viewer.png'), fullPage: true });
+  await page.waitForTimeout(250);
+  await page.screenshot({ path: resolve(shots, 'phone-computer-viewer.png'), fullPage: true, animations: 'disabled' });
   await phoneViewer.getByRole('button', { name: 'إغلاق الحاسوب', exact: true }).click();
   await page.getByRole('button', { name: 'إغلاق التفاصيل' }).click();
   await page.reload({ waitUntil: 'networkidle' });
@@ -446,6 +470,9 @@ try {
   await page.getByRole('button', { name: 'بدء مكالمة مع Geometry Bot', exact: true }).click();
   const browserCall = page.locator('.vcall.is-live');
   await browserCall.waitFor({ state: 'visible', timeout: 15000 });
+  const callBounds = await browserCall.boundingBox();
+  assert.ok(callBounds && callBounds.x === 0 && callBounds.y === 0 && callBounds.width === 390 && callBounds.height === 844, 'Voice mode must be a full phone page');
+  assert.equal(await page.getByRole('dialog', { name: 'حاسوب Geometry Bot', exact: true }).count(), 0, 'Voice mode must not open the computer automatically');
   await browserCall.getByRole('button', { name: 'كتم الصوت', exact: true }).click();
   assert.equal(await browserCall.getByRole('button', { name: 'إلغاء كتم الصوت', exact: true }).getAttribute('aria-pressed'), 'true');
   await browserCall.getByRole('button', { name: 'إلغاء كتم الصوت', exact: true }).click();
@@ -453,7 +480,7 @@ try {
   await browserCall.locator('.vcall__caption.is-user').filter({ hasText: 'احسب 2 * 3' }).waitFor({ state: 'visible' });
   await page.waitForFunction(() => window.__voiceMock.spoken.some(text => text.includes('6')), { timeout: 20000 });
   await browserCall.locator('.vcall__caption.is-assistant').filter({ hasText: '6' }).waitFor({ state: 'visible' });
-  await page.screenshot({ path: resolve(shots, 'phone-voice-live.png'), fullPage: true });
+  await page.screenshot({ path: resolve(shots, 'phone-voice-live.png'), fullPage: true, animations: 'disabled' });
   await browserCall.getByRole('button', { name: 'إنهاء المكالمة', exact: true }).click();
   await page.locator('.vcall').waitFor({ state: 'hidden' });
   assert.ok(await page.evaluate(() => window.__voiceMock.cancelled > 0), 'Ending the call cancels browser speech');
@@ -478,10 +505,10 @@ try {
   assert.ok(previewBox && previewBox.x > 0);
   const previewSize = await page.evaluate(() => ({ viewport: innerHeight, page: document.documentElement.scrollHeight }));
   assert.ok(previewSize.page <= previewSize.viewport + 1);
-  await page.screenshot({ path: resolve(shots, 'desktop-mobile-preview.png'), fullPage: true });
+  await page.screenshot({ path: resolve(shots, 'desktop-mobile-preview.png'), fullPage: true, animations: 'disabled' });
   await page.locator('.bot-row').filter({ hasText: 'Geometry Bot' }).click();
   await page.getByRole('textbox', { name: 'راسل Geometry Bot', exact: true }).waitFor({ state: 'visible' });
-  await page.screenshot({ path: resolve(shots, 'desktop-mobile-preview-chat.png'), fullPage: true });
+  await page.screenshot({ path: resolve(shots, 'desktop-mobile-preview-chat.png'), fullPage: true, animations: 'disabled' });
   await page.locator('.chat__pill').click();
   const previewDetails = page.getByRole('complementary', { name: 'تفاصيل المحادثة' });
   await previewDetails.waitFor({ state: 'visible' });
@@ -490,14 +517,14 @@ try {
   assert.equal(previewDetailsBox?.width, 390);
   assert.ok(previewDetailsBox && previewBox && Math.abs(previewDetailsBox.x - previewBox.x) < 1);
   assert.equal(await previewDetails.locator('.browser-viewer, .bot-browser-home').count(), 0);
-  await page.screenshot({ path: resolve(shots, 'desktop-mobile-preview-details.png'), fullPage: true });
+  await page.screenshot({ path: resolve(shots, 'desktop-mobile-preview-details.png'), fullPage: true, animations: 'disabled' });
   await previewDetails.locator('.panel-row--computer').click();
   const previewViewer = page.getByRole('dialog', { name: 'حاسوب Geometry Bot', exact: true });
   await previewViewer.waitFor({ state: 'visible' });
   const previewViewerBox = await previewViewer.boundingBox();
   assert.equal(previewViewerBox?.width, 390);
   assert.ok(previewViewerBox && previewBox && Math.abs(previewViewerBox.x - previewBox.x) < 1);
-  await page.screenshot({ path: resolve(shots, 'desktop-mobile-preview-computer.png'), fullPage: true });
+  await page.screenshot({ path: resolve(shots, 'desktop-mobile-preview-computer.png'), fullPage: true, animations: 'disabled' });
   await previewViewer.getByRole('button', { name: 'إغلاق الحاسوب', exact: true }).click();
   await page.getByRole('button', { name: 'إغلاق التفاصيل', exact: true }).click();
   await page.getByRole('button', { name: 'العودة إلى البوتات', exact: true }).click();
@@ -507,7 +534,7 @@ try {
   assert.equal(settingsBox?.width, 390);
   assert.ok(settingsBox && previewBox && Math.abs(settingsBox.x - previewBox.x) < 1);
   await page.waitForTimeout(300);
-  await page.screenshot({ path: resolve(shots, 'desktop-mobile-preview-settings.png'), fullPage: true });
+  await page.screenshot({ path: resolve(shots, 'desktop-mobile-preview-settings.png'), fullPage: true, animations: 'disabled' });
   await previewSettings.getByRole('button', { name: 'العودة إلى البوتات', exact: true }).click();
   assert.deepEqual(errors, [], errors.join('\n'));
   console.log('ANU_UI_VERIFIED');

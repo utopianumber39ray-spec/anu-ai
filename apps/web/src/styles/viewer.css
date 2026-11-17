@@ -11,8 +11,11 @@
 .viewer__screen > div { display: flex; align-items: center; justify-content: center; max-width: 100%; max-height: 100%; min-width: 0; min-height: 0; overflow: hidden; background: transparent !important; }
 .viewer__screen canvas { display: block; max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 10px; box-shadow: 0 22px 70px 4px #00000059, 0 0 0 0.5px #FFFFFF26; cursor: default !important; }
 .viewer__overlay { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; font-size: 14px; color: #FFFFFFCC; }
-.viewer__sleep-face { display: flex; align-items: center; justify-content: center; gap: 10px; width: 64px; height: 64px; border-radius: 50%; background: #FFFFFF26; }
-.viewer__sleep-face i { width: 13px; height: 4px; border-radius: 2px; background: #E9E9E9; }
+.viewer__empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; width: min(440px, 100%); padding: 32px; color: #FFFFFF; text-align: center; }
+.viewer__empty-avatar { display: inline-flex; padding: 26px; border: 0.5px solid #FFFFFF1A; border-radius: 28px; background: #FFFFFF0A; }
+.viewer__empty-copy { display: flex; flex-direction: column; gap: 8px; }
+.viewer__empty-copy b { font-size: 19px; font-weight: 500; }
+.viewer__empty-copy span { color: #FFFFFF99; font-size: 13px; line-height: 21px; }
 .viewer__err { font-size: 12px; color: #FFFFFF80; max-width: 420px; text-align: center; }
 
 @media (max-width: 700px) {

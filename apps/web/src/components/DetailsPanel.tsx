@@ -8,7 +8,6 @@ import { displayName, useSelectedBot, useStore } from '../store';
 import { useConfigUI } from '../configStore';
 import { Icon } from './Icon';
 import { ConversationHistory } from './ConversationHistory';
-import { RoutineComposer } from './config/RoutineComposer';
 
 export function computerStatusText(c: ComputerState | null): string {
   switch (c?.status) {
@@ -75,7 +74,7 @@ function ComputerCard({ bot }: { bot: Bot }) {
       <span className="panel-row__text"><span className="panel-row__title">حاسوب البوت</span><span className="panel-row__meta">{computerStatusText(computer)}{computer?.error && computer.status === 'error' ? ` · ${computer.error}` : ''}</span></span>
       <span className={`computer-thumb${shot ? ' has-shot' : ''}`}>{shot ? <img src={shot} alt="شاشة البوت" /> : running || busy ? <span className="computer-thumb__awake"><span className={`status-dot ${busy ? 'is-attention' : 'is-working'}`} /></span> : <BotAvatarFor bot={bot} size={34} className="computer-thumb__face" />}</span>
     </div>
-    {!running && !busy && <button type="button" className="panel-row panel-row--action" onClick={() => api.ensureComputer().catch(() => {})}><Icon name="monitor" size={14} opacity={0.56} /> إيقاظ الحاسوب</button>}
+    {!running && !busy && computer?.status !== 'absent' && <button type="button" className="panel-row panel-row--action" onClick={() => api.ensureComputer().catch(() => {})}><Icon name="monitor" size={14} opacity={0.56} /> إيقاظ الحاسوب</button>}
   </div>;
 }
 
@@ -89,7 +88,7 @@ export function DetailsPanel() {
     <div className="details__scroll">
       <div className="details__identity"><div className="details__portrait"><BotAvatarFor bot={bot} size={64} /><button type="button" className="icon-btn icon-btn--bordered details__edit" onClick={() => useConfigUI.getState().openBotSettings(bot.id)} aria-label={`تعديل ${displayName(bot)}`} title="تعديل البوت"><Icon name="edit" size={15} opacity={0.7} /></button></div><div className="details__name" title={displayName(bot)}>{displayName(bot)}</div></div>
       <div className="details__sections">
-        <section><div className="section-label section-label--row"><span>المهام المجدولة</span><RoutineComposer botId={bot.id} /></div>{routines?.length ? <div className="panel-card">{routines.map(routine => <RoutineRow key={routine.id} routine={routine} />)}</div> : <div className="panel-empty">لا توجد مهام مجدولة بعد.</div>}</section>
+        <section><div className="section-label section-label--row"><span>المهام المجدولة</span></div>{routines?.length ? <div className="panel-card">{routines.map(routine => <RoutineRow key={routine.id} routine={routine} />)}</div> : <div className="panel-empty">اطلب من الوكيل في المحادثة جدولة مهمة، وستظهر هنا.</div>}</section>
         <section><div className="section-label">الحاسوب</div><ComputerCard bot={bot} /></section>
         <ConversationHistory bot={bot} />
       </div>

@@ -46,7 +46,7 @@ async function waitForAgent(call: Call, cookie: string, botId: string, count = 1
   throw new Error('WEB_REPLY_TIMEOUT');
 }
 
-test('web replies and user reactions persist, isolate users, and reject invalid targets', { timeout: 30_000 }, async () => {
+test('web replies persist and isolate users, while only agents can react', { timeout: 30_000 }, async () => {
   const root = resolve('data/replies-tests', randomUUID());
   const dbPath = resolve(root, 'db.sqlite');
   const { app, store } = await createApp({ dbPath, workspaceRoot: resolve(root, 'work'), sandboxMode: 'process', env: {} });
@@ -77,27 +77,12 @@ test('web replies and user reactions persist, isolate users, and reject invalid 
     const stored = (await rows(call, cookie, botId)).find(row => row.body.id === replyId);
     assert.deepEqual(stored.body.replyTo, { id: originalId, role: 'user', text: 'رسالة أصلية للرد' });
 
-    const reacted = await call(`/api/bots/${botId}/messages/${replyId}/reactions`, { method: 'POST', cookie, body: { emoji: '👍' } });
-    assert.equal(reacted.status, 200);
-    assert.equal(reacted.body.active, true);
-    assert.deepEqual(reacted.body.row.body.reactions, [{ emoji: '👍', count: 1, mine: true, byAgent: false }]);
-
-    const reloaded = (await rows(call, cookie, botId)).find(row => row.body.id === replyId);
-    assert.deepEqual(reloaded.body.reactions, [{ emoji: '👍', count: 1, mine: true, byAgent: false }]);
-
+    assert.equal((await call(`/api/bots/${botId}/messages/${replyId}/reactions`, { method: 'POST', cookie, body: { emoji: '👍' } })).status, 404);
     const userId = (await call('/api/auth/me', { cookie })).body.user.id;
     assert.ok(store.addAgentReaction(userId, botId, store.message(userId, replyId)!.conversationId, replyId, '🎉').ok);
-    const both = (await rows(call, cookie, botId)).find(row => row.body.id === replyId);
-    assert.deepEqual(both.body.reactions, [
-      { emoji: '🎉', count: 1, mine: false, byAgent: true },
-      { emoji: '👍', count: 1, mine: true, byAgent: false },
-    ]);
-
-    const toggled = await call(`/api/bots/${botId}/messages/${replyId}/reactions`, { method: 'POST', cookie, body: { emoji: '👍' } });
-    assert.equal(toggled.body.active, false);
-    assert.deepEqual(toggled.body.row.body.reactions, [{ emoji: '🎉', count: 1, mine: false, byAgent: true }]);
-
-    assert.equal((await call(`/api/bots/${botId}/messages/${replyId}/reactions`, { method: 'POST', cookie, body: { emoji: '💣' } })).status, 400);
+    const reloaded = (await rows(call, cookie, botId)).find(row => row.body.id === replyId);
+    assert.deepEqual(reloaded.body.reactions, [{ emoji: '🎉', count: 1, mine: false, byAgent: true }]);
+    assert.equal((await call(`/api/bots/${botId}/messages/${replyId}/reactions`, { method: 'POST', cookie, body: { emoji: '💣' } })).status, 404);
     assert.equal((await call(`/api/bots/${botId}/messages/msg_missing/reactions`, { method: 'POST', cookie, body: { emoji: '👍' } })).status, 404);
     assert.equal((await call(`/api/bots/${botId}/messages`, { method: 'POST', cookie, body: { text: 'رد وهمي', replyTo: 'msg_missing' } })).status, 400);
 

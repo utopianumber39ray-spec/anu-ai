@@ -13,5 +13,5 @@ export const Markdown = memo(function Markdown({ text, bot }: { text: string; bo
     th: ({ node: _n, children, ...props }) => <th {...props}>{inlineChildren(children, bot)}</th>,
     table: ({ node: _n, ...props }) => <div className="md-table"><table {...props} /></div>,
   }), [bot]);
-  return <div className="md"><ReactMarkdown remarkPlugins={[remarkGfm]} components={components}>{text}</ReactMarkdown></div>;
+  return <div className="md" dir="auto"><ReactMarkdown remarkPlugins={[remarkGfm]} components={components}>{text}</ReactMarkdown></div>;
 });

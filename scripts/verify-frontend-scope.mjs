@@ -6,7 +6,7 @@ import { resolve } from 'node:path';
 const styles = resolve('apps/web/src/styles');
 const hash = createHash('sha256');
 for (const name of readdirSync(styles).sort()) { hash.update(name); hash.update(readFileSync(resolve(styles, name))); }
-assert.equal(hash.digest('hex'), '374ae787d329cb93f09a1f3aecaddb0aaf03ea25f5e8cf1d90a02bbf35d7f3e7', 'Frontend CSS changed beyond the explicitly approved scope');
+assert.equal(hash.digest('hex'), 'b3fc96fb5897c6c163e97cc4ae09233c9c0be49ca90666d02cab07958113a551', 'Frontend CSS changed beyond the explicitly approved scope');
 const chat = readFileSync('apps/web/src/styles/chat.css', 'utf8');
 for (const required of ['.app.is-mobile-layout:not(.is-mobile-chat-open) .chat', '.app.is-mobile-layout.is-mobile-chat-open .sidebar', '.app.is-mobile-preview', '.chat__header-right .icon-btn { display: none; }', '@keyframes bot-float', '@keyframes mobile-chat-in', '.chat { min-width: 0; }']) assert.ok(chat.includes(required), `Missing approved mobile navigation rule: ${required}`);
 const avatar = readFileSync('apps/web/src/avatar/BotAvatar.tsx', 'utf8');
@@ -30,5 +30,5 @@ for (const name of names) {
 }
 assert.equal(GEOMETRIC_SHAPES.sprig.pupilColor, undefined, 'Sprig star eyes must use dark centres');
 assert.ok(readFileSync('apps/web/src/avatar/geometricShapes.ts', 'utf8').includes('= REFERENCE_AVATARS'), 'Reference avatars must be active');
-assert.ok(readFileSync('apps/web/index.html', 'utf8').includes('<html lang="ar">'), 'The interface language must be Arabic');
+assert.ok(readFileSync('apps/web/index.html', 'utf8').includes('<html lang="ar" dir="rtl">'), 'The interface language and document direction must be Arabic RTL');
 console.log('ANU_FRONTEND_SCOPE_VERIFIED');

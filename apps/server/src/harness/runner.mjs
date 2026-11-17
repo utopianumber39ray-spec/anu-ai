@@ -313,10 +313,12 @@ async function modelResult(job) {
     if (!message.tool_calls?.length) return text(message.content) || 'لم يُرجع النموذج نتيجة.';
     for (const call of message.tool_calls.slice(0, MAX_TOOL_CALLS)) {
       const currentStep = { calculate: 'يتحقق من الحساب', web_search: 'يبحث عن المعلومات', read_file: 'يراجع الملف', write_file: 'يجهز الملف', send_file: 'يرسل الملف', schedule_task: 'يسجل الموعد', agent_actions: 'ينفّذ إجراءً', react_to_message: 'يتفاعل مع رسالة' }[call.function.name] ?? 'يكوّن الإجابة';
-      send({ type: 'event', kind: 'step', title: currentStep, detail: '', progress: Math.min(55 + round * 5, 85), currentStep });
       let output;
       try {
         const args = JSON.parse(call.function.arguments || '{}');
+        const subject = text(args.query ?? args.name ?? args.expression ?? '');
+        const detail = subject ? `${currentStep}: ${clip(subject, 120)}` : '';
+        send({ type: 'event', kind: 'step', title: currentStep, detail, progress: Math.min(55 + round * 5, 85), currentStep: detail || currentStep });
         if (call.function.name === 'calculate' && job.agent.tools.includes('calculator')) output = { result: evaluate(args.expression) };
         else if (call.function.name === 'write_file' && job.agent.tools.includes('files')) output = { saved: saveArtifact(args.name, args.content, 'text/plain') };
         else if (call.function.name === 'send_file' && job.agent.tools.includes('files')) output = sendFile(args.name);

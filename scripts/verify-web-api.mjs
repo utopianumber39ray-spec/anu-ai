@@ -66,7 +66,7 @@ try {
   const rows = await waitForReply(botId);
   assert.ok(rows.some(row => row.kind === 'message' && row.body.role === 'assistant' && row.body.text.includes('24')));
 
-  // Real replies and reactions: persisted, reloadable, isolated and validated.
+  // Replies persist and reload; only the agent can add reactions.
   const originalId = sent.data.row.body.id;
   assert.ok(originalId, 'Sent rows must expose a stable message id');
   const replied = await call(`/api/bots/${botId}/messages`, { method: 'POST', body: { text: 'رد مثبت', replyTo: originalId } });
@@ -74,17 +74,17 @@ try {
   assert.deepEqual(replied.data.row.body.replyTo, { id: originalId, role: 'user', text: 'احسب (8 + 4) * 2' });
   const replyId = replied.data.row.body.id;
   assert.ok(replyId);
-  const reacted = await call(`/api/bots/${botId}/messages/${replyId}/reactions`, { method: 'POST', body: { emoji: '👍' } });
-  assert.equal(reacted.status, 200);
-  assert.equal(reacted.data.active, true);
-  assert.ok(reacted.data.row.body.reactions.some(item => item.emoji === '👍' && item.mine && !item.byAgent));
+  assert.equal((await call(`/api/bots/${botId}/messages/${replyId}/reactions`, { method: 'POST', body: { emoji: '👍' } })).status, 404);
+  const ownerId = (await call('/api/auth/me')).data.user.id;
+  const replyMessage = store.message(ownerId, replyId);
+  assert.ok(store.addAgentReaction(ownerId, botId, replyMessage.conversationId, replyId, '🎉').ok);
   const reloadedRows = await call(`/api/bots/${botId}/rows`);
   const reloadedReply = reloadedRows.data.rows.find(row => row.body.id === replyId);
   assert.deepEqual(reloadedReply.body.replyTo, { id: originalId, role: 'user', text: 'احسب (8 + 4) * 2' });
-  assert.ok(reloadedReply.body.reactions.some(item => item.emoji === '👍' && item.mine));
-  assert.equal((await call(`/api/bots/${botId}/messages/${replyId}/reactions`, { method: 'POST', body: { emoji: 'not-an-emoji' } })).status, 400);
+  assert.deepEqual(reloadedReply.body.reactions, [{ emoji: '🎉', count: 1, mine: false, byAgent: true }]);
+  assert.equal((await call(`/api/bots/${botId}/messages/${replyId}/reactions`, { method: 'POST', body: { emoji: 'not-an-emoji' } })).status, 404);
   assert.equal((await call(`/api/bots/${botId}/messages`, { method: 'POST', body: { text: 'رد وهمي', replyTo: 'msg_missing' } })).status, 400);
-  assert.equal((await call(`/api/bots/${botId}/messages/${replyId}/reactions`, { method: 'POST', body: { emoji: '👍' }, auth: false })).status, 401);
+  assert.equal((await call(`/api/bots/${botId}/messages/${replyId}/reactions`, { method: 'POST', body: { emoji: '👍' }, auth: false })).status, 404);
 
   const tasks = await call(`/api/bots/${botId}/tasks`);
   assert.ok(tasks.data.tasks.some(task => task.state === 'done'));
@@ -109,32 +109,16 @@ try {
   const settings = await call(`/api/bots/${botId}/settings`);
   assert.equal(settings.data.skills.length, 1);
   assert.equal(settings.data.memory.historyChars > 0, true);
-  assert.equal((await call(`/api/bots/${botId}/routines`, { method: 'POST', body: { name: 'Bad time', prompt: 'Test', schedule: 'daily', time: '25:00', timezone: 'UTC' } })).status, 400);
-  assert.equal((await call(`/api/bots/${botId}/routines`, { method: 'POST', body: { name: 'Bad schedule', prompt: 'Test', schedule: 'monthly', time: '09:00', timezone: 'UTC' } })).status, 400);
-  const routine = await call(`/api/bots/${botId}/routines`, { method: 'POST', body: { name: 'Daily summary', prompt: 'Send me a concise daily summary', schedule: 'daily', time: '09:30', weekday: 0, timezone: 'UTC' } });
-  assert.equal(routine.status, 201);
-  assert.equal(routine.data.routine.name, 'Daily summary');
-  assert.equal(routine.data.routine.description, 'يومياً في 09:30');
-  assert.ok(routine.data.routine.nextRunAt > Date.now(), 'A daily routine must have a future next run');
-  const once = await call(`/api/bots/${botId}/routines`, { method: 'POST', body: { name: 'Once', prompt: 'Run once', schedule: 'once', delayMinutes: 60, timezone: 'UTC' } });
-  assert.equal(once.status, 201);
-  assert.equal(once.data.routine.description, 'مرة واحدة');
-  const hourly = await call(`/api/bots/${botId}/routines`, { method: 'POST', body: { name: 'Hourly', prompt: 'Run hourly', schedule: 'hourly', timezone: 'UTC' } });
-  assert.equal(hourly.status, 201);
-  assert.equal(hourly.data.routine.description, 'كل ساعة');
-  const allRoutines = await call('/api/routines');
-  assert.equal(allRoutines.data.routines.length, 3);
-  const routines = await call(`/api/bots/${botId}/routines`);
-  assert.equal(routines.data.routines.length, 3);
-  assert.ok(routines.data.routines.some(item => item.id === routine.data.routine.id));
+  // Routine creation belongs to the agent tool, not a public manual web form.
+  assert.equal((await call(`/api/bots/${botId}/routines`, { method: 'POST', body: { name: 'Daily summary', prompt: 'Send a summary', schedule: 'daily', time: '09:30', timezone: 'UTC' } })).status, 404);
+  assert.deepEqual((await call('/api/routines')).data.routines, []);
+  assert.deepEqual((await call(`/api/bots/${botId}/routines`)).data.routines, []);
   const ownerCookie = cookie;
   const otherLogin = await call('/api/auth/dev', { method: 'POST', body: { email: 'other@example.com', name: 'Other User' }, auth: false });
   cookie = otherLogin.headers.get('set-cookie').split(';')[0];
   assert.equal((await call(`/api/bots/${botId}/settings`)).status, 404);
   assert.equal((await call(`/api/bots/${botId}/routines`, { method: 'POST', body: { name: 'Stolen routine', prompt: 'Test', schedule: 'daily', time: '09:30', timezone: 'UTC' } })).status, 404);
-  assert.equal((await call(`/api/routines/${routine.data.routine.id}`, { method: 'PATCH', body: { enabled: false } })).status, 404);
   cookie = ownerCookie;
-  assert.equal((await call(`/api/routines/${routine.data.routine.id}`, { method: 'PATCH', body: { enabled: false } })).data.routine.enabled, false);
   assert.deepEqual((await call('/api/apps')).data.apps, []);
   assert.equal((await call('/api/computer')).data.computer.status, 'absent');
   const fresh = await call(`/api/bots/${botId}/fresh`, { method: 'POST', body: {} });

@@ -21,6 +21,12 @@ const RUBY_ICON = `data:image/svg+xml,${encodeURIComponent(
   + '<path fill="#A3181A" d="M21 9h-5l.5 12h1L21 9Z"/>'
   + '</svg>',
 )}`;
+const TEXT_ICON = `data:image/svg+xml,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">'
+  + '<path fill="#8B95A7" d="M5 2h9l5 5v15H5V2Zm8 2H7v16h10V8h-4V4Z"/>'
+  + '<path fill="#FFFFFF" d="M8 11h8v1.5H8V11Zm0 3h8v1.5H8V14Zm0-6h4v1.5H8V8Z"/>'
+  + '</svg>',
+)}`;
 
 export function iconName(name: string, kind: ReferenceKind) {
   const extension = name.split('.').pop()?.toLowerCase() ?? '';
@@ -35,6 +41,7 @@ export function iconName(name: string, kind: ReferenceKind) {
   if (kind === 'document') {
     if (extension === 'pdf') return 'pdf';
     if (['doc', 'docx', 'odt', 'rtf'].includes(extension)) return 'word';
+    if (['md', 'markdown'].includes(extension)) return 'markdown';
     return 'text';
   }
   return codeIcons[extension] ?? codeIcons[basename] ?? 'code';
@@ -44,7 +51,7 @@ export function ReferenceIcon({ kind, name = '', size = 22 }: { kind: ReferenceK
   const [failed, setFailed] = useState(false);
   const sourceKind = iconName(name, kind);
   useEffect(() => setFailed(false), [kind, name]);
-  const local = kind === 'github' ? '/icons/github.svg' : kind === 'python' ? '/icons/python.svg' : kind === 'excel' ? '/icons/excel-2025.svg' : sourceKind === 'ruby' ? RUBY_ICON : null;
+  const local = kind === 'github' ? '/icons/github.svg' : kind === 'python' ? '/icons/python.svg' : kind === 'excel' ? '/icons/excel-2025.svg' : sourceKind === 'markdown' ? '/icons/markdown.svg' : sourceKind === 'ruby' ? RUBY_ICON : sourceKind === 'text' ? TEXT_ICON : null;
   const remote = !local && !['file', 'folder', 'web'].includes(kind) ? `https://cdn.jsdelivr.net/gh/vscode-icons/vscode-icons@master/icons/file_type_${sourceKind}.svg` : null;
   const source = local ?? remote;
   const basename = name.split(/[\\/]/).at(-1) ?? '';

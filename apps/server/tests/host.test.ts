@@ -9,7 +9,7 @@ import { Sandbox } from '../src/harness/sandbox.js';
 
 const sentinelKey = 'test-key';
 
-test('the model can use sandbox tools through a real local HTTP service', { timeout: 20_000 }, async () => {
+test('a model response slower than 20 seconds can still use sandbox tools', { timeout: 35_000 }, async () => {
   let requests = 0;
   const server = createServer((request, response) => {
     let body = '';
@@ -28,8 +28,10 @@ test('the model can use sandbox tools through a real local HTTP service', { time
           function: { name: 'write_file', arguments: JSON.stringify({ name: 'output.md', content: 'النتيجة 24.' }) },
         }],
       } : { role: 'assistant', content: 'النتيجة 24.' };
-      response.writeHead(200, { 'content-type': 'application/json' });
-      response.end(JSON.stringify({ choices: [{ message }] }));
+      setTimeout(() => {
+        response.writeHead(200, { 'content-type': 'application/json' });
+        response.end(JSON.stringify({ choices: [{ message }] }));
+      }, requests === 1 ? 21_000 : 0);
     });
   });
   const root = resolve('data/host-tests', randomUUID());
@@ -41,7 +43,7 @@ test('the model can use sandbox tools through a real local HTTP service', { time
       ANU_MODEL_URL: `http://127.0.0.1:${address.port}/v1/chat/completions`,
       ANU_MODEL_NAME: 'test-model', ANU_MODEL_KEY: sentinelKey,
     });
-    const sandbox = new Sandbox(resolve(root, 'workspaces'), 5000, 'bubblewrap');
+    const sandbox = new Sandbox(resolve(root, 'workspaces'), 30_000, 'bubblewrap');
     const id = `task_${randomUUID()}`;
     const output = await sandbox.run(id, {
       title: 'اختبار النموذج', goal: 'احسب (8+4)*2', modelEnabled: true, memories: [],

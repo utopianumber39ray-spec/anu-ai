@@ -10,7 +10,7 @@ import { HostServices } from './host.js';
 import { Sandbox, type SandboxMode } from './harness/sandbox.js';
 import { conversationMessages, createConversation, exportConversation, getConversation, listConversations, updateConversation } from './conversations.js';
 import { createSkill, deleteSkill, getSkill, listSkills, updateSkill } from './skills.js';
-import { createRoutine, deleteRoutine, getRoutine, listRoutines, RoutineScheduler, runRoutine as runRoutineRecord, updateRoutine } from './routines.js';
+import { deleteRoutine, getRoutine, listRoutines, RoutineScheduler, runRoutine as runRoutineRecord, updateRoutine } from './routines.js';
 import { registerWebRoutes, serveReact } from './web.js';
 import { WorkspaceFiles } from './workspace.js';
 
@@ -38,7 +38,7 @@ export async function createApp(options: AppOptions = {}) {
   const host = new HostServices(env);
   const sandbox = new Sandbox(
     options.workspaceRoot ?? resolve(options.dbPath ?? 'data/workspaces', '..', 'workspaces'),
-    options.taskTimeoutMs ?? 45_000,
+    options.taskTimeoutMs ?? duration(env.ANU_TASK_TIMEOUT_MS, 15 * 60_000),
     options.sandboxMode ?? 'auto',
   );
   const harness = new Harness(store, sandbox, host, options.concurrency ?? 2);
@@ -211,11 +211,6 @@ export async function createApp(options: AppOptions = {}) {
     if (!store.agent(request.userId, agentId)) return reply.code(404).send({ error: 'NOT_FOUND' });
     return { routines: listRoutines(store, request.userId, agentId) };
   });
-  app.post('/v1/agents/:agentId/routines', { preHandler: auth }, async (request, reply) => {
-    const agentId = param(request, 'agentId');
-    if (!store.agent(request.userId, agentId)) return reply.code(404).send({ error: 'NOT_FOUND' });
-    return reply.code(201).send(createRoutine(store, request.userId, agentId, object(request.body) as unknown as RoutineInput));
-  });
   app.patch('/v1/routines/:routineId', { preHandler: auth }, async (request, reply) => {
     const routine = updateRoutine(store, request.userId, param(request, 'routineId'), object(request.body));
     return routine ?? reply.code(404).send({ error: 'NOT_FOUND' });
@@ -329,6 +324,10 @@ export async function createApp(options: AppOptions = {}) {
   return { app, store, harness, host, sandbox };
 }
 
+function duration(value: string | undefined, fallback: number) {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed >= 1000 && parsed <= 3_600_000 ? parsed : fallback;
+}
 function object(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('INVALID_BODY');
   return value as Record<string, unknown>;

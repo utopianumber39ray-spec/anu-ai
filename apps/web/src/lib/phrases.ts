@@ -12,7 +12,7 @@ const PHRASES: Record<string, string[]> = {
 };
 const nice = (s?: string) => !!s && !/[_]/.test(s) && !/^[a-z0-9-]+$/.test(s);
 
-export function activityPhrase(live: LiveState, rows: Row[], tick: number): string {
+export function activityPhrase(live: LiveState, rows: Row[]): string {
   const a = live.activity;
   if (!a) return live.awaiting ? 'أحتاج إلى إجابتك' : 'أعمل على طلبك';
   const kind = a.kind as ActivityKind;
@@ -23,6 +23,7 @@ export function activityPhrase(live: LiveState, rows: Row[], tick: number): stri
     return name ? `أتواصل مع ${name}` : 'أراجع بوتاً آخر';
   }
   if (kind === 'connecting_service') return nice(a.detail) ? `أعمل في ${a.detail}` : 'أعمل في تطبيق مرتبط';
+  if (nice(a.detail)) return a.detail!;
   const list = PHRASES[kind] ?? PHRASES.working;
-  return list[tick % list.length];
+  return list[0];
 }
