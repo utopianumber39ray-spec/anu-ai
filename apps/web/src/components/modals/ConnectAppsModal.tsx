@@ -116,7 +116,7 @@ export function ConnectAppsModal() {
   const connectedCount = data?.connected.length ?? 0;
   const unavailable = data?.total === 0 && !searching;
   return (
-    <Modal onClose={close} className="apps-modal" label="ربط التطبيقات">
+    <Modal onClose={close} className={`apps-modal${unavailable ? ' is-unavailable' : ''}`} label="ربط التطبيقات">
       <button type="button" className="modal__close apps-modal__close" onClick={close} aria-label="إغلاق"><Icon name="close" size={16} opacity={0.68} /></button>
       <div className="apps-modal__head">
         <div className="apps-modal__titlerow"><span className="apps-modal__title">ربط التطبيقات</span>{!unavailable && <button type="button" className={`apps-modal__connected${view.kind === 'connected' ? ' is-active' : ''}`} onClick={() => setView(view.kind === 'connected' ? { kind: 'all' } : { kind: 'connected' })}>

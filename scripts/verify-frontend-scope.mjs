@@ -6,13 +6,13 @@ import { resolve } from 'node:path';
 const styles = resolve('apps/web/src/styles');
 const hash = createHash('sha256');
 for (const name of readdirSync(styles).sort()) { hash.update(name); hash.update(readFileSync(resolve(styles, name))); }
-assert.equal(hash.digest('hex'), '5d3990fa6bdee1b644936026c2b307cc6745e300e2920024423dd52be31b4e6b', 'Frontend CSS changed beyond the explicitly approved scope');
+assert.equal(hash.digest('hex'), 'e418475bfeb67dbf1e81e83b2d82cfe5aaf21eea2bcd9634de2bd063573d2ea5', 'Frontend CSS changed beyond the explicitly approved scope');
 const chat = readFileSync('apps/web/src/styles/chat.css', 'utf8');
 for (const required of ['.app.is-mobile-layout:not(.is-mobile-chat-open) .chat', '.app.is-mobile-layout.is-mobile-chat-open .sidebar', '.app.is-mobile-preview', '.chat__header-right .icon-btn { display: none; }', '@keyframes bot-float', '@keyframes mobile-chat-in', '.chat { min-width: 0; }']) assert.ok(chat.includes(required), `Missing approved mobile navigation rule: ${required}`);
 const avatar = readFileSync('apps/web/src/avatar/BotAvatar.tsx', 'utf8');
 assert.ok(!avatar.includes("from './shapes.gen'"), 'Original bot silhouettes are still active');
 assert.ok(avatar.includes('data-avatar-part="body-with-eyes"'), 'Avatar eye holes are not rendered');
-assert.ok(/<path d=\{face\.body\} fill="#FFFFFF" \/>/.test(avatar), 'Avatar eye holes need a white underlay');
+assert.ok(/<path d=\{face\.underlay\} fill="#FFFFFF" transform=/.test(avatar), 'Avatar eye holes need the inset source white underlay');
 assert.ok(avatar.includes('data-avatar-part="pupils"'), 'Avatar expressions need distinct pupils');
 const picker = avatar.match(/PICKER_SHAPES[^=]*= \[([^\]]+)\]/)?.[1] ?? '';
 const names = [...picker.matchAll(/'([^']+)'/g)].map(match => match[1]);

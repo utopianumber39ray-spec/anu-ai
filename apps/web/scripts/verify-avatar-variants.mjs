@@ -46,6 +46,7 @@ for (const name of names) {
     // Fidelity: the rendered data must be byte-for-byte the vendored traced asset.
     const source = readFileSync(resolve(assetDir, `${name}--${expression}.svg`), 'utf8');
     const paths = pathsOf(source);
+    assert.equal(face.underlay, paths[0].d, `${name}.${expression}: white underlay matches source SVG`);
     assert.equal(face.body, paths[1].d, `${name}.${expression}: body matches source SVG`);
     assert.equal(face.eyes, paths[2].d, `${name}.${expression}: eyes match source SVG`);
     assert.equal(face.pupils, paths[3]?.d, `${name}.${expression}: pupils match source SVG`);
