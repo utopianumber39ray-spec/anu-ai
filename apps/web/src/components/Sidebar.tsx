@@ -5,17 +5,21 @@ import type { Bot } from '@shared/types';
 import { BotAvatarFor } from '../avatar/BotAvatar';
 import { displayName, useStore } from '../store';
 import { useMobileLayout } from '../lib/mobileLayout';
+import { plainText } from '../lib/plainText';
 import { Icon } from './Icon';
 
 function initials(name: string) {
   const parts = name.trim().split(/\s+/).filter(Boolean);
-  return ((parts[0]?.[0] ?? '') + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase() || '؟';
+  // In Arabic, a trailing "ال" is an article, not part of the name's initial.
+  const first = parts[0]?.replace(/^ال/, '')[0] ?? '';
+  const last = parts.length > 1 ? parts[parts.length - 1].replace(/^ال/, '')[0] ?? '' : '';
+  return (first + last).toUpperCase() || '؟';
 }
 
 function previewFor(bot: Bot, running: boolean, awaiting: string | null) {
   if (awaiting) return `بانتظارك: ${awaiting}`;
   if (running && !bot.lastPreview) return 'جارٍ العمل…';
-  return bot.lastPreview ?? 'لا توجد رسائل بعد';
+  return bot.lastPreview ? plainText(bot.lastPreview) : 'لا توجد رسائل بعد';
 }
 
 const BotRow = memo(function BotRow({ bot, selected, running, awaiting, onSelect }: { bot: Bot; selected: boolean; running: boolean; awaiting: string | null; onSelect: (id: string) => void }) {

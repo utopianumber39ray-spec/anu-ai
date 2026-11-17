@@ -103,7 +103,7 @@ function webRoutine(routine: Routine) {
 
 function webTask(task: Task) {
   return {
-    id: task.id, botId: task.agentId, title: task.title,
+    id: task.id, botId: task.agentId, conversationId: task.conversationId, title: task.title,
     state: task.status === 'failed' ? 'needs_input' : ['completed', 'cancelled'].includes(task.status) ? 'done' : 'working',
     note: task.result ?? task.error ?? task.currentStep, updatedAt: timestamp(task.updatedAt) ?? Date.now(),
     mode: task.mode, goalAttempt: task.goalAttempt, maxGoalAttempts: task.maxGoalAttempts,
@@ -155,6 +155,7 @@ function rowsFor(store: Store, userId: string, botId: string, conversationId?: s
       return { ...common, updatedSeq: Math.max(entry.at, reactionAt), kind: 'message', body: {
         type: 'message', role: message.role === 'user' ? 'user' : 'assistant', text: message.content, id: message.id,
         ...(replyTo ? { replyTo } : {}), ...(reactions.length ? { reactions } : {}), ...(attachments.length ? { attachments } : {}),
+        ...(message.citations?.length ? { citations: message.citations } : {}),
       } };
     }
     return { ...common, kind: 'tool-call', body: {
@@ -185,9 +186,9 @@ export function registerWebRoutes(app: FastifyInstance, store: Store, harness: H
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return reply.code(400).send({ error: 'Enter a valid email address' });
     const user = store.webUser(email, String(input.name ?? '').trim().slice(0, 60));
     if (!store.agents(user.id).length) store.createAgent(user.id, {
-      name: 'ANU', role: 'Your personal assistant. Hand it a task and it will see it through.',
-      instructions: 'Use the available tools and produce a practical result. Never claim work you did not perform.',
-      personality: 'Calm and precise', color: colors.green, shape: 'rounded', tools: ['notes', 'planner', 'calculator', 'files', 'web'], isPrimary: true,
+      name: 'ANU', role: 'مساعدك الشخصي. امنحه مهمة وسيتابعها حتى إنجازها.',
+      instructions: 'استخدم الأدوات المتاحة وأنتج نتيجة عملية. لا تدّعِ عملاً لم تنفذه.',
+      personality: 'هادئ ودقيق', color: colors.green, shape: 'rounded', tools: ['notes', 'planner', 'calculator', 'files', 'web'], isPrimary: true,
     });
     const token = randomBytes(32).toString('base64url');
     store.createSession(user.id, hash(token));
@@ -222,8 +223,8 @@ export function registerWebRoutes(app: FastifyInstance, store: Store, harness: H
     const job = String(input.description ?? '').trim().slice(0, 500);
     if (!name) return reply.code(400).send({ error: 'Bot name is required' });
     const agent = store.createAgent(request.userId, {
-      name, role: job || 'Your personal assistant. Hand it a task and it will see it through.',
-      instructions: job || 'Help the user complete practical tasks clearly and honestly.', personality: 'Calm and precise',
+      name, role: job || 'مساعدك الشخصي. امنحه مهمة وسيتابعها حتى إنجازها.',
+      instructions: job || 'ساعد المستخدم في إنجاز المهام العملية بوضوح وأمانة.', personality: 'هادئ ودقيق',
       color: colorHex(input.avatarColor), shape: shapeName(input.avatarShape), tools: ['notes', 'planner', 'calculator', 'files', 'web'],
     });
     store.updateAgentMeta(request.userId, agent.id, { mode: input.mode === 'teammate' ? 'teammate' : 'personal' });
@@ -318,7 +319,7 @@ export function registerWebRoutes(app: FastifyInstance, store: Store, harness: H
     const input = body(request.body);
     const patch: Record<string, unknown> = {};
     if (input.name !== undefined) patch.name = String(input.name).trim().slice(0, 60);
-    if (input.description !== undefined) patch.role = String(input.description).trim().slice(0, 500) || 'Personal assistant';
+    if (input.description !== undefined) patch.role = String(input.description).trim().slice(0, 500) || 'مساعد شخصي';
     if (input.instructions !== undefined) patch.instructions = String(input.instructions).trim().slice(0, 8000);
     if (input.avatarColor !== undefined) patch.color = colorHex(input.avatarColor);
     if (input.avatarShape !== undefined) patch.shape = shapeName(input.avatarShape);
@@ -357,7 +358,7 @@ export function registerWebRoutes(app: FastifyInstance, store: Store, harness: H
     const input = body(request.body);
     const patch: Record<string, unknown> = {};
     if (input.name !== undefined) patch.name = input.name;
-    if (input.description !== undefined) patch.description = String(input.description).trim() || 'Custom skill';
+    if (input.description !== undefined) patch.description = String(input.description).trim() || 'مهارة مخصصة';
     if (input.body !== undefined) patch.instructions = input.body;
     return { skill: webSkill(updateSkill(store, request.userId, agent.id, skillId, patch)!) };
   });
