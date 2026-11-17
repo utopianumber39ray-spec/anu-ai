@@ -1,14 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Bot, Routine, Task } from '@shared/types';
 import { BotAvatarFor } from '../../avatar/BotAvatar';
+import { api } from '../../lib/api';
 import { configApi } from '../../lib/configApi';
 import { relativeShort } from '../../lib/time';
+import { plainText } from '../../lib/plainText';
 import { useConfigUI, useVersion } from '../../configStore';
 import { useStore } from '../../store';
 import { Glyph } from './glyphs';
 import { Icon } from '../Icon';
 import { MobileBackButton } from '../MobileBackButton';
-import { nextRunLabel } from './ui';
+import { ConfirmButton, nextRunLabel } from './ui';
 import './ui';
 
 type Filter = 'all' | 'open' | 'done';
@@ -24,18 +26,50 @@ function when(task: Task): string {
   return task.state === 'done' ? `اكتملت ${time}` : task.state === 'needs_input' ? `طُلب ردك ${time}` : `حُدثت ${time}`;
 }
 function TaskRow({ task, bot }: { task: Task; bot?: Bot }) {
-  return <button type="button" className={`task-row is-${task.state}`} onClick={() => openBot(bot)} disabled={!bot} title={bot ? `فتح محادثة ${bot.name}` : undefined}>
-    <span className={`task-row__check is-${task.state}`} aria-hidden>{task.state === 'done' ? <Glyph name="check_circle" size={18} /> : <span className="task-row__ring" />}</span>
-    <span className="task-row__text"><span className="task-row__title">{task.title}</span>{task.note && <span className="task-row__note">{task.note}</span>}<span className="task-row__meta">{bot && <><BotAvatarFor bot={bot} size={14} /><span>{bot.name}</span><span aria-hidden>·</span></>}{task.mode === 'goal' && <><span>هدف مستمر · المحاولة {task.goalAttempt ?? 1}/{task.maxGoalAttempts ?? 12}</span><span aria-hidden>·</span></>}<span>{when(task)}</span></span></span>
-    <span className={`task-chip is-${task.state}`}>{STATE_LABEL[task.state]}</span>
-  </button>;
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const open = async () => {
+    if (!bot || busy) return;
+    setBusy(true); setError('');
+    try {
+      if (task.conversationId) await api.selectConversation(bot.id, task.conversationId);
+      openBot(bot);
+      await useStore.getState().loadRows(bot.id);
+    } catch { setError('تعذر فتح محادثة هذه المهمة. حاول مرة أخرى.'); }
+    finally { setBusy(false); }
+  };
+  return <div className={`task-row is-${task.state}`}>
+    <button type="button" className="task-row__main" onClick={() => void open()} disabled={!bot || busy} title={bot ? `فتح محادثة ${bot.name}` : undefined}>
+      <span className={`task-row__check is-${task.state}`} aria-hidden>{task.state === 'done' ? <Glyph name="check_circle" size={18} /> : <span className="task-row__ring" />}</span>
+      <span className="task-row__text"><span className="task-row__title">{task.title}</span>{task.note && <span className="task-row__note">{plainText(task.note)}</span>}<span className="task-row__meta">{bot && <><BotAvatarFor bot={bot} size={14} /><span>{bot.name}</span><span aria-hidden>·</span></>}{task.mode === 'goal' && <><span>هدف مستمر · المحاولة {task.goalAttempt ?? 1}/{task.maxGoalAttempts ?? 12}</span><span aria-hidden>·</span></>}<span>{busy ? 'جارٍ فتح المحادثة…' : when(task)}</span></span></span>
+      <span className={`task-chip is-${task.state}`}>{STATE_LABEL[task.state]}</span>
+    </button>
+    {error && <div className="cfg-error" role="alert">{error}</div>}
+  </div>;
 }
 function RoutineRow({ routine, bot }: { routine: Routine; bot?: Bot }) {
-  return <button type="button" className="task-row routine-task-row" onClick={() => openBot(bot)} disabled={!bot} title={routine.prompt}>
-    <span className="task-row__check" aria-hidden><Icon name="clock" size={17} /></span>
-    <span className="task-row__text"><span className="task-row__title">{routine.name}</span><span className="task-row__note">{routine.description}</span><span className="task-row__meta">{bot && <><BotAvatarFor bot={bot} size={14} /><span>{bot.name}</span><span aria-hidden>·</span></>}<span>{nextRunLabel(routine.nextRunAt, routine.timezone) || (routine.lastRunAt ? `آخر تنفيذ ${relativeShort(routine.lastRunAt)}` : 'بانتظار الموعد')}</span></span></span>
-    <span className="task-chip">{routine.enabled ? 'مجدولة' : 'متوقفة'}</span>
-  </button>;
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const bump = useConfigUI(s => s.bump);
+  const update = async (action: () => Promise<unknown>) => {
+    if (busy) return;
+    setBusy(true); setError('');
+    try { await action(); bump('routines'); await useStore.getState().loadRoutines(routine.botId); }
+    catch { setError('تعذر تحديث المهمة المجدولة. حاول مرة أخرى.'); }
+    finally { setBusy(false); }
+  };
+  return <div className="task-row routine-task-row">
+    <button type="button" className="task-row__main" onClick={() => openBot(bot)} disabled={!bot || busy} title={routine.prompt}>
+      <span className="task-row__check" aria-hidden><Icon name="clock" size={17} /></span>
+      <span className="task-row__text"><span className="task-row__title">{routine.name}</span><span className="task-row__note">{routine.description}</span><span className="task-row__meta">{bot && <><BotAvatarFor bot={bot} size={14} /><span>{bot.name}</span><span aria-hidden>·</span></>}<span>{nextRunLabel(routine.nextRunAt, routine.timezone) || (routine.lastRunAt ? `آخر تنفيذ ${relativeShort(routine.lastRunAt)}` : 'بانتظار الموعد')}</span></span></span>
+      <span className="task-chip">{routine.enabled ? 'مجدولة' : 'متوقفة'}</span>
+    </button>
+    <div className="task-row__actions">
+      <button type="button" className="cfg-icon-btn" disabled={busy} onClick={() => void update(() => configApi.setRoutine(routine.id, !routine.enabled))} aria-label={routine.enabled ? `إيقاف ${routine.name} مؤقتاً` : `استئناف ${routine.name}`} title={routine.enabled ? 'إيقاف مؤقت' : 'استئناف'}><Icon name={routine.enabled ? 'stop' : 'arrow_right'} size={14} /></button>
+      <ConfirmButton className="cfg-icon-btn cfg-btn--ghost-danger" disabled={busy} title="حذف المهمة المجدولة" confirmLabel="تأكيد" onConfirm={() => update(() => configApi.deleteRoutine(routine.id))}><Glyph name="trash" size={14} /></ConfirmButton>
+    </div>
+    {error && <div className="cfg-error" role="alert">{error}</div>}
+  </div>;
 }
 function useTasks(): Task[] | null {
   const version = useVersion('tasks');
@@ -70,7 +104,7 @@ export function TasksView() {
   const counts = useMemo(() => ({ open: tasks?.filter(task => task.state !== 'done').length ?? 0, done: tasks?.filter(task => task.state === 'done').length ?? 0 }), [tasks]);
   const shown = useMemo(() => sortTasks((tasks ?? []).filter(task => filter === 'all' || (filter === 'done' ? task.state === 'done' : task.state !== 'done'))), [tasks, filter]);
   return <main className="chat tasks-view">
-    <header className="tasks-view__header"><MobileBackButton /><div className="tasks-view__title"><Glyph name="bell" size={18} /> المهام</div><div className="segmented" role="tablist" aria-label="تصفية المهام">{([['open', `قيد التنفيذ${counts.open ? ` ${counts.open}` : ''}`], ['done', 'المكتملة'], ['all', 'الكل']] as [Filter, string][]).map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={filter === id} className={filter === id ? 'is-active' : ''} onClick={() => setFilter(id)}>{label}</button>)}</div></header>
+    <header className="tasks-view__header"><div className="tasks-view__title"><Glyph name="tasks" size={18} /> المهام</div><div className="segmented" role="tablist" aria-label="تصفية المهام">{([['open', `قيد التنفيذ${counts.open ? ` ${counts.open}` : ''}`], ['done', 'المكتملة'], ['all', 'الكل']] as [Filter, string][]).map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={filter === id} className={filter === id ? 'is-active' : ''} onClick={() => setFilter(id)}>{label}</button>)}</div><MobileBackButton /></header>
     <div className="tasks-view__scroll"><div className="tasks-view__inner">
       <section className="routine-manager" aria-label="المهام المجدولة"><div className="cfg-page__head"><div><div className="cfg-page__title">المهام المجدولة</div><div className="cfg-page__sub">اطلب الجدولة من الوكيل في المحادثة؛ تظهر هنا مواعيدها واستمراريتها.</div></div></div>{routines === null ? <div className="cfg-empty">جارٍ تحميل المهام المجدولة…</div> : routines.length > 0 ? <div className="task-list">{routines.map(routine => <RoutineRow key={routine.id} routine={routine} bot={byId.get(routine.botId)} />)}</div> : <div className="cfg-empty">لا توجد مهام مجدولة. اطلب من وكيلك مثلاً: «ذكّرني بهذا كل يوم الساعة 9».</div>}</section>
       <section className="tasks-activity" aria-label="مهام المحادثة">
@@ -84,5 +118,5 @@ export function TasksIsland() {
   const view = useConfigUI(s => s.view);
   const tasks = useTasks();
   const waiting = tasks?.filter(task => task.state === 'needs_input').length ?? 0;
-  return <button type="button" className={`sidebar-island${view === 'tasks' ? ' is-active' : ''}`} onClick={() => useConfigUI.getState().setView(view === 'tasks' ? 'chat' : 'tasks')} title="المهام" aria-pressed={view === 'tasks'}><span className="sidebar-island__icon"><Glyph name="bell" size={18} /></span><span className="sidebar-island__label">المهام</span>{waiting > 0 && <span className="sidebar-island__count" aria-label={`${waiting} بانتظارك`}>{waiting}</span>}</button>;
+  return <button type="button" className={`sidebar-island${view === 'tasks' ? ' is-active' : ''}`} onClick={() => useConfigUI.getState().setView(view === 'tasks' ? 'chat' : 'tasks')} title="المهام" aria-pressed={view === 'tasks'}><span className="sidebar-island__icon"><Glyph name="tasks" size={18} /></span><span className="sidebar-island__label">المهام</span>{waiting > 0 && <span className="sidebar-island__count" aria-label={`${waiting} بانتظارك`}>{waiting}</span>}</button>;
 }

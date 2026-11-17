@@ -85,10 +85,10 @@ const Bubble = memo(function Bubble({ row, side, pos, isNew, bot, onReply, onJum
         {b.citations && b.citations.length > 0 && <div className="bubble__cites">{b.citations.slice(0, 6).map((c, i) => { let host = c.url; try { host = new URL(c.url).hostname.replace(/^www\./, ''); } catch { /* keep */ } return <a key={i} className="cite-chip" href={c.url} target="_blank" rel="noreferrer noopener" title={c.title ?? c.url}>{host}</a>; })}</div>}
       </div>
       {b.reactions && b.reactions.length > 0 && <div className="bubble__reactions" aria-label="تفاعل الوكيل">{b.reactions.map((reaction) => <span key={reaction.emoji} className="reaction-chip is-agent" aria-label={`${reaction.emoji} · تفاعل الوكيل`}><span aria-hidden="true">{reaction.emoji}</span>{reaction.count > 1 && <span className="reaction-chip__count">{reaction.count}</span>}</span>)}</div>}
-      {messageId && <><button type="button" className="bubble__tool bubble__mobile-actions" aria-label="خيارات الرسالة" aria-expanded={actionsOpen} onClick={() => setActionsOpen(value => !value)}><Icon name="more" size={15} opacity={0.72} /></button><div className="bubble__tools">
+      {messageId && <div className="bubble__actionbar"><button type="button" className="bubble__tool bubble__mobile-actions" aria-label="خيارات الرسالة" aria-expanded={actionsOpen} onClick={() => setActionsOpen(value => !value)}><Icon name="more" size={15} opacity={0.72} /></button><div className="bubble__tools">
         {b.text && <button type="button" className="bubble__tool" aria-label={copied ? 'تم نسخ الرسالة' : 'نسخ الرسالة'} onClick={() => void copy()}><Icon name={copied ? 'check' : 'copy'} size={15} opacity={0.72} /></button>}
         <button type="button" className="bubble__tool" aria-label="رد على الرسالة" onClick={reply}><Icon name="reply" size={15} opacity={0.72} /></button>
-      </div></>}
+      </div></div>}
       <span className="bubble__time">{clock(row.createdAt)}</span>
     </div>
     {actionError && <div className="bubble__action-error" role="alert">{actionError} <button type="button" className="link-btn" onClick={() => setActionError(null)}>إغلاق</button></div>}
