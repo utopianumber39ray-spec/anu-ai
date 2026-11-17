@@ -4,6 +4,7 @@ import { BotAvatar, BotAvatarFor } from '../avatar/BotAvatar';
 import { clock, dividerLabel } from '../lib/time';
 import { useStore } from '../store';
 import { ActivityLine } from './ActivityLine';
+import { ComputerLivePreview } from './ComputerLivePreview';
 import { CardRow } from './cards/Cards';
 import { Icon } from './Icon';
 import { Markdown } from './Markdown';
@@ -54,6 +55,7 @@ const Bubble = memo(function Bubble({ row, side, pos, isNew, bot, onReply, onJum
   const b = row.body as MessageBody;
   const [preview, setPreview] = useState<PreviewFile | null>(null);
   const [copied, setCopied] = useState(false);
+  const [actionsOpen, setActionsOpen] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const messageId = b.id;
 
@@ -69,23 +71,24 @@ const Bubble = memo(function Bubble({ row, side, pos, isNew, bot, onReply, onJum
     if (!messageId) return;
     onReply({ id: messageId, role: b.role, text: b.text.slice(0, 240) });
   };
+  const openPreview = (file: PreviewFile) => { setActionsOpen(false); setPreview(file); };
 
   return <>
-    <div className={`bubble-wrap is-${side}${isNew ? ' is-new' : ''}`} data-row-seq={row.seq}>
+    <div className={`bubble-wrap is-${side}${isNew ? ' is-new' : ''}${actionsOpen ? ' is-actions-open' : ''}`} data-row-seq={row.seq}>
       <div className={`bubble is-${side === 'right' ? 'user' : 'agent'}${pos}${b.streaming ? ' is-streaming' : ''}`}>
         {b.replyTo && <button type="button" className="bubble__reply" onClick={() => onJump(b.replyTo!.id)} aria-label={`الانتقال إلى الرسالة المشار إليها: ${b.replyTo.text}`}>
           <span className="bubble__reply-author">{b.replyTo.role === 'user' ? 'أنت' : bot.name}</span>
-          <span className="bubble__reply-text" dir="auto">{b.replyTo.text}</span>
+          <span className="bubble__reply-text" dir="auto">{b.replyTo.text.replace(/[*_~`]/g, '')}</span>
         </button>}
         {side === 'right' ? <div className="bubble__plain" dir="auto"><InlineText text={b.text} bot={bot} /></div> : <Markdown text={b.text || ' '} bot={bot} />}
-        {b.attachments && b.attachments.length > 0 && <div className="bubble__attachments">{b.attachments.map((file) => file.mimeType.startsWith('image/') ? <button key={file.id} type="button" className="bubble__attachment-image" onClick={() => setPreview(file)} aria-label={`معاينة ${file.name}`}><img src={`/api/artifacts/${file.id}/download?inline=1`} alt={file.name} loading="lazy" /><span className="bubble__attachment-name">{file.name}</span></button> : <button key={file.id} type="button" className="bubble__attachment" onClick={() => setPreview(file)} aria-label={`معاينة ${file.name}`}><ReferenceIcon kind={fileKind(file.name, file.mimeType)} name={file.name} size={36} /><span className="bubble__attachment-copy"><span className="bubble__attachment-name" dir="auto">{file.name}</span><small className="bubble__attachment-size">{fileKind(file.name, file.mimeType) === 'document' ? 'مستند' : 'ملف'} · {file.size < 1024 ? `${file.size} بايت` : `${Math.ceil(file.size / 1024)} ك.ب`}</small></span></button>)}</div>}
+        {b.attachments && b.attachments.length > 0 && <div className="bubble__attachments">{b.attachments.map((file) => file.mimeType.startsWith('image/') ? <button key={file.id} type="button" className="bubble__attachment-image" onClick={() => openPreview(file)} aria-label={`معاينة ${file.name}`}><img src={`/api/artifacts/${file.id}/download?inline=1`} alt={file.name} loading="lazy" /><span className="bubble__attachment-name">{file.name}</span></button> : file.mimeType.startsWith('video/') ? <button key={file.id} type="button" className="bubble__attachment-video" onClick={() => openPreview(file)} aria-label={`معاينة ${file.name}`}><video src={`/api/artifacts/${file.id}/download?inline=1`} preload="metadata" muted playsInline aria-label={file.name} /><span className="bubble__attachment-name">{file.name}</span></button> : <button key={file.id} type="button" className="bubble__attachment" onClick={() => openPreview(file)} aria-label={`معاينة ${file.name}`}><ReferenceIcon kind={fileKind(file.name, file.mimeType)} name={file.name} size={36} /><span className="bubble__attachment-copy"><span className="bubble__attachment-name" dir="auto">{file.name}</span><small className="bubble__attachment-size">{fileKind(file.name, file.mimeType) === 'document' ? 'مستند' : 'ملف'} · {file.size < 1024 ? `${file.size} بايت` : `${Math.ceil(file.size / 1024)} ك.ب`}</small></span></button>)}</div>}
         {b.citations && b.citations.length > 0 && <div className="bubble__cites">{b.citations.slice(0, 6).map((c, i) => { let host = c.url; try { host = new URL(c.url).hostname.replace(/^www\./, ''); } catch { /* keep */ } return <a key={i} className="cite-chip" href={c.url} target="_blank" rel="noreferrer noopener" title={c.title ?? c.url}>{host}</a>; })}</div>}
       </div>
       {b.reactions && b.reactions.length > 0 && <div className="bubble__reactions" aria-label="تفاعل الوكيل">{b.reactions.map((reaction) => <span key={reaction.emoji} className="reaction-chip is-agent" aria-label={`${reaction.emoji} · تفاعل الوكيل`}><span aria-hidden="true">{reaction.emoji}</span>{reaction.count > 1 && <span className="reaction-chip__count">{reaction.count}</span>}</span>)}</div>}
-      {messageId && <div className="bubble__tools">
+      {messageId && <><button type="button" className="bubble__tool bubble__mobile-actions" aria-label="خيارات الرسالة" aria-expanded={actionsOpen} onClick={() => setActionsOpen(value => !value)}><Icon name="more" size={15} opacity={0.72} /></button><div className="bubble__tools">
         {b.text && <button type="button" className="bubble__tool" aria-label={copied ? 'تم نسخ الرسالة' : 'نسخ الرسالة'} onClick={() => void copy()}><Icon name={copied ? 'check' : 'copy'} size={15} opacity={0.72} /></button>}
         <button type="button" className="bubble__tool" aria-label="رد على الرسالة" onClick={reply}><Icon name="reply" size={15} opacity={0.72} /></button>
-      </div>}
+      </div></>}
       <span className="bubble__time">{clock(row.createdAt)}</span>
     </div>
     {actionError && <div className="bubble__action-error" role="alert">{actionError} <button type="button" className="link-btn" onClick={() => setActionError(null)}>إغلاق</button></div>}
@@ -140,6 +143,7 @@ export function Transcript({ bot, rows, live, loaded, sentSeq }: Props) {
       }
     })}
     {showActivity && live && <ActivityLine bot={bot} live={live} rows={rows} />}
+    {running && live?.activity?.kind === 'on_its_computer' && <ComputerLivePreview bot={bot} />}
   </div></div>{showJump && <button type="button" className="jump-btn" onClick={jump} aria-label="الانتقال إلى الأسفل"><Icon name="arrow_down" size={16} /></button>}</div>;
 }
 function EmptyChat({ bot }: { bot: Bot }) {

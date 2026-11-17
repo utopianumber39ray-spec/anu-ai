@@ -13,7 +13,7 @@
     "build": "npm run build --workspace @anu/server && npm run build --workspace @anu/web && node -e \"console.log('ANU_BUILD_VERIFIED')\"",
     "test:e2e": "node scripts/verify-e2e.mjs",
     "test:web-api": "node scripts/verify-web-api.mjs",
-    "test:ui": "node apps/web/scripts/verify-ui.mjs"
+    "test:ui": "node apps/web/scripts/verify-ui.mjs && node apps/web/scripts/verify-computer.mjs"
   },
   "devDependencies": {
     "tsx": "^4.20.6"

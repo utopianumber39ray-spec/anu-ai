@@ -192,9 +192,10 @@
 a.bubble__attachment:hover { text-decoration: underline; text-underline-offset: 2px; }
 .bubble__attachment-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bubble__attachment-size { flex-shrink: 0; opacity: 0.65; font-size: 11px; }
-.bubble__attachment-image { display: block; max-width: min(320px, 100%); }
-.bubble__attachment-image img { display: block; width: 100%; max-height: 320px; object-fit: cover; border-radius: 10px; background: var(--color-bg-tertiary); }
-.bubble__attachment-image .bubble__attachment-name { display: block; padding-top: 4px; }
+.bubble__attachment-image, .bubble__attachment-video { display: block; max-width: min(360px, 100%); }
+.bubble__attachment-image img, .bubble__attachment-video video { display: block; width: 100%; max-height: 320px; object-fit: cover; border-radius: 10px; background: var(--color-bg-tertiary); }
+.bubble__attachment-image .bubble__attachment-name, .bubble__attachment-video .bubble__attachment-name { display: block; padding-top: 4px; }
+.bubble__mobile-actions { display: none; }
 .bubble-wrap.is-new { animation: message-sent 180ms var(--ease-out) both; transform-origin: bottom; }
 @keyframes message-sent { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes composer-send { 0% { transform: scale(1); } 40% { transform: scale(0.76) rotate(-8deg); } 75% { transform: scale(1.14) rotate(4deg); } 100% { transform: scale(1); } }
@@ -279,8 +280,33 @@ body:has(.app.is-mobile-preview) .modal-scrim { border-radius: 24px; }
 .composer__reply-cancel { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; border: 0; background: var(--color-bg-tertiary); color: var(--color-text-primary); flex-shrink: 0; }
 .composer__reply-cancel:hover { background: var(--color-bg-secondary-hover); }
 
-.app.is-mobile-layout .bubble__tools { opacity: 1; transform: none; }
-.app.is-mobile-layout .bubble__time { font-size: 11px; }
+.bubble__tool.bubble__mobile-actions { display: none; }
+.app.is-mobile-layout .bubble-wrap { width: 100%; gap: 4px; }
+.app.is-mobile-layout .bubble { max-width: calc(100% - 32px); }
+.app.is-mobile-layout .bubble__time { display: none; }
+.app.is-mobile-layout .bubble__tool.bubble__mobile-actions { display: inline-flex; flex-shrink: 0; align-self: flex-end; margin-bottom: 5px; }
+.app.is-mobile-layout .bubble__tools { display: none; }
+.app.is-mobile-layout .bubble-wrap.is-actions-open { padding-bottom: 32px; }
+.app.is-mobile-layout .bubble-wrap.is-actions-open .bubble__tools { position: absolute; bottom: 0; z-index: 2; display: flex; margin: 0; opacity: 1; transform: none; }
+.app.is-mobile-layout .bubble-wrap.is-left .bubble__tools { left: 0; }
+.app.is-mobile-layout .bubble-wrap.is-right .bubble__tools { right: 0; }
+.computer-live {
+  display: flex; align-items: center; gap: 12px; width: min(560px, 100%); padding: 8px;
+  border: 0.5px solid var(--color-border-secondary); border-radius: 14px;
+  background: var(--color-bg-pane); color: var(--color-ink); text-align: start;
+  box-shadow: var(--shadow-pill); transition: background-color 120ms var(--ease-out);
+}
+.computer-live:hover { background: var(--color-bg-elevated-hover); }
+.computer-live__screen {
+  display: flex; align-items: center; justify-content: center; flex: 0 0 112px; aspect-ratio: 16 / 9;
+  overflow: hidden; border-radius: 8px; background: var(--color-bg-tertiary); color: var(--color-text-secondary);
+}
+.computer-live__screen img { width: 100%; height: 100%; object-fit: cover; }
+.computer-live__copy { display: flex; flex: 1; flex-direction: column; gap: 3px; min-width: 0; }
+.computer-live__copy b { font-size: 13px; line-height: 18px; font-weight: 500; }
+.computer-live__copy > span { font-size: 12px; line-height: 17px; color: var(--color-text-secondary); }
+.app.is-mobile-layout .computer-live { gap: 10px; }
+.app.is-mobile-layout .computer-live__screen { flex-basis: 104px; }
 @media (prefers-reduced-motion: reduce) {
   .reaction-picker { animation: none; }
   .bubble__tools { transition: none; }

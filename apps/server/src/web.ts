@@ -10,6 +10,7 @@ import { createSkill, deleteSkill, getSkill, listSkills, updateSkill } from './s
 import { deleteRoutine, getRoutine, listRoutines, updateRoutine } from './routines.js';
 import { attachmentInputs } from './app.js';
 import type { WorkspaceFiles } from './workspace.js';
+import type { ComputerGateway } from './computer.js';
 
 const COOKIE = 'anu_session';
 const shapes = new Set(['hexa', 'flurry', 'sprig', 'stella', 'wisp', 'rime', 'cairn', 'bloom', 'gem', 'lynx']);
@@ -30,8 +31,8 @@ const timestamp = (value: string | null) => value ? Date.parse(value) : null;
 const hash = (token: string) => createHash('sha256').update(token).digest('hex');
 const body = (value: unknown): Record<string, unknown> => value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
 const param = (request: FastifyRequest, name: string) => String((request.params as Record<string, unknown>)[name] ?? '');
-const cookieToken = (request: FastifyRequest) => {
-  for (const part of String(request.headers.cookie ?? '').split(';')) {
+const cookieToken = (cookieHeader?: string) => {
+  for (const part of String(cookieHeader ?? '').split(';')) {
     const [key, ...rest] = part.trim().split('=');
     if (key === COOKIE) return rest.join('=');
   }
@@ -39,7 +40,7 @@ const cookieToken = (request: FastifyRequest) => {
 };
 const requestToken = (request: FastifyRequest) => {
   const header = request.headers.authorization;
-  return header?.startsWith('Bearer ') ? header.slice(7).trim() : cookieToken(request);
+  return header?.startsWith('Bearer ') ? header.slice(7).trim() : cookieToken(request.headers.cookie);
 };
 const colorName = (hex: string) => {
   const exact = Object.entries(colors).find(([, value]) => value.toLowerCase() === hex.toLowerCase());
@@ -85,7 +86,7 @@ function webLive(tasks: Task[], botId: string) {
     .find(item => ['queued', 'running'].includes(item.status));
   const startedAt = timestamp(task?.createdAt ?? null);
   return {
-    botId, isRunning: !!task, activity: task ? { kind: 'working', detail: task.currentStep, since: startedAt ?? Date.now() } : null,
+    botId, isRunning: !!task, activity: task ? { kind: /الحاسوب|شاشة الكمبيوتر|سطح المكتب/.test(task.currentStep) ? 'on_its_computer' : 'working', detail: task.currentStep, since: startedAt ?? Date.now() } : null,
     awaiting: task?.status === 'failed' ? { reason: task.error ?? 'فشلت المهمة', since: timestamp(task.updatedAt) ?? Date.now() } : null,
     startedAt,
   };
@@ -164,17 +165,13 @@ function rowsFor(store: Store, userId: string, botId: string, conversationId?: s
   return { generation, conversationId: conversation.id, rows };
 }
 
-function computer() {
-  return { status: 'absent', orgoId: null, error: null, screens: [] };
-}
-
 function requireAgent(store: Store, request: FastifyRequest, reply: FastifyReply) {
   const agent = store.agent(request.userId, param(request, 'botId'));
   if (!agent) reply.code(404).send({ error: 'Bot not found' });
   return agent;
 }
 
-export function registerWebRoutes(app: FastifyInstance, store: Store, harness: Harness, workspaceFiles: WorkspaceFiles) {
+export function registerWebRoutes(app: FastifyInstance, store: Store, harness: Harness, workspaceFiles: WorkspaceFiles, computerGateway: ComputerGateway) {
   const auth = async (request: FastifyRequest, reply: FastifyReply) => {
     const token = requestToken(request);
     const userId = token ? store.sessionUser(hash(token)) : null;
@@ -457,10 +454,28 @@ export function registerWebRoutes(app: FastifyInstance, store: Store, harness: H
       .send(artifact.encoding === 'base64' ? Buffer.from(artifact.content, 'base64') : artifact.content);
   });
 
-  app.get('/api/computer', secured, async () => ({ computer: computer() }));
-  app.post('/api/computer/ensure', secured, async () => ({ computer: computer() }));
-  app.post('/api/computer/suspend', secured, async () => ({ computer: computer() }));
-  app.get('/api/computer/details', secured, async () => ({ computer: computer(), screens: [], hibernation: { idleMinutes: 0, viewers: 0, dryRun: true } }));
+  app.get('/api/bots/:botId/screenshot', secured, async (request, reply) => {
+    const agent = requireAgent(store, request, reply);
+    if (!agent) return;
+    try {
+      const screenshot = await computerGateway.screenshot();
+      if (!screenshot) return reply.code(204).send();
+      return reply.type(screenshot.mimeType).header('cache-control', 'no-store').send(screenshot.data);
+    } catch {
+      return reply.code(503).send({ error: 'Computer screenshot is unavailable' });
+    }
+  });
+  app.get('/api/computer', secured, async () => ({ computer: computerGateway.state() }));
+  app.post('/api/computer/ensure', secured, async () => ({ computer: computerGateway.state() }));
+  app.post('/api/computer/suspend', secured, async () => ({ computer: computerGateway.state() }));
+  app.get('/api/computer/details', secured, async () => ({ computer: computerGateway.state(), screens: [], hibernation: { idleMinutes: 0, viewers: 0, dryRun: true } }));
+  app.server.on('upgrade', (request, socket, head) => {
+    computerGateway.upgrade(request, socket, head, (botId, cookie) => {
+      const token = cookieToken(cookie);
+      const userId = token ? store.sessionUser(hash(token)) : null;
+      return !!userId && !!store.agent(userId, botId);
+    });
+  });
   app.get('/api/apps', secured, async () => ({ apps: [], connected: [], connectedApps: [], categories: [], total: 0 }));
   app.get('/api/policies', secured, async () => ({ policies: [] }));
   app.get('/api/voice/options', secured, async () => ({ voices: [], languages: [{ code: 'auto', name: 'اكتشاف تلقائي' }, { code: 'ar', name: 'العربية' }, { code: 'en', name: 'الإنجليزية' }], speeds: [0.8, 1, 1.2] }));

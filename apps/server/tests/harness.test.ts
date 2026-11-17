@@ -37,14 +37,15 @@ test('model tools execute and traversal is rejected', { timeout: 15_000 }, async
     ...job(), modelEnabled: true, agent: { ...job().agent, tools: ['calculator', 'files'] },
   }, () => {}, async method => {
     assert.equal(method, 'model');
-    if (round++ === 0) return { choices: [{ message: { role: 'assistant', content: '', tool_calls: [
+    if (round++ === 0) throw new Error('MODEL_REQUEST_TIMEOUT');
+    if (round === 2) return { choices: [{ message: { role: 'assistant', content: '', tool_calls: [
       { id: 'calc', type: 'function', function: { name: 'calculate', arguments: JSON.stringify({ expression: '(8+4)*2' }) } },
       { id: 'bad', type: 'function', function: { name: 'write_file', arguments: JSON.stringify({ name: '../escape.md', content: 'blocked' }) } },
     ] } }] };
     return { choices: [{ message: { role: 'assistant', content: 'اكتمل الحساب باستخدام الأداة.' } }] };
   });
   assert.equal(output.result, 'اكتمل الحساب باستخدام الأداة.');
-  assert.equal(round, 2);
+  assert.equal(round, 3);
   assert.equal(existsSync(resolve(root, 'escape.md')), false);
   assert.equal(existsSync(resolve(root, id, 'result.md')), false);
   rmSync(root, { recursive: true, force: true });
@@ -57,21 +58,26 @@ test('model can send binary media and invalid signatures are rejected', { timeou
   const workspace = resolve(root, id);
   mkdirSync(workspace, { recursive: true });
   const png = Buffer.from('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d49444154789c6360f8cfc0000003010100c9fe92ef0000000049454e44ae426082', 'hex');
+  const mp4 = Buffer.from('00000018667479706d703432000000006d70343269736f6d', 'hex');
   writeFileSync(resolve(workspace, 'proof.png'), png);
+  writeFileSync(resolve(workspace, 'clip.mp4'), mp4);
   writeFileSync(resolve(workspace, 'fake.png'), 'not a png');
   let round = 0;
   const output = await sandbox.run(id, { ...job(), modelEnabled: true, agent: { ...job().agent, tools: ['files'] } }, () => {}, async method => {
     assert.equal(method, 'model');
     if (round++ === 0) return { choices: [{ message: { role: 'assistant', content: '', tool_calls: [
       { id: 'send', type: 'function', function: { name: 'send_file', arguments: JSON.stringify({ name: 'proof.png' }) } },
+      { id: 'video', type: 'function', function: { name: 'send_file', arguments: JSON.stringify({ name: 'clip.mp4' }) } },
       { id: 'fake', type: 'function', function: { name: 'send_file', arguments: JSON.stringify({ name: 'fake.png' }) } },
     ] } }] };
-    return { choices: [{ message: { role: 'assistant', content: 'أرفقت الصورة الصالحة ورفضت الملف غير الصالح.' } }] };
+    return { choices: [{ message: { role: 'assistant', content: 'أرفقت الوسائط الصالحة ورفضت الملف غير الصالح.' } }] };
   });
-  assert.equal(output.artifacts.length, 1);
+  assert.equal(output.artifacts.length, 2);
   assert.equal(output.artifacts[0].mimeType, 'image/png');
   assert.equal(output.artifacts[0].encoding, 'base64');
   assert.deepEqual(Buffer.from(output.artifacts[0].content, 'base64'), png);
+  assert.equal(output.artifacts[1].mimeType, 'video/mp4');
+  assert.deepEqual(Buffer.from(output.artifacts[1].content, 'base64'), mp4);
   rmSync(root, { recursive: true, force: true });
 });
 

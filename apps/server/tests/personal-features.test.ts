@@ -156,9 +156,11 @@ test('goal mode reviews attempts and the planner tool persists a real schedule',
     request.on('end', () => {
       const input = JSON.parse(body);
       const system = String(input.messages?.[0]?.content);
+      const reminded = input.messages?.some((entry: { content?: string }) => String(entry.content ?? '').includes('لم يُسجّل أي موعد'));
       let message: Record<string, unknown>;
       if (system.startsWith('You maintain')) message = { role: 'assistant', content: JSON.stringify({ memories: [] }) };
       else if (system.startsWith('راجع نتيجة')) message = { role: 'assistant', content: JSON.stringify({ complete: attempts >= 2, reason: attempts >= 2 ? 'تحقق الهدف' : 'يلزم مواصلة العمل' }) };
+      else if (!scheduled && !reminded) message = { role: 'assistant', content: 'تم إنشاء الموعد دون أداة.' };
       else if (!scheduled) {
         scheduled = true;
         message = { role: 'assistant', content: '', tool_calls: [{ id: 'schedule', type: 'function', function: { name: 'schedule_task', arguments: JSON.stringify({ name: 'ملخص كل ساعة', prompt: 'أرسل ملخصاً', schedule: 'hourly', timezone: 'UTC' }) } }] };

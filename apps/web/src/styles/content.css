@@ -14,8 +14,8 @@
 .reference-icon.is-github img { border-radius: 50%; background: #FFFFFF; }
 :root[data-theme='dark'] .reference-icon.is-github img { filter: invert(1); }
 .bubble__attachment { background: transparent; border: 0; padding: 4px 0; text-align: left; }
-.bubble__attachment-image { padding: 0; border: 0; background: transparent; color: inherit; text-align: left; }
-.bubble__attachment:hover .bubble__attachment-name, .bubble__attachment-image:hover .bubble__attachment-name { text-decoration: underline; text-underline-offset: 2px; }
+.bubble__attachment-image, .bubble__attachment-video { padding: 0; border: 0; background: transparent; color: inherit; text-align: left; }
+.bubble__attachment:hover .bubble__attachment-name, .bubble__attachment-image:hover .bubble__attachment-name, .bubble__attachment-video:hover .bubble__attachment-name { text-decoration: underline; text-underline-offset: 2px; }
 
 .artifact-preview { position: fixed; inset: 0; z-index: 230; display: flex; align-items: center; justify-content: center; padding: 24px; }
 .artifact-preview__panel { position: relative; display: flex; flex-direction: column; width: min(760px, 100%); height: min(720px, 100%); overflow: hidden; border: 0.5px solid var(--color-border-secondary); border-radius: 16px; background: var(--color-bg-pane); box-shadow: var(--shadow-popover); animation: pop 160ms var(--ease-out); transition: width 160ms var(--ease-out), height 160ms var(--ease-out); }
@@ -37,7 +37,7 @@
 .artifact-preview__content > img, .artifact-preview__content > video { display: block; max-width: 100%; max-height: 100%; border-radius: 4px; object-fit: contain; }
 .artifact-preview__content > video { width: 100%; height: 100%; }
 .artifact-preview__content > iframe { width: 100%; height: 100%; border: 0; background: #FFFFFF; }
-.artifact-preview__code { box-sizing: border-box; width: 100%; min-height: 100%; margin: 0; padding: 24px 28px; background: var(--color-bg-pane); color: var(--color-text-primary); font: 13px/1.75 var(--font-mono-stack); white-space: pre-wrap; overflow-wrap: anywhere; text-align: start; tab-size: 2; }
+.artifact-preview__code { box-sizing: border-box; width: calc(100% - 32px); min-height: calc(100% - 32px); margin: 16px; padding: 24px; border: 0.5px solid var(--color-border-tertiary); border-radius: 12px; background: var(--color-bg-pane); color: var(--color-text-primary); font: 13px/1.75 var(--font-mono-stack); white-space: pre-wrap; overflow-wrap: anywhere; text-align: start; tab-size: 2; }
 .artifact-preview__player { display: flex; flex-direction: column; align-items: center; justify-content: center; align-self: stretch; gap: 16px; width: 100%; padding: 32px; }
 .artifact-preview__player b { max-width: 100%; color: var(--color-text-primary); font-size: 14px; overflow-wrap: anywhere; }
 .artifact-preview__player audio { width: min(480px, 100%); }

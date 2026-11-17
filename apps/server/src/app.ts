@@ -13,6 +13,7 @@ import { createSkill, deleteSkill, getSkill, listSkills, updateSkill } from './s
 import { deleteRoutine, getRoutine, listRoutines, RoutineScheduler, runRoutine as runRoutineRecord, updateRoutine } from './routines.js';
 import { registerWebRoutes, serveReact } from './web.js';
 import { WorkspaceFiles } from './workspace.js';
+import { ComputerGateway } from './computer.js';
 
 const allowedTools = new Set(['notes', 'planner', 'calculator', 'files', 'web']);
 const shapes = new Set(['orb', 'pebble', 'arch', 'bloom', 'cube', 'spark', 'circle', 'triangle', 'diamond', 'pentagon', 'octagon', 'semicircle', 'trapezoid', 'parallelogram', 'ring', 'cross', 'prism', 'hourglass', 'rounded', 'hex', 'oval', 'capsule', 'shield', 'crystal', 'kite', 'hexa', 'flurry', 'sprig', 'stella', 'wisp', 'rime', 'cairn', 'gem', 'lynx']);
@@ -53,11 +54,13 @@ export async function createApp(options: AppOptions = {}) {
   const routines = new RoutineScheduler({ store, run: runRoutineTask });
   routines.start();
   const workspaceFiles = new WorkspaceFiles(sandbox);
+  const computerGateway = new ComputerGateway(env);
   const app = Fastify({ logger: false, bodyLimit: 36_000_000 });
   app.decorateRequest('userId', '');
   await app.register(cors, { origin: true, methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'] });
   app.addHook('onClose', async () => {
     routines.stop();
+    computerGateway.close();
     await harness.close();
     store.close();
   });
@@ -312,7 +315,7 @@ export async function createApp(options: AppOptions = {}) {
     return store.updateSettings(request.userId, body as Partial<Settings>);
   });
 
-  registerWebRoutes(app, store, harness, workspaceFiles);
+  registerWebRoutes(app, store, harness, workspaceFiles, computerGateway);
   serveReact(app, options.webRoot ? resolve(options.webRoot) : fileURLToPath(new URL('../../web/dist', import.meta.url)));
 
   app.setErrorHandler((error, _request, reply) => {
