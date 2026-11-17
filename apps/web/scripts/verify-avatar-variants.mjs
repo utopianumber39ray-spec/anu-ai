@@ -31,6 +31,17 @@ const pathsOf = svg => [...svg.matchAll(/<path\b([^>]*)>/g)].map(match => ({
   rule: match[1].match(/\bfill-rule="([^"]+)"/)?.[1] ?? '',
 }));
 
+const area = path => {
+  const nums = (path.match(/-?\d+\.?\d*/g) ?? []).map(Number);
+  const xs = [];
+  const ys = [];
+  for (let i = 0; i < nums.length; i += 2) {
+    xs.push(nums[i]);
+    ys.push(nums[i + 1] ?? 0);
+  }
+  return (Math.max(...xs) - Math.min(...xs)) * (Math.max(...ys) - Math.min(...ys));
+};
+
 for (const name of names) {
   assert.equal(Object.keys(FROSTLING_AVATARS[name]).length, 9, `${name}: nine traced expressions`);
   assert.deepEqual(Object.keys(AVATAR_EXPRESSIONS[name]), expressions, `${name}: expression matrix`);
@@ -50,6 +61,11 @@ for (const name of names) {
     assert.equal(face.body, paths[1].d, `${name}.${expression}: body matches source SVG`);
     assert.equal(face.eyes, paths[2].d, `${name}.${expression}: eyes match source SVG`);
     assert.equal(face.pupils, paths[3]?.d, `${name}.${expression}: pupils match source SVG`);
+    // The clip contour must be the body's own outer subpath, so the underlay can
+    // never paint outside the coloured silhouette.
+    const contours = face.body.match(/M[^M]*/g) ?? [];
+    assert.ok(contours.includes(face.silhouette), `${name}.${expression}: silhouette is a body contour`);
+    assert.equal(face.silhouette, [...contours].sort((a, b) => area(b) - area(a))[0], `${name}.${expression}: silhouette is the outer contour`);
     assert.equal(paths[1].rule, 'evenodd', `${name}.${expression}: evenodd body`);
     assert.equal(paths[2].rule, 'evenodd', `${name}.${expression}: evenodd eyes`);
     if (expression === 'cozy') assert.equal(face.pupils, undefined, `${name}.cozy: closed eyes have no pupils`);

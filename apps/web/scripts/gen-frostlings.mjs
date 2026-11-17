@@ -21,6 +21,23 @@ const readPaths = svg => [...svg.matchAll(/<path\b([^>]*)>/g)].map(match => {
   };
 });
 
+// The body path is one outer contour plus one subpath per eye socket (evenodd),
+// except for bodies whose eyes are painted on top (bloom). Clip the traced white
+// underlay to the outer contour so it can only fill the sockets and can never
+// peek past the coloured silhouette as a white fringe.
+const subpaths = d => d.match(/M[^M]*/g) ?? [];
+const boundsArea = path => {
+  const nums = (path.match(/-?\d+\.?\d*/g) ?? []).map(Number);
+  const xs = [];
+  const ys = [];
+  for (let i = 0; i < nums.length; i += 2) {
+    xs.push(nums[i]);
+    ys.push(nums[i + 1] ?? 0);
+  }
+  return (Math.max(...xs) - Math.min(...xs)) * (Math.max(...ys) - Math.min(...ys));
+};
+const outerContour = d => subpaths(d).sort((a, b) => boundsArea(b) - boundsArea(a))[0];
+
 const lines = [];
 const push = text => lines.push(text);
 
@@ -29,6 +46,10 @@ push('// Source: public/assets/avatars/frostlings/*.svg (traced from the user re
 push('export const FROSTLING_VIEWBOX = "-14.4 -14.4 172.8 172.8";');
 push('');
 push('export interface FrostlingFace {');
+push('  /** White underlay path from the source SVG; its winding fills the eye holes. */');
+push('  underlay: string;');
+push('  /** Outer body contour; clips the underlay so no white can show at the edges. */');
+push('  silhouette: string;');
 push('  /** Body silhouette path (evenodd), painted with the bot palette colour. */');
 push('  body: string;');
 push('  /** White eye path (evenodd), traced from the reference. */');
@@ -50,14 +71,15 @@ for (const shape of SHAPES) {
     const svg = readFileSync(resolve(SRC, `${shape}--${expression}.svg`), 'utf8');
     const paths = readPaths(svg);
     // Every file: [0] white underlay, [1] coloured body (evenodd), [2] white eyes (evenodd), [3] dark pupils (optional).
+    const underlay = paths[0];
     const body = paths[1];
     const eyes = paths[2];
     const pupils = paths[3];
-    if (!body?.d || !eyes?.d || body.rule !== 'evenodd' || eyes.rule !== 'evenodd') {
+    if (!underlay?.d || !body?.d || !eyes?.d || body.rule !== 'evenodd' || eyes.rule !== 'evenodd') {
       throw new Error(`Unexpected Frostlings SVG structure: ${shape}--${expression}`);
     }
-    const face = { body: body.d, eyes: eyes.d, ...(pupils?.d ? { pupils: pupils.d } : {}) };
-    push(`    ${expression.includes('-') ? `'${expression}'` : expression}: { body: ${JSON.stringify(face.body)}, eyes: ${JSON.stringify(face.eyes)}${face.pupils ? `, pupils: ${JSON.stringify(face.pupils)}` : ''} },`);
+    const face = { underlay: underlay.d, silhouette: outerContour(body.d), body: body.d, eyes: eyes.d, ...(pupils?.d ? { pupils: pupils.d } : {}) };
+    push(`    ${expression.includes('-') ? `'${expression}'` : expression}: { underlay: ${JSON.stringify(face.underlay)}, silhouette: ${JSON.stringify(face.silhouette)}, body: ${JSON.stringify(face.body)}, eyes: ${JSON.stringify(face.eyes)}${face.pupils ? `, pupils: ${JSON.stringify(face.pupils)}` : ''} },`);
   }
   push('  },');
 }

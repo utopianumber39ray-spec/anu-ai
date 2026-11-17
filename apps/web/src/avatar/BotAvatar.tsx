@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import type { CSSProperties } from 'react';
 import type { AvatarColor, AvatarShape, Bot } from '@shared/types';
 import { palette } from '../lib/colors';
@@ -54,13 +55,12 @@ interface Props {
 }
 
 const OVERDRAW = 55.2 / 36;
-// The traced white underlay is a hair larger than the coloured silhouette; inset
-// it slightly so it cannot show as a white fringe on dark backgrounds.
-const UNDERLAY_CENTER = 72;
-const UNDERLAY_INSET = 0.992;
 
 export function BotAvatar({ shape, color, size, star, ring, className, title, speaking, reacting, working, expression }: Props) {
   const avatarName = resolveCharacter(shape);
+  // The traced white underlay is clipped to the outer contour: it fills the eye
+  // sockets but can never show past the coloured body as a white fringe.
+  const clipId = `avatar-clip-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   // Expressions follow what the bot is actually doing; an explicit expression still wins.
   const selectedExpression = expression
     ?? (reacting ? 'starry' : speaking ? 'wide-eyed' : working ? 'curious' : DEFAULT_AVATAR_EXPRESSIONS[avatarName]);
@@ -82,9 +82,10 @@ export function BotAvatar({ shape, color, size, star, ring, className, title, sp
     <span className={classes} style={style} title={title} role="img" aria-label={title} data-avatar-expression={selectedExpression}>
       <span className="bot-avatar__motion" style={{ position: 'absolute', left: -off, top: -off, width: draw, height: draw }}>
         <svg width={draw} height={draw} viewBox={FROSTLING_VIEWBOX} style={{ position: 'absolute', inset: 0, overflow: 'visible' }} aria-hidden>
+          <defs><clipPath id={clipId}><path d={face.silhouette} /></clipPath></defs>
           {ring && <path d={face.body} fill="#1C1C1C3D" stroke="#1C1C1C3D" strokeWidth={px * 2 * 3.4} strokeLinejoin="round" />}
           {ring && <path d={face.body} fill="#FFFFFF" stroke="#FFFFFF" strokeWidth={px * 2 * 2.4} strokeLinejoin="round" />}
-          <path d={face.underlay} fill="#FFFFFF" transform={`translate(${UNDERLAY_CENTER} ${UNDERLAY_CENTER}) scale(${UNDERLAY_INSET}) translate(${-UNDERLAY_CENTER} ${-UNDERLAY_CENTER})`} />
+          <path d={face.underlay} fill="#FFFFFF" clipPath={`url(#${clipId})`} />
           <path d={face.body} fill={fill} fillRule="evenodd" data-avatar-part="body-with-eyes" data-avatar-eyes={face.eyes} />
           <g className="bot-avatar__talk">
             <g className="bot-avatar__eyes">

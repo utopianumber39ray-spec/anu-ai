@@ -206,8 +206,10 @@ export interface ComputerState {
 }
 
 export interface Toolkit {
-  slug: string; name: string; logo?: string; description?: string; categories: string[];
+  slug: string; name: string; logo?: string; icon?: string; tile?: string; description?: string; categories: string[];
   managedAuth: boolean; noAuth: boolean; connected: boolean;
+  /** False when the app is catalogued but this server has no credentials for it. */
+  available?: boolean;
 }
 
 /** Server-sent events on GET /api/events */

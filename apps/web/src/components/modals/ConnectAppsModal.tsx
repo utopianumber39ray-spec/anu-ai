@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Toolkit } from '@shared/types';
 import { api, openPopup, type AppsResponse } from '../../lib/api';
 import { useStore } from '../../store';
-import { Icon } from '../Icon';
+import { Icon, type IconName } from '../Icon';
 import { Menu } from '../Menu';
 import { ToolkitLogo } from '../ToolkitLogo';
 import { Modal } from './Modal';
@@ -42,13 +42,15 @@ function AppRow({ app, onChanged }: { app: Toolkit; onChanged: () => void }) {
   };
   return (
     <div className="app-row" title={app.description}>
-      <ToolkitLogo name={app.name} logo={app.logo} />
+      <ToolkitLogo name={app.name} logo={app.logo} icon={app.icon as IconName | undefined} tile={app.tile} />
       <span className="app-row__text"><span className="app-row__name">{app.name}</span>{error ? <span className="app-row__error">{error}</span> : app.description && <span className="app-row__desc">{app.description}</span>}</span>
       {app.connected ? (
         <button type="button" className={`app-row__connected${state === 'confirm' ? ' is-confirm' : ''}`} onClick={disconnect} onMouseLeave={() => state === 'confirm' && setState('idle')} disabled={state === 'busy'}>
           {state === 'confirm' ? 'فصل التطبيق؟' : <><Icon name="check" size={12} opacity={0.56} /><span className="app-row__connected-label">مرتبط</span><span className="app-row__disconnect-label">فصل</span></>}
         </button>
-      ) : app.noAuth ? <span className="app-row__connected is-static"><Icon name="check" size={12} opacity={0.56} />مدمج</span> : (
+      ) : app.noAuth ? <span className="app-row__connected is-static"><Icon name="check" size={12} opacity={0.56} />مدمج</span> : app.available === false ? (
+        <span className="app-row__unavailable" title="يتطلب إعداد OAuth على الخادم">غير متاح</span>
+      ) : (
         <button type="button" className="app-row__connect" onClick={connect} disabled={state === 'busy'}>{state === 'busy' ? 'جارٍ الفتح…' : state === 'waiting' ? 'بانتظار الربط…' : 'ربط'}</button>
       )}
     </div>

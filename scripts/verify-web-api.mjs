@@ -119,7 +119,20 @@ try {
   assert.equal((await call(`/api/bots/${botId}/settings`)).status, 404);
   assert.equal((await call(`/api/bots/${botId}/routines`, { method: 'POST', body: { name: 'Stolen routine', prompt: 'Test', schedule: 'daily', time: '09:30', timezone: 'UTC' } })).status, 404);
   cookie = ownerCookie;
-  assert.deepEqual((await call('/api/apps')).data.apps, []);
+  // The app store lists what this deployment actually has: built-in skills are
+  // available without auth, external apps are catalogued but marked unavailable
+  // until OAuth credentials are configured. Nothing is ever reported as connected.
+  const apps = await call('/api/apps');
+  assert.equal(apps.status, 200);
+  assert.ok(apps.data.apps.length >= 6, 'app catalog lists the built-in skills');
+  assert.deepEqual(apps.data.connected, []);
+  assert.deepEqual(apps.data.connectedApps, []);
+  assert.equal(apps.data.total, apps.data.apps.length);
+  assert.ok(apps.data.apps.some(app => app.noAuth && app.available), 'built-in skills are available');
+  assert.ok(apps.data.apps.some(app => app.available === false), 'external apps are marked unavailable');
+  assert.ok(apps.data.apps.every(app => app.available === true || app.available === false), 'every entry declares availability');
+  assert.deepEqual((await call('/api/apps?search=notion')).data.apps.map(app => app.slug), ['notion']);
+  assert.ok((await call('/api/apps?category=documents')).data.apps.every(app => app.categories.includes('documents')));
   assert.equal((await call('/api/computer')).data.computer.status, 'absent');
   const fresh = await call(`/api/bots/${botId}/fresh`, { method: 'POST', body: {} });
   assert.equal(fresh.status, 200);

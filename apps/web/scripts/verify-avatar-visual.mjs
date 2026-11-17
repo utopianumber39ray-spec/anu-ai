@@ -16,9 +16,10 @@ const assetDir = resolve('apps/web/public/assets/avatars/frostlings');
 function svgFor(name, expression, size) {
   const face = FROSTLING_AVATARS[name][expression];
   const draw = size * 55.2 / 36;
-  const inset = 'translate(72 72) scale(0.992) translate(-72 -72)';
+  const clip = `clip-${name}-${expression}`;
   return `<svg width="${draw}" height="${draw}" viewBox="${FROSTLING_VIEWBOX}" style="overflow:visible" data-char="${name}" data-expr="${expression}">
-    <path class="body" d="${face.underlay}" fill="#fff" transform="${inset}"/>
+    <defs><clipPath id="${clip}"><path d="${face.silhouette}"/></clipPath></defs>
+    <path class="body" d="${face.underlay}" fill="#fff" clip-path="url(#${clip})"/>
     <path class="colored" d="${face.body}" fill="${fills[names.indexOf(name) % fills.length]}" fill-rule="evenodd"/>
     <path class="eyes" d="${face.eyes}" fill="#fff" fill-rule="evenodd"/>
     ${face.pupils ? `<path class="pupils" d="${face.pupils}" fill="#11162D"/>` : ''}
