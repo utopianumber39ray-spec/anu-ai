@@ -1,83 +1,79 @@
+// Verifies the active avatar set is the traced Frostlings pack, not the old generated shapes.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { resolve } from 'node:path';
 import {
-  AVATAR_EXPRESSION_NAMES,
   AVATAR_EXPRESSIONS,
+  AVATAR_EXPRESSION_NAMES,
   DEFAULT_AVATAR_EXPRESSIONS,
   GROK_EYES_AVATARS,
   REFERENCE_AVATARS,
   getAvatarFace,
 } from '../src/avatar/avatarVariants.ts';
+import {
+  FROSTLING_AVATARS,
+  FROSTLING_EXPRESSIONS,
+  FROSTLING_SHAPES,
+  FROSTLING_VIEWBOX,
+} from '../src/avatar/frostlings.gen.ts';
 
-const names = ['hexa', 'flurry', 'sprig', 'stella', 'wisp', 'rime', 'cairn', 'bloom', 'gem', 'lynx'];
-const expressions = ['deadpan', 'fierce', 'curious', 'goofy', 'wide-eyed', 'cozy', 'gentle', 'wink', 'starry'];
-const allowedKeys = new Set(['viewBox', 'outline', 'eyes', 'pupils', 'pupilColor', 'd']);
+const names = [...FROSTLING_SHAPES];
+const expressions = [...FROSTLING_EXPRESSIONS];
+const assetDir = resolve('apps/web/public/assets/avatars/frostlings');
 
-function subpaths(d) {
-  return d.match(/M/g) ?? [];
-}
+assert.deepEqual(names, ['hexa', 'flurry', 'sprig', 'stella', 'wisp', 'rime', 'cairn', 'bloom', 'gem', 'lynx']);
+assert.deepEqual([...AVATAR_EXPRESSION_NAMES], ['deadpan', 'fierce', 'curious', 'goofy', 'wide-eyed', 'cozy', 'gentle', 'wink', 'starry']);
+assert.equal(FROSTLING_VIEWBOX, '-14.4 -14.4 172.8 172.8', 'Design viewBox preserved for slot sizing');
+assert.equal(readdirSync(assetDir).filter(file => file.endsWith('.svg')).length, 90, '90 vendored source SVGs');
 
-assert.deepEqual([...AVATAR_EXPRESSION_NAMES], expressions, 'Reference expression order');
-assert.equal(Object.keys(AVATAR_EXPRESSIONS).length, names.length, 'Every body has an expression map');
-
-for (const [setName, variants] of Object.entries({ REFERENCE_AVATARS, GROK_EYES_AVATARS })) {
-  assert.deepEqual(Object.keys(variants), names, `${setName}: character order`);
-  for (const name of names) {
-    const def = variants[name];
-    assert.equal(def.viewBox, '-14.4 -14.4 172.8 172.8', `${setName}.${name}: viewBox`);
-    assert.ok(Object.keys(def).every(key => allowedKeys.has(key)), `${setName}.${name}: ShapeDef keys`);
-    assert.ok(def.d.startsWith(def.outline), `${setName}.${name}: body starts d`);
-    assert.ok(def.d.endsWith(def.eyes), `${setName}.${name}: eyes end d`);
-    assert.ok(subpaths(def.eyes).length >= 2, `${setName}.${name}: eye contours`);
-    assert.equal(subpaths(def.outline).length, 1, `${setName}.${name}: one continuous silhouette`);
-    assert.ok(def.outline.length < 6000, `${setName}.${name}: bounded SVG path size`);
-    assert.ok((def.outline.match(/C/g) ?? []).length < 150, `${setName}.${name}: bounded curve count`);
-    assert.doesNotMatch(def.outline, /\d+\.\d{3,}/, `${setName}.${name}: coordinates use at most two decimal places`);
-    assert.doesNotMatch(Object.values(def).join(' '), /NaN|Infinity|undefined|url\(|filter|gradient/i, `${setName}.${name}: invalid or heavy SVG`);
-  }
-}
+const pathsOf = svg => [...svg.matchAll(/<path\b([^>]*)>/g)].map(match => ({
+  d: match[1].match(/\bd="([^"]+)"/)?.[1],
+  rule: match[1].match(/\bfill-rule="([^"]+)"/)?.[1] ?? '',
+}));
 
 for (const name of names) {
-  assert.equal(GROK_EYES_AVATARS[name].outline, REFERENCE_AVATARS[name].outline, `${name}: identical body`);
-  assert.ok(GROK_EYES_AVATARS[name].pupils, `${name}: Grok dark pupils`);
-  assert.equal(GROK_EYES_AVATARS[name].pupilColor, undefined, `${name}: default dark pupil color`);
+  assert.equal(Object.keys(FROSTLING_AVATARS[name]).length, 9, `${name}: nine traced expressions`);
+  assert.deepEqual(Object.keys(AVATAR_EXPRESSIONS[name]), expressions, `${name}: expression matrix`);
+  assert.ok(DEFAULT_AVATAR_EXPRESSIONS[name], `${name}: has a lineup default`);
 
-  const faces = AVATAR_EXPRESSIONS[name];
-  assert.deepEqual(Object.keys(faces), expressions, `${name}: complete expression matrix`);
-  const signatures = new Set();
+  const seen = new Set();
   for (const expression of expressions) {
-    const face = faces[expression];
-    assert.ok(face.eyes && subpaths(face.eyes).length >= 2, `${name}.${expression}: two eye contours`);
-    assert.doesNotMatch(Object.values(face).join(' '), /NaN|Infinity|url\(|filter|gradient/i, `${name}.${expression}: clean SVG`);
+    const face = FROSTLING_AVATARS[name][expression];
+    assert.ok(face?.body && face?.eyes, `${name}.${expression}: body and eyes present`);
+    assert.notEqual(face.body, face.eyes, `${name}.${expression}: traced body is not the eye path`);
+    assert.doesNotMatch(`${face.body}${face.eyes}${face.pupils ?? ''}`, /NaN|Infinity|undefined|url\(|filter|gradient/i, `${name}.${expression}: clean SVG`);
+
+    // Fidelity: the rendered data must be byte-for-byte the vendored traced asset.
+    const source = readFileSync(resolve(assetDir, `${name}--${expression}.svg`), 'utf8');
+    const paths = pathsOf(source);
+    assert.equal(face.body, paths[1].d, `${name}.${expression}: body matches source SVG`);
+    assert.equal(face.eyes, paths[2].d, `${name}.${expression}: eyes match source SVG`);
+    assert.equal(face.pupils, paths[3]?.d, `${name}.${expression}: pupils match source SVG`);
+    assert.equal(paths[1].rule, 'evenodd', `${name}.${expression}: evenodd body`);
+    assert.equal(paths[2].rule, 'evenodd', `${name}.${expression}: evenodd eyes`);
     if (expression === 'cozy') assert.equal(face.pupils, undefined, `${name}.cozy: closed eyes have no pupils`);
-    else assert.ok(face.pupils, `${name}.${expression}: visible clean pupils`);
-    if (expression === DEFAULT_AVATAR_EXPRESSIONS[name]) {
-      assert.equal(face, getAvatarFace(name), `${name}: original expression is the default`);
-      assert.equal(face.transform, undefined, `${name}: original face keeps its native coordinates`);
-    } else {
-      assert.match(face.transform ?? '', /^translate\(-?\d+(?:\.\d+)? -?\d+(?:\.\d+)?\) scale\(\d+(?:\.\d+)?\)$/, `${name}.${expression}: bounded placement transform`);
-    }
-    signatures.add(`${face.eyes}|${face.pupils}|${face.transform}`);
+    else assert.ok(face.pupils, `${name}.${expression}: open eyes have traced pupils`);
+    seen.add(`${face.body}|${face.eyes}|${face.pupils ?? ''}`);
+    assert.equal(getAvatarFace(name, expression), face, `${name}.${expression}: resolver returns the traced face`);
   }
-  assert.equal(signatures.size, expressions.length, `${name}: expressions are distinct`);
+  assert.equal(seen.size, 9, `${name}: expressions are distinct`);
+  assert.equal(getAvatarFace(name), FROSTLING_AVATARS[name][DEFAULT_AVATAR_EXPRESSIONS[name]], `${name}: default is the lineup expression`);
 }
 
-assert.equal(getAvatarFace('not-a-body'), AVATAR_EXPRESSIONS.hexa.deadpan, 'Unknown body falls back safely');
-assert.equal(REFERENCE_AVATARS.gem.pupils, undefined, 'Reference Gem has closed eyes');
-assert.equal(REFERENCE_AVATARS.sprig.pupilColor, undefined, 'Reference Sprig has dark star pupils');
-assert.equal(REFERENCE_AVATARS.sprig.pupils, AVATAR_EXPRESSIONS.sprig.starry.pupils, 'Sprig stars remain visible as pupils');
-assert.ok(REFERENCE_AVATARS.bloom.pupils, 'Reference Bloom has two visible pupils');
-assert.ok(REFERENCE_AVATARS.lynx.pupils, 'Reference Lynx has two half-lidded pupils');
+assert.equal(getAvatarFace('not-a-body'), FROSTLING_AVATARS.hexa.deadpan, 'Unknown body falls back safely');
+assert.equal(REFERENCE_AVATARS.hexa.viewBox, FROSTLING_VIEWBOX, 'Active shape viewBox comes from Frostlings');
+assert.equal(REFERENCE_AVATARS.hexa.outline, FROSTLING_AVATARS.hexa.deadpan.body, 'Active shape body is traced');
+assert.equal(GROK_EYES_AVATARS, REFERENCE_AVATARS, 'Grok eyes remain an inactive alias of the traced set');
 
 const shapes = readFileSync('apps/web/src/avatar/geometricShapes.ts', 'utf8');
 assert.ok(shapes.includes('GEOMETRIC_SHAPES: Record<string, ShapeDef> = REFERENCE_AVATARS'), 'Reference set is active');
-assert.ok(!shapes.includes('= GROK_EYES_AVATARS'), 'Alternative Grok eyes remain inactive');
 
 const component = readFileSync('apps/web/src/avatar/BotAvatar.tsx', 'utf8');
 assert.match(component, /speaking\?: boolean/, 'Speaking prop remains available');
 assert.match(component, /reacting\?: boolean/, 'Reacting prop remains available');
 assert.match(component, /expression\?: AvatarExpression/, 'Optional expression prop');
 assert.match(component, /data-avatar-part="eyes"/, 'Blinkable eye group is rendered');
+assert.match(component, /FROSTLING_VIEWBOX/, 'Frostlings viewBox drives the SVG');
 assert.match(component, /\.\.\/styles\/avatar\.css/, 'Avatar styles are loaded without main.tsx changes');
 
 const css = readFileSync('apps/web/src/styles/avatar.css', 'utf8');
@@ -86,4 +82,7 @@ for (const animation of ['avatar-float', 'avatar-blink', 'avatar-react', 'avatar
 }
 assert.match(css, /@media \(prefers-reduced-motion: reduce\)/, 'Reduced motion is respected');
 
-console.log('AVATAR_VARIANTS_VERIFIED: 10 bodies × 9 expressions (90 faces), reference active, motion contracts present');
+assert.ok(!existsSync('apps/web/src/avatar/shapes.gen.ts'), 'Old generated shape data removed');
+assert.ok(!existsSync('apps/web/scripts/gen-shapes.mjs'), 'Old shape generator removed');
+
+console.log('AVATAR_VARIANTS_VERIFIED: 10 traced Frostlings x 9 expressions (90 faces), old generated shapes removed, motion contracts present');

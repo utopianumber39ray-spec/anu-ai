@@ -1,0 +1,750 @@
+{
+  "sourceImage": "reference-original.png",
+  "method": "potrace trace from reference raster",
+  "counts": {
+    "avatars": 90,
+    "lineup": 10,
+    "dark-row": 10,
+    "expressions": 9,
+    "app-icons": 9,
+    "bodies": 10,
+    "faces": 9
+  },
+  "files": [
+    {
+      "path": "avatars/bloom--cozy.svg",
+      "category": "avatars",
+      "name": "bloom--cozy"
+    },
+    {
+      "path": "avatars/bloom--curious.svg",
+      "category": "avatars",
+      "name": "bloom--curious"
+    },
+    {
+      "path": "avatars/bloom--deadpan.svg",
+      "category": "avatars",
+      "name": "bloom--deadpan"
+    },
+    {
+      "path": "avatars/bloom--fierce.svg",
+      "category": "avatars",
+      "name": "bloom--fierce"
+    },
+    {
+      "path": "avatars/bloom--gentle.svg",
+      "category": "avatars",
+      "name": "bloom--gentle"
+    },
+    {
+      "path": "avatars/bloom--goofy.svg",
+      "category": "avatars",
+      "name": "bloom--goofy"
+    },
+    {
+      "path": "avatars/bloom--starry.svg",
+      "category": "avatars",
+      "name": "bloom--starry"
+    },
+    {
+      "path": "avatars/bloom--wide-eyed.svg",
+      "category": "avatars",
+      "name": "bloom--wide-eyed"
+    },
+    {
+      "path": "avatars/bloom--wink.svg",
+      "category": "avatars",
+      "name": "bloom--wink"
+    },
+    {
+      "path": "avatars/cairn--cozy.svg",
+      "category": "avatars",
+      "name": "cairn--cozy"
+    },
+    {
+      "path": "avatars/cairn--curious.svg",
+      "category": "avatars",
+      "name": "cairn--curious"
+    },
+    {
+      "path": "avatars/cairn--deadpan.svg",
+      "category": "avatars",
+      "name": "cairn--deadpan"
+    },
+    {
+      "path": "avatars/cairn--fierce.svg",
+      "category": "avatars",
+      "name": "cairn--fierce"
+    },
+    {
+      "path": "avatars/cairn--gentle.svg",
+      "category": "avatars",
+      "name": "cairn--gentle"
+    },
+    {
+      "path": "avatars/cairn--goofy.svg",
+      "category": "avatars",
+      "name": "cairn--goofy"
+    },
+    {
+      "path": "avatars/cairn--starry.svg",
+      "category": "avatars",
+      "name": "cairn--starry"
+    },
+    {
+      "path": "avatars/cairn--wide-eyed.svg",
+      "category": "avatars",
+      "name": "cairn--wide-eyed"
+    },
+    {
+      "path": "avatars/cairn--wink.svg",
+      "category": "avatars",
+      "name": "cairn--wink"
+    },
+    {
+      "path": "avatars/flurry--cozy.svg",
+      "category": "avatars",
+      "name": "flurry--cozy"
+    },
+    {
+      "path": "avatars/flurry--curious.svg",
+      "category": "avatars",
+      "name": "flurry--curious"
+    },
+    {
+      "path": "avatars/flurry--deadpan.svg",
+      "category": "avatars",
+      "name": "flurry--deadpan"
+    },
+    {
+      "path": "avatars/flurry--fierce.svg",
+      "category": "avatars",
+      "name": "flurry--fierce"
+    },
+    {
+      "path": "avatars/flurry--gentle.svg",
+      "category": "avatars",
+      "name": "flurry--gentle"
+    },
+    {
+      "path": "avatars/flurry--goofy.svg",
+      "category": "avatars",
+      "name": "flurry--goofy"
+    },
+    {
+      "path": "avatars/flurry--starry.svg",
+      "category": "avatars",
+      "name": "flurry--starry"
+    },
+    {
+      "path": "avatars/flurry--wide-eyed.svg",
+      "category": "avatars",
+      "name": "flurry--wide-eyed"
+    },
+    {
+      "path": "avatars/flurry--wink.svg",
+      "category": "avatars",
+      "name": "flurry--wink"
+    },
+    {
+      "path": "avatars/gem--cozy.svg",
+      "category": "avatars",
+      "name": "gem--cozy"
+    },
+    {
+      "path": "avatars/gem--curious.svg",
+      "category": "avatars",
+      "name": "gem--curious"
+    },
+    {
+      "path": "avatars/gem--deadpan.svg",
+      "category": "avatars",
+      "name": "gem--deadpan"
+    },
+    {
+      "path": "avatars/gem--fierce.svg",
+      "category": "avatars",
+      "name": "gem--fierce"
+    },
+    {
+      "path": "avatars/gem--gentle.svg",
+      "category": "avatars",
+      "name": "gem--gentle"
+    },
+    {
+      "path": "avatars/gem--goofy.svg",
+      "category": "avatars",
+      "name": "gem--goofy"
+    },
+    {
+      "path": "avatars/gem--starry.svg",
+      "category": "avatars",
+      "name": "gem--starry"
+    },
+    {
+      "path": "avatars/gem--wide-eyed.svg",
+      "category": "avatars",
+      "name": "gem--wide-eyed"
+    },
+    {
+      "path": "avatars/gem--wink.svg",
+      "category": "avatars",
+      "name": "gem--wink"
+    },
+    {
+      "path": "avatars/hexa--cozy.svg",
+      "category": "avatars",
+      "name": "hexa--cozy"
+    },
+    {
+      "path": "avatars/hexa--curious.svg",
+      "category": "avatars",
+      "name": "hexa--curious"
+    },
+    {
+      "path": "avatars/hexa--deadpan.svg",
+      "category": "avatars",
+      "name": "hexa--deadpan"
+    },
+    {
+      "path": "avatars/hexa--fierce.svg",
+      "category": "avatars",
+      "name": "hexa--fierce"
+    },
+    {
+      "path": "avatars/hexa--gentle.svg",
+      "category": "avatars",
+      "name": "hexa--gentle"
+    },
+    {
+      "path": "avatars/hexa--goofy.svg",
+      "category": "avatars",
+      "name": "hexa--goofy"
+    },
+    {
+      "path": "avatars/hexa--starry.svg",
+      "category": "avatars",
+      "name": "hexa--starry"
+    },
+    {
+      "path": "avatars/hexa--wide-eyed.svg",
+      "category": "avatars",
+      "name": "hexa--wide-eyed"
+    },
+    {
+      "path": "avatars/hexa--wink.svg",
+      "category": "avatars",
+      "name": "hexa--wink"
+    },
+    {
+      "path": "avatars/lynx--cozy.svg",
+      "category": "avatars",
+      "name": "lynx--cozy"
+    },
+    {
+      "path": "avatars/lynx--curious.svg",
+      "category": "avatars",
+      "name": "lynx--curious"
+    },
+    {
+      "path": "avatars/lynx--deadpan.svg",
+      "category": "avatars",
+      "name": "lynx--deadpan"
+    },
+    {
+      "path": "avatars/lynx--fierce.svg",
+      "category": "avatars",
+      "name": "lynx--fierce"
+    },
+    {
+      "path": "avatars/lynx--gentle.svg",
+      "category": "avatars",
+      "name": "lynx--gentle"
+    },
+    {
+      "path": "avatars/lynx--goofy.svg",
+      "category": "avatars",
+      "name": "lynx--goofy"
+    },
+    {
+      "path": "avatars/lynx--starry.svg",
+      "category": "avatars",
+      "name": "lynx--starry"
+    },
+    {
+      "path": "avatars/lynx--wide-eyed.svg",
+      "category": "avatars",
+      "name": "lynx--wide-eyed"
+    },
+    {
+      "path": "avatars/lynx--wink.svg",
+      "category": "avatars",
+      "name": "lynx--wink"
+    },
+    {
+      "path": "avatars/rime--cozy.svg",
+      "category": "avatars",
+      "name": "rime--cozy"
+    },
+    {
+      "path": "avatars/rime--curious.svg",
+      "category": "avatars",
+      "name": "rime--curious"
+    },
+    {
+      "path": "avatars/rime--deadpan.svg",
+      "category": "avatars",
+      "name": "rime--deadpan"
+    },
+    {
+      "path": "avatars/rime--fierce.svg",
+      "category": "avatars",
+      "name": "rime--fierce"
+    },
+    {
+      "path": "avatars/rime--gentle.svg",
+      "category": "avatars",
+      "name": "rime--gentle"
+    },
+    {
+      "path": "avatars/rime--goofy.svg",
+      "category": "avatars",
+      "name": "rime--goofy"
+    },
+    {
+      "path": "avatars/rime--starry.svg",
+      "category": "avatars",
+      "name": "rime--starry"
+    },
+    {
+      "path": "avatars/rime--wide-eyed.svg",
+      "category": "avatars",
+      "name": "rime--wide-eyed"
+    },
+    {
+      "path": "avatars/rime--wink.svg",
+      "category": "avatars",
+      "name": "rime--wink"
+    },
+    {
+      "path": "avatars/sprig--cozy.svg",
+      "category": "avatars",
+      "name": "sprig--cozy"
+    },
+    {
+      "path": "avatars/sprig--curious.svg",
+      "category": "avatars",
+      "name": "sprig--curious"
+    },
+    {
+      "path": "avatars/sprig--deadpan.svg",
+      "category": "avatars",
+      "name": "sprig--deadpan"
+    },
+    {
+      "path": "avatars/sprig--fierce.svg",
+      "category": "avatars",
+      "name": "sprig--fierce"
+    },
+    {
+      "path": "avatars/sprig--gentle.svg",
+      "category": "avatars",
+      "name": "sprig--gentle"
+    },
+    {
+      "path": "avatars/sprig--goofy.svg",
+      "category": "avatars",
+      "name": "sprig--goofy"
+    },
+    {
+      "path": "avatars/sprig--starry.svg",
+      "category": "avatars",
+      "name": "sprig--starry"
+    },
+    {
+      "path": "avatars/sprig--wide-eyed.svg",
+      "category": "avatars",
+      "name": "sprig--wide-eyed"
+    },
+    {
+      "path": "avatars/sprig--wink.svg",
+      "category": "avatars",
+      "name": "sprig--wink"
+    },
+    {
+      "path": "avatars/stella--cozy.svg",
+      "category": "avatars",
+      "name": "stella--cozy"
+    },
+    {
+      "path": "avatars/stella--curious.svg",
+      "category": "avatars",
+      "name": "stella--curious"
+    },
+    {
+      "path": "avatars/stella--deadpan.svg",
+      "category": "avatars",
+      "name": "stella--deadpan"
+    },
+    {
+      "path": "avatars/stella--fierce.svg",
+      "category": "avatars",
+      "name": "stella--fierce"
+    },
+    {
+      "path": "avatars/stella--gentle.svg",
+      "category": "avatars",
+      "name": "stella--gentle"
+    },
+    {
+      "path": "avatars/stella--goofy.svg",
+      "category": "avatars",
+      "name": "stella--goofy"
+    },
+    {
+      "path": "avatars/stella--starry.svg",
+      "category": "avatars",
+      "name": "stella--starry"
+    },
+    {
+      "path": "avatars/stella--wide-eyed.svg",
+      "category": "avatars",
+      "name": "stella--wide-eyed"
+    },
+    {
+      "path": "avatars/stella--wink.svg",
+      "category": "avatars",
+      "name": "stella--wink"
+    },
+    {
+      "path": "avatars/wisp--cozy.svg",
+      "category": "avatars",
+      "name": "wisp--cozy"
+    },
+    {
+      "path": "avatars/wisp--curious.svg",
+      "category": "avatars",
+      "name": "wisp--curious"
+    },
+    {
+      "path": "avatars/wisp--deadpan.svg",
+      "category": "avatars",
+      "name": "wisp--deadpan"
+    },
+    {
+      "path": "avatars/wisp--fierce.svg",
+      "category": "avatars",
+      "name": "wisp--fierce"
+    },
+    {
+      "path": "avatars/wisp--gentle.svg",
+      "category": "avatars",
+      "name": "wisp--gentle"
+    },
+    {
+      "path": "avatars/wisp--goofy.svg",
+      "category": "avatars",
+      "name": "wisp--goofy"
+    },
+    {
+      "path": "avatars/wisp--starry.svg",
+      "category": "avatars",
+      "name": "wisp--starry"
+    },
+    {
+      "path": "avatars/wisp--wide-eyed.svg",
+      "category": "avatars",
+      "name": "wisp--wide-eyed"
+    },
+    {
+      "path": "avatars/wisp--wink.svg",
+      "category": "avatars",
+      "name": "wisp--wink"
+    },
+    {
+      "path": "lineup/bloom.svg",
+      "category": "lineup",
+      "name": "bloom"
+    },
+    {
+      "path": "lineup/cairn.svg",
+      "category": "lineup",
+      "name": "cairn"
+    },
+    {
+      "path": "lineup/flurry.svg",
+      "category": "lineup",
+      "name": "flurry"
+    },
+    {
+      "path": "lineup/gem.svg",
+      "category": "lineup",
+      "name": "gem"
+    },
+    {
+      "path": "lineup/hexa.svg",
+      "category": "lineup",
+      "name": "hexa"
+    },
+    {
+      "path": "lineup/lynx.svg",
+      "category": "lineup",
+      "name": "lynx"
+    },
+    {
+      "path": "lineup/rime.svg",
+      "category": "lineup",
+      "name": "rime"
+    },
+    {
+      "path": "lineup/sprig.svg",
+      "category": "lineup",
+      "name": "sprig"
+    },
+    {
+      "path": "lineup/stella.svg",
+      "category": "lineup",
+      "name": "stella"
+    },
+    {
+      "path": "lineup/wisp.svg",
+      "category": "lineup",
+      "name": "wisp"
+    },
+    {
+      "path": "dark-row/bloom.svg",
+      "category": "dark-row",
+      "name": "bloom"
+    },
+    {
+      "path": "dark-row/cairn.svg",
+      "category": "dark-row",
+      "name": "cairn"
+    },
+    {
+      "path": "dark-row/flurry.svg",
+      "category": "dark-row",
+      "name": "flurry"
+    },
+    {
+      "path": "dark-row/gem.svg",
+      "category": "dark-row",
+      "name": "gem"
+    },
+    {
+      "path": "dark-row/hexa.svg",
+      "category": "dark-row",
+      "name": "hexa"
+    },
+    {
+      "path": "dark-row/lynx.svg",
+      "category": "dark-row",
+      "name": "lynx"
+    },
+    {
+      "path": "dark-row/rime.svg",
+      "category": "dark-row",
+      "name": "rime"
+    },
+    {
+      "path": "dark-row/sprig.svg",
+      "category": "dark-row",
+      "name": "sprig"
+    },
+    {
+      "path": "dark-row/stella.svg",
+      "category": "dark-row",
+      "name": "stella"
+    },
+    {
+      "path": "dark-row/wisp.svg",
+      "category": "dark-row",
+      "name": "wisp"
+    },
+    {
+      "path": "expressions/cozy.svg",
+      "category": "expressions",
+      "name": "cozy"
+    },
+    {
+      "path": "expressions/curious.svg",
+      "category": "expressions",
+      "name": "curious"
+    },
+    {
+      "path": "expressions/deadpan.svg",
+      "category": "expressions",
+      "name": "deadpan"
+    },
+    {
+      "path": "expressions/fierce.svg",
+      "category": "expressions",
+      "name": "fierce"
+    },
+    {
+      "path": "expressions/gentle.svg",
+      "category": "expressions",
+      "name": "gentle"
+    },
+    {
+      "path": "expressions/goofy.svg",
+      "category": "expressions",
+      "name": "goofy"
+    },
+    {
+      "path": "expressions/starry.svg",
+      "category": "expressions",
+      "name": "starry"
+    },
+    {
+      "path": "expressions/wide-eyed.svg",
+      "category": "expressions",
+      "name": "wide-eyed"
+    },
+    {
+      "path": "expressions/wink.svg",
+      "category": "expressions",
+      "name": "wink"
+    },
+    {
+      "path": "app-icons/cozy.svg",
+      "category": "app-icons",
+      "name": "cozy"
+    },
+    {
+      "path": "app-icons/curious.svg",
+      "category": "app-icons",
+      "name": "curious"
+    },
+    {
+      "path": "app-icons/deadpan.svg",
+      "category": "app-icons",
+      "name": "deadpan"
+    },
+    {
+      "path": "app-icons/fierce.svg",
+      "category": "app-icons",
+      "name": "fierce"
+    },
+    {
+      "path": "app-icons/gentle.svg",
+      "category": "app-icons",
+      "name": "gentle"
+    },
+    {
+      "path": "app-icons/goofy.svg",
+      "category": "app-icons",
+      "name": "goofy"
+    },
+    {
+      "path": "app-icons/starry.svg",
+      "category": "app-icons",
+      "name": "starry"
+    },
+    {
+      "path": "app-icons/wide-eyed.svg",
+      "category": "app-icons",
+      "name": "wide-eyed"
+    },
+    {
+      "path": "app-icons/wink.svg",
+      "category": "app-icons",
+      "name": "wink"
+    },
+    {
+      "path": "bodies/bloom.svg",
+      "category": "bodies",
+      "name": "bloom"
+    },
+    {
+      "path": "bodies/cairn.svg",
+      "category": "bodies",
+      "name": "cairn"
+    },
+    {
+      "path": "bodies/flurry.svg",
+      "category": "bodies",
+      "name": "flurry"
+    },
+    {
+      "path": "bodies/gem.svg",
+      "category": "bodies",
+      "name": "gem"
+    },
+    {
+      "path": "bodies/hexa.svg",
+      "category": "bodies",
+      "name": "hexa"
+    },
+    {
+      "path": "bodies/lynx.svg",
+      "category": "bodies",
+      "name": "lynx"
+    },
+    {
+      "path": "bodies/rime.svg",
+      "category": "bodies",
+      "name": "rime"
+    },
+    {
+      "path": "bodies/sprig.svg",
+      "category": "bodies",
+      "name": "sprig"
+    },
+    {
+      "path": "bodies/stella.svg",
+      "category": "bodies",
+      "name": "stella"
+    },
+    {
+      "path": "bodies/wisp.svg",
+      "category": "bodies",
+      "name": "wisp"
+    },
+    {
+      "path": "faces/cozy.svg",
+      "category": "faces",
+      "name": "cozy"
+    },
+    {
+      "path": "faces/curious.svg",
+      "category": "faces",
+      "name": "curious"
+    },
+    {
+      "path": "faces/deadpan.svg",
+      "category": "faces",
+      "name": "deadpan"
+    },
+    {
+      "path": "faces/fierce.svg",
+      "category": "faces",
+      "name": "fierce"
+    },
+    {
+      "path": "faces/gentle.svg",
+      "category": "faces",
+      "name": "gentle"
+    },
+    {
+      "path": "faces/goofy.svg",
+      "category": "faces",
+      "name": "goofy"
+    },
+    {
+      "path": "faces/starry.svg",
+      "category": "faces",
+      "name": "starry"
+    },
+    {
+      "path": "faces/wide-eyed.svg",
+      "category": "faces",
+      "name": "wide-eyed"
+    },
+    {
+      "path": "faces/wink.svg",
+      "category": "faces",
+      "name": "wink"
+    }
+  ]
+}

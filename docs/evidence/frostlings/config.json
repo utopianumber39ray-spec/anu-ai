@@ -1,0 +1,29 @@
+{
+  "name": "ANU Frostlings SVG asset pack",
+  "source": "reference-original.png",
+  "viewBox": "0 0 144 144",
+  "sourceImage": "reference-original.png",
+  "palette": {
+    "azure": "#2E86E0",
+    "violet": "#7B68E6",
+    "rose": "#E2588B",
+    "ember": "#E96D39",
+    "gold": "#E1A920",
+    "aurora": "#1FA189"
+  },
+  "shapeOrder": ["hexa", "flurry", "sprig", "stella", "wisp", "rime", "cairn", "bloom", "gem", "lynx"],
+  "shapeLabels": {
+    "hexa": "Hexa", "flurry": "Flurry", "sprig": "Sprig", "stella": "Stella", "wisp": "Wisp",
+    "rime": "Rime", "cairn": "Cairn", "bloom": "Bloom", "gem": "Gem", "lynx": "Lynx"
+  },
+  "expressionOrder": ["deadpan", "fierce", "curious", "goofy", "wide-eyed", "cozy", "gentle", "wink", "starry"],
+  "expressionLabels": {
+    "deadpan": "Deadpan", "fierce": "Fierce", "curious": "Curious", "goofy": "Goofy",
+    "wide-eyed": "Wide-eyed", "cozy": "Cozy", "gentle": "Gentle", "wink": "Wink", "starry": "Starry"
+  },
+  "lineupColors": ["azure", "violet", "rose", "ember", "gold", "aurora", "azure", "violet", "rose", "ember"],
+  "darkRowColors": ["ember", "gold", "aurora", "azure", "violet", "rose", "ember", "gold", "aurora", "azure"],
+  "expressionRowColors": ["azure", "violet", "rose", "ember", "gold", "aurora", "azure", "violet", "rose"],
+  "gridRowColors": ["azure", "violet", "rose", "ember", "gold", "aurora", "azure", "violet", "rose"],
+  "appIconColors": ["azure", "violet", "rose", "ember", "gold", "aurora", "azure", "violet", "rose"]
+}

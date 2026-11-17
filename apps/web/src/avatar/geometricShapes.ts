@@ -1,16 +1,21 @@
 import { REFERENCE_AVATARS } from './avatarVariants';
 
+/** A traced Frostlings silhouette. Coordinates are in the 144x144 source space. */
 export interface ShapeDef {
   viewBox: string;
-  d: string;
+  /** Body silhouette (evenodd), painted with the bot palette colour. */
   outline: string;
+  /** Body followed by eyes, kept for compatibility with shape consumers. */
+  d: string;
+  /** White eye path (evenodd). */
   eyes: string;
+  /** Dark pupil path when present. */
   pupils?: string;
-  pupilColor?: 'body';
 }
 
 export const GEOMETRIC_SHAPES: Record<string, ShapeDef> = REFERENCE_AVATARS;
 
+/** Maps legacy shape ids onto the ten Frostlings so saved bots keep a face. */
 export const LEGACY_SHAPE_MAP: Record<string, string> = {
   orb: 'hexa', blob: 'flurry', egg: 'wisp', cloud: 'flurry', circle: 'hexa',
   pebble: 'cairn', bean: 'hexa', squircle: 'hexa', square: 'hexa', pentagon: 'stella',

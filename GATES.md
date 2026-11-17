@@ -46,9 +46,9 @@
   CHECK: `CHROME_BIN=/usr/bin/chromium npm run test:ui && npm run test:web-api && npm test`
   EXPECT: `ANU_UI_VERIFIED` و`ANU_WEB_API_VERIFIED` و`ANU_SERVER_TESTS_VERIFIED`
 
-- [x] G12: نسختا الشخصيات العشر موجودتان، والنشطة هي المرجعية، والمحيطات ناعمة وكاملة وعيون Bloom داخل مركزها في التعابير التسعين، والحركات تحترم تقليل الحركة.
-  CHECK: `node --import tsx apps/web/scripts/verify-avatar-variants.mjs && node --import tsx apps/web/scripts/verify-avatar-visual.mjs`
-  EXPECT: `AVATAR_VARIANTS_VERIFIED` و`AVATAR_VISUAL_VERIFIED` مع فحص صورة المصفوفة.
+- [x] G12: شخصيات Frostlings العشر المُتتبّعة من الصورة المرجعية (10 أجسام × 9 تعابير = 90 وجهاً) هي المجموعة النشطة في كل مواضع الظهور، وبياناتها مطابقة بايتاً لملفات SVG المحلية، ولا تبقى أشكال الأجسام الهندسية القديمة المولّدة، والحركات تحترم تقليل الحركة.
+  CHECK: `node apps/web/scripts/gen-frostlings.mjs && node --import tsx apps/web/scripts/verify-avatar-variants.mjs && node --import tsx apps/web/scripts/verify-avatar-visual.mjs`
+  EXPECT: `FROSTLINGS_GENERATED` و`AVATAR_VARIANTS_VERIFIED` و`AVATAR_VISUAL_VERIFIED` مع فحص صورة المصفوفة `/tmp/opencode/avatar-visual-proof.png`.
 
 - [x] G13: المرفقات الثنائية الناتجة عن الوكيل تصل برسالته ويحافظ تنزيلها على البايتات نفسها.
   CHECK: `npm run test:web-api`

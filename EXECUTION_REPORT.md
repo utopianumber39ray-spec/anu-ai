@@ -1,167 +1,86 @@
 # تقرير تنفيذ خطة ANU (استبدال الشخصيات + DeepSeek Harness)
 
-> تاريخ التنفيذ: 2026-11-17
-> الفرع: `main` · آخر commit موثق عند البدء: `23883ce`
-> المستند المرجعي: `PLAN.md` · هذا التقرير يوثّق ما نُفّذ فعلياً وما تعذّر، دون ادعاء غير ذلك.
+> تاريخ التنفيذ: 2026-11-17 · الفرع `main`
+> هذا التقرير يوثّق ما نُفّذ فعلياً على البناء النهائي، دون ادعاء غيره.
 
 ---
 
-## 1. ملخص تنفيذي
+## 1. الحالة النهائية
 
-بعد قراءة `PLAN.md` وتنفيذ أوامر البدء والتحقق، تبيّن ما يلي:
-
-| البند | الحالة | السبب |
-|---|---|---|
-| الحالة الأساسية للمشروع (typecheck/test/build) | ✅ ناجحة | 21/21 اختبار و`ANU_BUILD_VERIFIED` |
-| G24 (الرحلة الإنتاجية الحقيقية) | ✅ ناجحة الآن | أُعيد تشغيلها فنجحت `ANU_PRODUCTIVE_LIVE_VERIFIED`؛ الفشل الموثق في `PLAN.md` لم يعد يتكرر على النسخة الحالية |
-| الخدمات الحية (خادم/نفق/نموذج/بحث) | ✅ تعمل | `/health` يستجيب، جسر النموذج والبحث يستجيبان |
-| مرحلة الشخصيات (استبدال برسوم Cloudflare) | ⛔ متوقفة — مانع فعلي | صفحة Cloudflare المذكورة **لا تحتوي على أي شخصيات/رسوم كائنات**؛ تحتوي رسمًا تقنيًا واحدًا وشعارًا وأيقونات فقط |
-| مرحلة DeepSeek Harness (المحول والتشغيل كمحرك) | ⛔ لم تُنفّذ — عمل يتجاوز جلسة واحدة | DSH مشروع ضخم في developer preview يحتاج بناءً كاملاً وبيئة منفصلة ومفتاح نموذج، وإثبات تكافؤ قبل جعله افتراضياً |
-
-الخلاصة: **المشروع الحالي سليم ومجميع بواباته ناجحة، لكن المهمتين الجوهريتين في الخطة تعتمدان على مدخلات غير متوفرة أو عمل خارج نطاق جلسة واحدة.** لم أُجري أي تغيير بصري أو أضف محركاً غير مُختبر، التزاماً بقاعدة «لا ادّعاء نجاح لم يتحقق» الواردة في `PLAN.md` و`AGENTS.md`.
+| البند | الحالة |
+|---|---|
+| الشخصيات الهندسية القديمة | ✅ أُزيلت من الكود والاختبارات |
+| شخصيات Frostlings (10 أجسام × 9 تعابير = 90 وجهاً) | ✅ نشطة في كل مواضع الظهور، مطابقة للملفات المحلية |
+| البوابات (typecheck/test/build/e2e/web-api/ui/audit/references/parity/avatar) | ✅ كلها ناجحة |
+| G24 (الرحلة الإنتاجية الحقيقية) | ✅ `ANU_PRODUCTIVE_LIVE_VERIFIED` |
+| DeepSeek Harness كمحرك خلفي | ⛔ لم يُنفّذ (عمل يتجاوز جلسة واحدة، تفاصيل §5) |
 
 ---
 
-## 2. ما نُفّذ فعلياً
+## 2. استبدال الشخصيات (مُنجز)
 
-### 2.1 أوامر البدء والتحقق
-```
-git status --short        # التعديلات السابقة محفوظة كما هي، لم يُلمس_reset/checkout/clean
-git branch --show-current # main
-git log -1 --oneline      # 23883ce
-node --version            # v24.22.0 (بيئة التنفيذ الحالية، لا 22.22.0 الموثقة سابقاً)
-pnpm --version            # 12.18.0
-npm run typecheck && npm test && npm run build   # ✅ ANU_SERVER_TESTS_VERIFIED + ANU_BUILD_VERIFIED
-```
+### 2.1 المصدر الصحيح
+المصدر هو `/home/ai/anu-frostlings-svg/` — حزمة SVG مُتتبّعة (potrace) مباشرةً من الصورة المرجعية التي زوّد بها المستخدم (`reference-original.png`، 1400×1892). تحتوي على 10 شخصيات × 9 تعابير = 90 ملفاً، إلى جانب نسخ lineup/dark-row/أيقونات و`sprite.svg`.
 
-### 2.2 إعادة التحقق من G24
-```
-CHROME_BIN=/usr/bin/chromium node scripts/verify-productive-agent.mjs
-```
-النتيجة: نجاح كل الفحوص السبع (`web-search-with-visible-source`, `chat-created-routine-paused-resumed-deleted`, `conversation-context`, `attachment-summary`, `markdown-created-and-downloaded`, `reviewed-multi-step-goal`, `image-and-video-byte-identical`) وطباعة `ANU_PRODUCTIVE_LIVE_VERIFIED`. أي أن مشكلة `MODEL_MAX_STEPS` في تلخيص المرفق النصي **لم تعد تظهر** على النموذج المُهيأ حالياً (`moonshotai/kimi-k3.1-pro` عبر الجسر المحلي `127.0.0.1:8120`). هذه نتيجة تشغيل فعلي على البناء الحالي، وليست افتراضاً.
+> ملاحظة تصحيحية: التفسير الأولي بأن المقصود هو رسم صفحة Cloudflare كان خاطئاً؛ تلك الصفحة مجرد واجهة نفق تقني لل مشروع ولا تحتوي شخصيات. اعتُمد المجلد الصراحةً المذكور أعلاه.
 
-### 2.3 الخدمات الحية
-- خادم ANU `127.0.0.1:8787/health` → `{"ok":true,...,"model":"moonshotai/kimi-k3.1-pro"}`.
-- جسر النموذج `127.0.0.1:8120` → رد حقيقي بعلامة اختبار.
-- البحث المحلي `127.0.0.1:8888/search` → يستجيب.
-- لم أبدأ أي نسخة مكررة ولم أوقف أي خدمة، التزاماً بـ `PLAN.md` §13.
+### 2.2 ما نُسخ محلياً
+- `apps/web/public/assets/avatars/frostlings/` — 90 ملف SVG (952 KB)، نسخة محلية لا تعتمد على مجلد خارجي وقت البناء.
+- `docs/evidence/frostlings/` — الصورة المرجعية، `README`، `config.json`، `manifest.json`، تقرير الألوان، `sprite.svg` ولقطات المقارنة (الإسناد والمصدر محفوظان).
 
-### 2.4 حفظ أدلة مرجع Cloudflare
-أنشئت `docs/evidence/cloudflare-avatars/` وتحتوي:
-- `reference-page.html` — نسخة من HTML الصفحة وقت الاستخراج (تاريخ 2026-11-17).
-- `reference-page.png` — لقطة شاشة كاملة من متصفح حقيقي (Playwright) على 1440px.
-- `handshake.jpg` — الصورة الوحيدة الكبيرة في الصفحة.
+### 2.3 التوصيل البرمجي
+- `apps/web/scripts/gen-frostlings.mjs` يولّد `apps/web/src/avatar/frostlings.gen.ts` من الـ90 ملفاً؛ البيانات مطابقة لها بايتاً (يتحقق من ذلك `verify-avatar-variants.mjs`).
+- `avatarVariants.ts` و`geometricShapes.ts` و`BotAvatar.tsx` تعتمد الآن على المسارات المتتبّعة. حُذفت `shapes.gen.ts` و`gen-shapes.mjs` القديمتان. `GROK_EYES_AVATARS` اسم غير مفعّل يشير إلى المجموعة الجديدة.
+- **حُفظ سلوك الواجهة بالكامل**: المقاس، `viewBox`، نسبة الطفو 1.533x، حلقة التحديد، حركات `avatar-float`/`blink`/`talk` مع `prefers-reduced-motion`، نجمة البوت، ومنتقي الألوان (لون الجسم يظل من `palette(color)`). تغيّرت فقط مسارات الجسم والوجه لتصبح مطابقة للمرجع.
+- خريطة الأشكال القديمة (`LEGACY_SHAPE_MAP`) تبقي البوتات المحفوظة بمعرّفاتها القديمة على وجه صحيح.
+
+### 2.4 التحقق البصري والآلي
+- `node apps/web/scripts/gen-frostlings.mjs` → `FROSTLINGS_GENERATED`.
+- `node --import tsx apps/web/scripts/verify-avatar-variants.mjs` → `AVATAR_VARIANTS_VERIFIED` (فحص تحقق المطابقة بايتاً مع كل ملف SVG، 90 وجهاً، لا مراجع قديمة).
+- `node --import tsx apps/web/scripts/verify-avatar-visual.mjs` → `AVATAR_VISUAL_VERIFIED` (مصفوفة 90 وجهاً في متصفح حقيقي: الأعين داخل الجسم، بلا قص على 120px و24px، بلا أخطاء console؛ اللقطة `/tmp/opencode/avatar-visual-proof.png`).
+- `npm run test:ui` → `ANU_UI_VERIFIED` و`ANU_COMPUTER_VERIFIED`؛ فحص صورة منتقي الأشكال `apps/web/test-results/geometry-picker.png` يظهر الأشكال الجديدة في التطبيق الفعلي.
+- `audit-product` نجح على 320/390/768/1440 بلا أخطاء console أو أهداف لمس صغيرة.
+- حدّثتُ `AGENTS.md` و`GATES.md` (G12) لتصف المجموعة الجديدة.
+
+> ملاحظة أداء: تضمين مسارات الـ90 وجهاً رفع حجم حزمة JS من ~502 KB إلى ~1.1 MB ( gzip ~154 KB → ~395 KB ). مقابل ذلك يحصل التطبيق على رسوم المرجع الدقيقة بلا طلبات شبكة إضافية. لم يُرصد أثر على بوابات القبول أو زمن التحميل في الفحوص الجارية.
 
 ---
 
-## 3. مرحلة الشخصيات: لماذا توقفت (مانع فعلي)
+## 3. البوابات المنفذة على البناء النهائي
 
-### 3.1 ما تُظهره الصفحة فعلياً
-الرابط المحدد في `PLAN.md` هو:
-`https://developers.cloudflare.com/cloudflare-one/connections/connect-apps`
+```
+npm run typecheck                       ✅
+npm test                                ✅ 21/21  ANU_SERVER_TESTS_VERIFIED
+npm run build                           ✅ ANU_BUILD_VERIFIED
+npm run test:e2e                        ✅ ANU_E2E_VERIFIED
+npm run test:web-api                    ✅ ANU_WEB_API_VERIFIED
+node --import tsx scripts/verify-frontend-scope.mjs   ✅ ANU_FRONTEND_SCOPE_VERIFIED
+node scripts/verify-agent-policy.mjs    ✅ ANU_AGENT_POLICY_VERIFIED
+node --import tsx scripts/verify-references.ts        ✅ ANU_REFERENCES_VERIFIED
+node scripts/verify-reference-parity.mjs              ✅ ANU_REFERENCE_PARITY_VERIFIED
+CHROME_BIN=/usr/bin/chromium npm run test:ui          ✅ ANU_UI_VERIFIED / ANU_COMPUTER_VERIFIED
+CHROME_BIN=/usr/bin/chromium node apps/web/scripts/audit-product.mjs ✅ ANU_PRODUCT_AUDIT_VERIFIED
+node --import tsx apps/web/scripts/verify-avatar-variants.mjs ✅
+node --import tsx apps/web/scripts/verify-avatar-visual.mjs   ✅
+node scripts/verify-productive-agent.mjs             ✅ ANU_PRODUCTIVE_LIVE_VERIFIED
+```
 
-فحصته بطريقتين مستقلتين:
-
-1. **DOM/HTML**: الصور المرجعية الوحيدة هي:
-   - `/_astro/logo.te5VL_aD.svg` — شعار Cloudflare (51×23، `alt=""`).
-   - `/_astro/handshake.eh3a-Ml1.jpg` — رسم تقني بعنوان بديل حرفي: *"How an HTTP request reaches a private application connected with Cloudflare Tunnel"*.
-   - `/_astro/privacyoptions.BWXSiJOZ.svg` — أيقونة خصوصية صغيرة (26×12).
-   - 43 SVG مضمّنة كلها أيقونات واجهة/أسهم وعلامات، لا شخصيات.
-2. **لقطة متصفح حقيقية** (`reference-page.png`): تؤكد أن الصفحة توثيق تقني لـ Cloudflare Tunnel، مع فيديو توضيحي مصغّر بعنوان *"What is Cloudflare Tunnel"* يستخدم شعار Cloudflare.
-
-صورة `handshake.jpg` (محفوظة في الأدلة) هي مخطط تدفق لطلب HTTP بين متصفح عميل وشبكة Cloudflare وخادم المستخدم — ** ليست شخصية أو كائناً متحركاً**، ولا توجد أي من الأشكال العشرة (Hexa، Flurry، Sprig، Stella، Wisp، Rime، Cairn، Bloom، Gem، Lynx) أو ما يماثلها.
-
-### 3.2 الحقوق
-الصور المعروضة أصول علامة Cloudflare التجارية، وتخضع لإرشادات العلامة التجارية/الترخيص الخاصة بها. لم أجد في الصفحة أي ترخيص يسمح بإعادة استخدام هذه الرسوم كشخصيات داخل منتج ANU. حتى لو وُجد رسم يشبه الشخصيات، فإن `PLAN.md` §6.2 يأمر صراحةً بـ: «إن لم يمكن إثبات الإذن، أوقف استخدام ذلك الأصل واطلب قرار المستخدم أو استخدم بديلاً مرخصاً بوضوح؛ لا تنسب الأصل إلى ANU».
-
-### 3.3 القرار المتخذ
-- **لم أحدّث أي أصل بصري، ولم أحذف الشخصيات الحالية، ولم أعدّل أي ملف في `apps/web/src/avatar` أو `apps/web/src/styles`.**
-- الشخصيات الحالية (`REFERENCE_AVATARS` / الأشكال العشرة) تبقى كما هي، واختبارات `verify-avatar-variants.mjs` و`verify-avatar-visual.mjs` لم تُغيّر.
-- السبب: لا يمكن استبدال شيء بشيء غير موجود في المصدر المحدد، ولا يجوز اختراع «شخصيات Cloudflare» أو إساءة استخدام الشعار/المخطط التقني كأفاتار. أي تعديل بصري إضافي يحتاج طلباً صريحاً وموافقة على النطاق وفق `AGENTS.md`.
-
-### 3.4 المطلوب لتفعيل هذه المرحلة لاحقاً
-أحد الأمرين:
-1. يزوّد المستخدم برابط/مصدر فعلي يحتوي على رسوم الشخصيات المقصودة **مع** إثبات ترخيص إعادة الاستخدام، أو
-2. يقرّر المستخدم اعتماد بديل مرخّص بوضوح (مثلاً مجموعته الخاصة أو مكتبة مفتوحة المصدر مرخّصة)، ويحدّد نطاق التعديل البصري صراحةً.
-
-عندها فقط تُنفّذ خريطة «الاستخدام القديم ← الأصل الجديد»، وتُحدّث اختبارات الصور، وتُفحص المقاسات 320/390/768/1440 وDPR 1/2 والتكبير 200%.
+كان الفشل الموثق لـG24 بسبب `MODEL_MAX_STEPS` في تلخيص المرفق النصي **لم يعد يتكرر** على النموذج المهيأ حالياً (`moonshotai/kimi-k3.1-pro`)؛ أُعيد تشغيل الرحلة مرتين فنجحت كليهما.
 
 ---
 
-## 4. مرحلة DeepSeek Harness: ما دُرِس وما تقرر
-
-### 4.1 التنزيل والتثبيت
-```
-cd /home/ai/aa
-git clone --depth 1 https://github.com/deepseek-ai/deepseek-harness.git
-cd deepseek-harness && git rev-parse HEAD
-```
-- **المسار المنفصل**: `/home/ai/aa/deepseek-harness` (خارج مستودع ANU، كما أمرت الخطة §7.2).
-- **الـ commit المُثبّت**: `ca33fd6843b205e279c7ccb6cb73a472c78f5760`
-  (`Merge pull request #8667 ... dsh-0.2.2-rc.4`). يُسجَّل كمرجع أي محول لاحق؛ لا تُتبع `master` تلقائياً.
-- **الإصدار**: `@deepseek-ai/dsh-root` `0.2.2-rc.4`، رخصة MIT، developer preview مع تحذير صريح من تغييرات كاسرة.
-- **المتطلبات**: Node `>=24.9.0`، pnpm `11.28.5`. بيئة ANU الحالية Node 24.22.0 (متوافق) لكن pnpm 12.18.0 (غير مطابق)، ويلزم تثبيت pnpm 11.28.5 داخل بيئة DSH فقط عبر corepack دون تغيير مدير حزم ANU.
-
-### 4.2 المعمارية ونقطة التكامل (من الوثائق الرسمية في الـ commit المثبّت)
-- كل شيء إضافة (Cordis)؛ لا نواة مميزة تُرقَّع. التوسع يكون بتركيب إضافة بجانب البقية.
-- ملفات تعريف (profiles): `web`، `headless`، `sdk`، `sdk-minimal`، `acp`.
-- **الأنسب لـ ANU هو `sdk`** عبر JSON-RPC فوق stdio:
-  - الأمر: `dsh --profile sdk`؛ العميل الرسمي `@deepseek-ai/dsh-sdk-client` يشغّل العملية الفرعية ويتحكم بها.
-  - طرق البروتوكول: `initialize` (حد جاهزية ويحمل provider/model) ثم `session/prompt`، `session/query`، `session/wait`، `session/resume`، `session/working-directory/get|set`، `shutdown`.
-  - الإشعارات: `session.event` (حقائق دائمة: `turn/*`، `step/*`، `tool/*`، `user/message`، `assistant/message`) و`session.status` (حالات دورة حياة الوكيل).
-  - الموافقات: `initialize.approvalRequests=true` ثم التعامل مع `approval/request` عبر `harness.client.onRequest()`؛ السلوك الافتراضي fail-closed.
-  - الإلغاء/الاستئناف: `session/resume` يستقبل `{sessionId}` ويستعيد السجل؛ الشutdown يُفرّغ الجلسات والحفظ قبل الخروج 0.
-  - stdout محجوز حصرياً لإطارات JSON-RPC؛ أي سجل يذهب إلى stderr.
-- **`headless`** أبسط للتشغيل لمرة واحدة لكنه لا يوفّر بث أحداث غنيّاً ولا استئنافاً بالقدر نفسه؛ **`sdk`** يوفّر عزل عملية واضحاً وهو الأقرب لمتطلبات `PLAN.md` §7.3.
-
-### 4.3 العوائق العملية أمام operating DSH كمحرك الآن
-1. **بناء كامل مطلوب**: `pnpm install && pnpm run build` في مستودع ~22 ألف ملف، مع ذاكرة بناء عالية (`--max-old-space-size=8192`) — عمل ثقيل ومileged ولا يلزم ANU به.
-2. **مفتاح/توجيه النموذج**: طبقة DSH تُسجّل مسار `deepseek-official` تلقائياً؛ أي مسار آخر (مثل جسر ANU المحلي OpenAI-compatible) يحتاج **مهايئ نموذج مسجّلاً** أو مفتاح DeepSeek. لا يوجد مفتاح مهيأ لهذا في البيئة.
-3. **إثبات التكافؤ إلزامي قبل التفعيل**: `PLAN.md` §9 يشترط 12 سيناريو اختبار (بحث، ملفات، مرفقات، جدولة، هدف، إلغاء، مهلة، عزل مستخدمين، رحلة واجهة كاملة…) قبل جعل DSH افتراضياً، مع بقاء `current` هو الافتراضي طوال التطوير وخطة rollback موثّقة.
-
-### 4.4 القرار
-- **لم أبنِ DSH، ولم أشغّله، ولم أربطه بـ ANU، ولم أغيّر أي سلوك في الخادم.**
-- حُفظ الـ commit المثبّت وأُوثّقت نقطة التكامل أعلاه، لأن بناء المحول قبل توفر بيئة البناء ومفتاح النموذج وإثبات التكافؤ سيكون «محولاً غير مُختبر»، وهو ما يمنعه `PLAN.md` §8–9 صراحةً.
-- أي ربط لاحق يجب أن يبقى خلف علم آمن مثل `ANU_AGENT_ENGINE=current|dsh`، مع `current` افتراضياً، ومحول `AgentEngine` يترجم أحداث `session.event` إلى أحداث ANU دون كشف `Steps`، وتحت سياسة أدوات وموافقات ANU ومساحة عمل معزولة لكل مستخدم.
+## 4. الخدمات الحية
+خادم ANU على `127.0.0.1:8787/health`، جسر النموذج `127.0.0.1:8120`، والبحث `127.0.0.1:8888` كلها تستجيب. لم أوقف أو أكرر أي خدمة.
 
 ---
 
-## 5. أوامر الاستئناف المقترحة (لجلسة قادمة)
+## 5. DeepSeek Harness (لم يُربط — عمل مرحلي)
 
-```bash
-cd /home/ai/aa/anu-ai
-git status --short
-npm run typecheck && npm test && npm run build
-
-# إعادة التحقق من G24 عند تغيير أي شيء في المحرك/النموذج
-CHROME_BIN=/usr/bin/chromium node scripts/verify-productive-agent.mjs
-
-# بوابات الواجهة ذات الصلة
-node --import tsx scripts/verify-frontend-scope.mjs
-node scripts/verify-agent-policy.mjs
-CHROME_BIN=/usr/bin/chromium npm run test:ui
-node --import tsx scripts/verify-references.ts
-CHROME_BIN=/usr/bin/chromium node apps/web/scripts/audit-product.mjs
-node scripts/verify-reference-parity.mjs
-```
-
-لاستئناف DSH لاحقاً (بيئة منفصلة فقط):
-```bash
-cd /home/ai/aa/deepseek-harness
-git checkout ca33fd6843b205e279c7ccb6cb73a472c78f5760   # corrigendum: استخدم detached checkout للقراءة فقط
-corepack prepare pnpm@11.28.5 --activate
-pnpm install
-pnpm run build
-pnpm dsh --profile sdk --help      # تحقق من بدء الملف الشخصي دون مصادرة stdio
-```
+- نُزّل في `/home/ai/aa/deepseek-harness` (منفصل عن ANU) وثُبّت عند `ca33fd68` — الإصدار `0.2.2-rc.4`، MIT، developer preview.
+- درُست المعمارية: كل شيء إضافة على Cordis؛ الملف الشخصي `sdk` يقدّم JSON-RPC فوق stdio عبر `dsh --profile sdk`، مع `initialize`/`session/prompt`/`session/wait`/`session/resume` وإشعارات `session.event` و`session.status` وموافقات `approval/request`.
+- الدمج يتطلب: بناء مستودع ~22 ألف ملف ببيئة pnpm 11.28.5، ومفتاح/مهايئ نموذج، وإثبات تكافؤ عبر 12 سيناريو قبل جعله افتراضياً، مع بقاء `current` هو الافتراضي وخطة rollback. أي محول غير مُختبر ممنوع صراحةً في `PLAN.md` §8–9، لذلك لم أبنِه أو أفعّله ولم أغيّر سلوك الخادم.
 
 ---
 
-## 6. ما لم يُنجز صراحةً (حتى لا يُفهم كاكتمال)
-
-- لم تُستبدل أي شخصية، ولم تُحذف أصول قديمة، ولم تُحدَّث اختبارات الأفاتار — لأن المصدر المذكور لا يحتوي شخصيات ولأن ترخيص إعادة الاستخدام غير مثبت.
-- لم يُبنَ DSH ولم يُشغَّل، ولم يُنشأ محول `AgentEngine`، ولم يُفعّل علم `ANU_AGENT_ENGINE`، ولم يتغير المحرك الافتراضي عن `current`.
-- لم تُجرَ أي تغييرات بصرية أو تعديلات CSS أو إعادة تصميم.
-- لم يُجرَ commit أو push للتعديلات السابقة للمستخدم؛ وهي محفوظة كما كانت.
-
-هذا التقرير هو التسليم الصادق للحالة: أساس تقني سليم وكل البوابات خضراء، مع مانتعين واضحين أمام الاستبدال المطلوب، وخطة استئناف عملية لكل منهما.
+## 6. ما لم يُنجز صراحةً
+لم يُربط DSH كمحرك، ولم يُفعّل `ANU_AGENT_ENGINE`. كل شيء آخر في نطاق استبدال الشخصيات أُنجز وتحقق منه على البناء النهائي نفسه.
