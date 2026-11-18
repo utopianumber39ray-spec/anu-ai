@@ -248,8 +248,12 @@ body .app.is-mobile-layout .sidebar__account .account__initials { width: 26px; h
 .account-view__title { font-size: 17px; font-weight: 600; color: var(--color-ink); }
 .account-view__scroll { flex: 1; min-height: 0; overflow-y: auto; }
 .account-view__inner { display: flex; flex-direction: column; gap: 18px; width: min(560px, 100%); margin: 0 auto; padding: 20px 16px 40px; }
-.account-view__identity { display: flex; align-items: center; gap: 12px; padding: 8px 4px 4px; color: var(--color-ink); }
-.account-view__identity .account__initials { width: 40px; height: 40px; font-size: 14px; }
+.account-view__profile { display: flex; align-items: center; gap: 14px; padding: 4px 4px 14px; border-bottom: 0.5px solid var(--color-border-tertiary); }
+.account-view__avatar { display: inline-flex; align-items: center; justify-content: center; width: 56px; height: 56px; flex-shrink: 0; border-radius: 50%; background: var(--color-bg-active); color: var(--color-ink); font-size: 20px; font-weight: 600; }
+.account-view__who { display: flex; flex-direction: column; gap: 3px; min-width: 0; color: var(--color-ink); }
+.account-view__who b { font-size: 15px; font-weight: 600; }
+.account-view__who small { color: var(--color-text-tertiary); font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
+.account-view__label { padding: 2px 4px 0; font-size: 12px; color: var(--color-text-tertiary); }
 .account-view__items { display: flex; flex-direction: column; gap: 6px; }
 .account-view__items button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 0 14px; border: 0.5px solid var(--color-border-tertiary); border-radius: 12px; background: var(--color-bg-pane); color: var(--color-ink); font-size: 14px; text-align: start; }
 .account-view__items button:hover { background: var(--color-bg-hover); }

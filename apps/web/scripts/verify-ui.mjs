@@ -235,7 +235,7 @@ try {
   assert.equal(await page.locator('.pinned').count(), 0);
   assert.equal(await page.locator('.sidebar__footer').count(), 0);
   assert.equal(await page.locator('.bot-row').filter({ hasText: 'ANU' }).count(), 1);
-  assert.deepEqual(await page.locator('.sidebar__controls button').evaluateAll(nodes => nodes.map(node => node.getAttribute('aria-label'))), ['البحث', 'الإشعارات', 'بوت جديد']);
+  assert.deepEqual(await page.locator('.sidebar__controls button').evaluateAll(nodes => nodes.map(node => node.getAttribute('aria-label'))), ['الإشعارات', 'البحث', 'بوت جديد']);
   const accountBox = await page.getByRole('button', { name: 'الحساب', exact: true }).boundingBox();
   const newBotBox = await page.getByRole('button', { name: 'بوت جديد', exact: true }).boundingBox();
   await page.screenshot({ path: resolve(shots, 'phone-home-layout.png'), fullPage: true, animations: 'disabled' });

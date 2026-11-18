@@ -83,8 +83,8 @@ export function Sidebar() {
           {!mobile && <button type="button" className="icon-btn icon-btn--plain" onClick={() => set({ sidebarCollapsed: !collapsed })} aria-label={collapsed ? 'توسيع الشريط الجانبي' : 'طي الشريط الجانبي'} title="إظهار أو إخفاء الشريط الجانبي (⌘B)"><Icon name="sidebar" opacity={0.66} /></button>}
           {!collapsed && (
             <>
-              <button type="button" className={`icon-btn sidebar__search-toggle${searching ? ' is-searching' : ''}`} onClick={() => setSearching((v) => !v)} aria-label="البحث" title="البحث (⌘K)"><Icon name="search" opacity={0.66} /></button>
               <button type="button" className={`icon-btn${view === 'tasks' ? ' is-active' : ''}`} onClick={() => useConfigUI.getState().setView(view === 'tasks' ? 'chat' : 'tasks')} aria-label="الإشعارات" title="الإشعارات"><Icon name="bell" opacity={0.66} /></button>
+              <button type="button" className={`icon-btn sidebar__search-toggle${searching ? ' is-searching' : ''}`} onClick={() => setSearching((v) => !v)} aria-label="البحث" title="البحث (⌘K)"><Icon name="search" opacity={0.66} /></button>
               <button type="button" className="icon-btn" onClick={() => setModal('create')} aria-label="بوت جديد" title="بوت جديد"><Icon name="plus" opacity={0.66} /></button>
             </>
           )}

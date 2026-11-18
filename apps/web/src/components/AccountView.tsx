@@ -10,6 +10,7 @@ export function AccountView() {
   const user = useStore((s) => s.user);
   const leave = () => useConfigUI.getState().setView('chat');
   const go = (action: () => void) => { leave(); action(); };
+  const name = user?.name ?? user?.email ?? 'مستخدم';
   const items = [
     { label: 'الإشعارات', icon: <Glyph name="bell" size={18} />, onSelect: () => go(() => useConfigUI.getState().setView('tasks')) },
     { label: 'الإعدادات', icon: <Glyph name="gear" size={18} />, onSelect: () => { document.querySelector<HTMLElement>('.account-view__header .icon-btn')?.focus(); useConfigUI.getState().openAppSettings(mobile ? 'menu' : 'general'); } },
@@ -22,7 +23,11 @@ export function AccountView() {
       <span className="account-view__title">الحساب</span>
     </header>
     <div className="account-view__scroll"><div className="account-view__inner">
-      <div className="account-view__identity"><span className="account__initials">{(user?.name ?? user?.email ?? '؟').trim()[0]?.toUpperCase()}</span><span>{user?.name ?? user?.email}</span></div>
+      <div className="account-view__profile">
+        <span className="account-view__avatar">{name.trim()[0]?.toUpperCase()}</span>
+        <div className="account-view__who"><b>{name}</b>{user?.email && <small>{user.email}</small>}</div>
+      </div>
+      <div className="account-view__label">القائمة</div>
       <div className="account-view__items">
         {items.map((item) => <button key={item.label} type="button" onClick={item.onSelect}><span className="account-view__icon">{item.icon}</span><span>{item.label}</span><Icon name="chev_right" size={14} opacity={0.56} /></button>)}
       </div>
