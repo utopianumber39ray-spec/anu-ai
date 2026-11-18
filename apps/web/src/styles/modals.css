@@ -16,6 +16,8 @@
 
 /* Create New Bot: 440 wide */
 .create-modal { width: 440px; max-width: 100%; }
+.create-modal .modal__header { justify-content: flex-end; }
+.create-modal__back { inset-inline-end: auto; inset-inline-start: 10px; }
 .create-modal form { display: flex; flex-direction: column; min-height: 0; }
 .create-modal__body { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 16px; overflow-y: auto; }
 .create-modal__name { width: 407px; max-width: 100%; text-align: center; }
@@ -138,6 +140,7 @@
 body:has(.app.is-mobile-layout) .modal__close { width: 44px; height: 44px; top: 4px; inset-inline-end: 4px; }
 body:has(.app.is-mobile-layout) .apps-modal__close { inset-inline-end: auto; inset-inline-start: 4px; }
 body:has(.app.is-mobile-layout) .bot-settings__back { inset-inline-end: auto; inset-inline-start: 4px; }
+body:has(.app.is-mobile-layout) .create-modal__back { inset-inline-end: auto; inset-inline-start: 4px; }
 body:has(.app.is-mobile-layout) .apps-modal:not(.is-unavailable) { height: calc(100dvh - 32px); }
 body:has(.app.is-mobile-layout) .app-grid { grid-template-columns: 1fr; }
 body:has(.app.is-mobile-layout) .app-row { gap: 8px; }

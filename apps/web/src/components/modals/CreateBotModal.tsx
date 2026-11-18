@@ -42,7 +42,7 @@ export function CreateBotModal() {
       <form onSubmit={(e) => { e.preventDefault(); create(); }}>
         <div className="modal__header">
           <div className="modal__title">إنشاء بوت جديد</div>
-          <button type="button" className="modal__close" onClick={close} aria-label="إغلاق"><Icon name="close" size={14} opacity={0.68} /></button>
+          <button type="button" className="modal__close create-modal__back" onClick={close} aria-label="إغلاق" title="العودة"><Icon name="arrow_right" size={18} opacity={0.72} /></button>
         </div>
         <div className="create-modal__body">
           <BotAvatar shape={shape} color={color} size={96} className="create-modal__preview" />
