@@ -42,7 +42,7 @@ export function AppSettings() {
       </aside>}
       {!menu && section !== 'menu' && <div className="app-settings__main">
         {mobile && <button type="button" className="app-settings__back app-settings__section-back" onClick={() => open('menu')} aria-label="العودة إلى الإعدادات" title="العودة إلى الإعدادات"><Glyph name="arrow_right" size={18} /></button>}
-        <div className="app-settings__page">{section === 'general' && <GeneralSection />}{section === 'computer' && <ComputerSection />}{section === 'permissions' && <PermissionsSection />}{section === 'apps' && <AppsSection />}{section === 'account' && <AccountSection />}</div>
+        <div className="app-settings__page" key={section}>{section === 'general' && <GeneralSection />}{section === 'computer' && <ComputerSection />}{section === 'permissions' && <PermissionsSection />}{section === 'apps' && <AppsSection />}{section === 'account' && <AccountSection />}</div>
       </div>}
     </div>, document.body,
   );

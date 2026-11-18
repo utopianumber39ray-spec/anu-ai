@@ -179,7 +179,10 @@
 
 .composer__file-input { display: none; }
 .composer__attachments { display: flex; gap: 8px; max-width: 960px; margin: 0 auto 8px; padding: 0 2px; overflow-x: auto; scrollbar-width: thin; }
-.composer-attachment { position: relative; display: flex; align-items: center; gap: 8px; flex: 0 0 auto; max-width: 220px; min-height: 44px; padding: 5px 6px; border-radius: 10px; background: var(--color-bg-pane); border: 0.5px solid var(--color-border-secondary); }
+.composer-attachment { position: relative; display: flex; align-items: center; gap: 8px; flex: 0 0 auto; max-width: 220px; min-height: 44px; padding: 5px 6px; border-radius: 10px; background: var(--color-bg-pane); border: 0.5px solid var(--color-border-secondary); animation: attachment-in 240ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.composer-attachment.is-removing { animation: attachment-out 180ms var(--ease-out) both; pointer-events: none; }
+@keyframes attachment-in { from { opacity: 0; transform: translateY(8px) scale(0.9); } to { opacity: 1; transform: none; } }
+@keyframes attachment-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(6px) scale(0.9); } }
 .composer-attachment > img { width: 34px; height: 34px; object-fit: cover; border-radius: 6px; }
 .composer-attachment__text { display: flex; flex-direction: column; min-width: 0; max-width: 125px; font-size: 12px; line-height: 16px; }
 .composer-attachment__text > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -230,13 +233,13 @@ body:has(.app.is-mobile-preview) .modal-root { inset: 50% auto auto 50%; width: 
 body:has(.app.is-mobile-preview) .modal { max-height: 100%; }
 body:has(.app.is-mobile-preview) .modal-scrim { border-radius: 24px; }
 
-.bubble { animation: message-in 180ms var(--ease-out) both; }
+.bubble { animation: message-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 .pinned__avatar .bot-avatar, .create-modal__preview { animation: bot-float 4s ease-in-out infinite; }
 @keyframes mobile-list-in { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: none; } }
 @keyframes mobile-chat-in { from { opacity: 0; transform: translateX(12px); } to { opacity: 1; transform: none; } }
 @keyframes mobile-row-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @keyframes message-in {
-  from { opacity: 0; transform: translateY(6px); }
+  from { opacity: 0; transform: translateY(8px) scale(0.985); }
   to { opacity: 1; transform: none; }
 }
 @keyframes bot-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
@@ -265,7 +268,8 @@ body:has(.app.is-mobile-preview) .modal-scrim { border-radius: 24px; }
 }
 .bubble-wrap:hover .bubble__tools,
 .bubble-wrap:focus-within .bubble__tools { opacity: 1; transform: none; }
-body:has(.composer__plus-anchor.is-open) .bubble__tools { opacity: 0 !important; transform: translateY(6px) scale(0.82) !important; pointer-events: none; }
+body:has(.composer__plus-anchor.is-open) .bubble__tools,
+body:has(.composer__reply) .bubble__tools { opacity: 0 !important; transform: translateY(6px) scale(0.82) !important; pointer-events: none; }
 .bubble__tool {
   display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%;
   border: 0.5px solid var(--color-border-tertiary); background: var(--color-bg-pane); color: var(--color-text-primary);
@@ -279,8 +283,10 @@ body:has(.composer__plus-anchor.is-open) .bubble__tools { opacity: 0 !important;
 .bubble__action-error { align-self: center; max-width: 560px; font-size: 12px; color: var(--color-danger-text); text-align: center; }
 
 .composer__reply {
-  max-width: 960px; margin: 0 auto 8px; padding: 6px 8px 6px 12px; border-radius: var(--radius-full); display: flex; align-items: center; gap: 8px;
+  position: absolute; inset-inline: 16px; bottom: calc(100% - 10px); z-index: 5;
+  max-width: 960px; margin: 0 auto; padding: 6px 8px 6px 12px; border-radius: var(--radius-full); display: flex; align-items: center; gap: 8px;
   background: var(--color-bg-pane); border: 0.5px solid var(--color-border-secondary); color: var(--color-text-secondary);
+  box-shadow: var(--shadow-popover);
   animation: reply-banner-in 220ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
 @keyframes reply-banner-in {

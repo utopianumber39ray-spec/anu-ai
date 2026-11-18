@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 
 export type IconName =
-  | 'apps' | 'arrow_down' | 'chat_filled' | 'check' | 'chev_down' | 'chev_right' | 'clock' | 'close'
+  | 'apps' | 'arrow_down' | 'bell' | 'chat_filled' | 'check' | 'chev_down' | 'chev_right' | 'clock' | 'close'
   | 'composer_plus' | 'copy' | 'edit' | 'file' | 'mic' | 'paperclip' | 'plus' | 'record' | 'save'
   | 'search' | 'share' | 'sidebar' | 'slack' | 'star' | 'voice_a' | 'voice_b'
   | 'camera' | 'image' | 'tasks'

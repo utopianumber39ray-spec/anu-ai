@@ -76,7 +76,7 @@
 .cfg-picker .shape-cell { width: 44px; height: 44px; }
 
 .cfg-savebar {
-  display: flex; align-items: center; justify-content: flex-end; gap: 8px;
+  display: flex; flex-direction: row-reverse; align-items: center; justify-content: flex-start; gap: 8px;
   margin: -6px -24px 0; padding: 10px 24px; background: var(--color-bg-elevated); border-top: 0.5px solid transparent; transition: border-color 160ms;
 }
 /* Only pin to the bottom of the scroll area while there is something to save. */
@@ -206,6 +206,9 @@
 .app-settings__nav { display: flex; flex-direction: column; gap: 2px; width: 260px; flex-shrink: 0; padding: 16px 12px; background: var(--color-bg-sidebar); border-right: 0.5px solid var(--color-border-tertiary); }
 .app-settings__back { display: inline-flex; align-items: center; justify-content: center; align-self: flex-start; width: 32px; height: 32px; padding: 0; margin-bottom: 18px; border-radius: var(--radius-full); color: var(--color-text-secondary); }
 .app-settings__back:hover { background: var(--color-bg-hover); color: var(--color-text-primary); }
+.app-settings__section-back { align-self: flex-end; }
+.app-settings__page { animation: settings-page-in 200ms var(--ease-out); }
+@keyframes settings-page-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .app-settings__heading { padding: 0 10px 8px; font-size: 13px; font-weight: 600; line-height: 18px; color: var(--color-text-tertiary); }
 .app-settings__main { position: relative; flex: 1 1 0; min-width: 0; overflow-y: auto; background: var(--color-bg-pane); }
 .app-settings__close { position: absolute; top: 14px; right: 16px; }

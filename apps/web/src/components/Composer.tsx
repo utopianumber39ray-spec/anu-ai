@@ -3,7 +3,9 @@ import type { Bot } from '@shared/types';
 import { api, type AttachmentInput } from '../lib/api';
 import { displayName, useStore } from '../store';
 import { fileBase64 } from '../lib/fileEncoding';
+import { fileKind } from '../lib/references';
 import { Icon } from './Icon';
+import { ReferenceIcon } from './ReferenceIcon';
 import { Menu } from './Menu';
 import { isCallActive, useVoice } from '../voice/call';
 import { useDictation } from '../voice/dictation';
@@ -30,6 +32,7 @@ async function readAttachment(file: File): Promise<PendingAttachment> {
 export function Composer({ bot, running, onSent }: { bot: Bot; running: boolean; onSent?: (seq: number) => void }) {
   const [text, setText] = useState(() => drafts.get(bot.id) ?? '');
   const [attachments, setAttachments] = useState<PendingAttachment[]>([]);
+  const [removing, setRemoving] = useState<Set<string>>(new Set());
   const [sending, setSending] = useState(false);
   const [adding, setAdding] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -43,7 +46,7 @@ export function Composer({ bot, running, onSent }: { bot: Bot; running: boolean;
   const upsertRows = useStore((s) => s.upsertRows);
   const replyTo = useStore((s) => s.replyTo);
   const setReplyTo = useStore((s) => s.setReplyTo);
-  useEffect(() => { setText(drafts.get(bot.id) ?? ''); setAttachments([]); setError(null); setMenu(false); setReplyTo(null); ref.current?.focus(); }, [bot.id, setReplyTo]);
+  useEffect(() => { setText(drafts.get(bot.id) ?? ''); setAttachments([]); setRemoving(new Set()); setError(null); setMenu(false); setReplyTo(null); ref.current?.focus(); }, [bot.id, setReplyTo]);
   useEffect(() => { drafts.set(bot.id, text); }, [bot.id, text]);
   useLayoutEffect(() => {
     const el = ref.current;
@@ -116,14 +119,14 @@ export function Composer({ bot, running, onSent }: { bot: Bot; running: boolean;
   return <div className="composer-area">
     {error && <div className="composer__error" role="alert">{error} <button type="button" className="link-btn" onClick={() => setError(null)}>إغلاق</button></div>}
     {replyTo && <div className="composer__reply" role="status">
-      <Icon name="reply" size={14} opacity={0.7} />
-      <span className="composer__reply-body"><span className="composer__reply-author">{replyTo.role === 'user' ? 'أنت' : bot.name}</span><span className="composer__reply-text">{replyTo.text}</span></span>
       <button type="button" className="composer__reply-cancel" onClick={() => { setReplyTo(null); ref.current?.focus(); }} aria-label="إلغاء الرد"><Icon name="close" size={12} /></button>
+      <span className="composer__reply-body"><span className="composer__reply-author">{replyTo.role === 'user' ? 'أنت' : bot.name}</span><span className="composer__reply-text">{replyTo.text}</span></span>
+      <Icon name="reply" size={14} opacity={0.7} />
     </div>}
-    {attachments.length > 0 && <div className="composer__attachments" aria-label="المرفقات">{attachments.map((file) => <div key={file.id} className="composer-attachment">
-      {file.mimeType.startsWith('image/') ? <img src={`data:${file.mimeType};base64,${file.base64}`} alt="" /> : <Icon name="file" size={20} opacity={0.66} />}
+    {attachments.length > 0 && <div className="composer__attachments" aria-label="المرفقات">{attachments.map((file) => <div key={file.id} className={`composer-attachment${removing.has(file.id) ? ' is-removing' : ''}`}>
+      {file.mimeType.startsWith('image/') ? <img src={`data:${file.mimeType};base64,${file.base64}`} alt="" /> : <ReferenceIcon kind={fileKind(file.name, file.mimeType)} name={file.name} size={22} />}
       <span className="composer-attachment__text"><span>{file.name}</span><small>{fileSize(file.size)}</small></span>
-      <button type="button" className="icon-btn icon-btn--plain" onClick={() => setAttachments((current) => current.filter((item) => item.id !== file.id))} aria-label={`إزالة ${file.name}`} disabled={sending}><Icon name="close" size={12} /></button>
+      <button type="button" className="icon-btn icon-btn--plain" onClick={() => { setRemoving((current) => new Set(current).add(file.id)); window.setTimeout(() => setAttachments((current) => current.filter((item) => item.id !== file.id)), 180); }} aria-label={`إزالة ${file.name}`} disabled={sending}><Icon name="close" size={12} /></button>
     </div>)}</div>}
     <div className={`composer${multiline ? ' is-multiline' : ''}`}>
       <input ref={filesRef} className="composer__file-input" type="file" multiple tabIndex={-1} aria-label="اختيار الملفات" onChange={(e) => { void chooseFiles(Array.from(e.target.files ?? [])); }} />
