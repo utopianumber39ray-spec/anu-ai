@@ -18,9 +18,9 @@
 .segmented button { padding: 4px 8px; border-radius: var(--radius-full); font-size: 13px; line-height: 18px; letter-spacing: 0.195px; color: var(--color-text-secondary); }
 .segmented button:hover { color: var(--color-text-primary); }
 .segmented button.is-active { background: var(--color-bg-tertiary); color: var(--color-ink); }
-.details__tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; margin: 0 16px 6px; padding: 2px; border-radius: var(--radius-full); background: var(--color-bg-tertiary); }
-.details__tabs button { min-height: 30px; padding: 0 6px; border: 0; border-radius: var(--radius-full); background: transparent; color: var(--color-text-secondary); font-size: 13px; white-space: nowrap; }
-.details__tabs button.is-active { background: var(--color-bg-pane); color: var(--color-ink); box-shadow: var(--color-border-tertiary) 0 0 0 0.5px inset; }
+.details__tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0 16px 8px; }
+.details__tabs button { min-height: 32px; padding: 0 8px; border: 0.5px solid var(--color-border-tertiary); border-radius: 10px; background: var(--color-bg-pane); color: var(--color-text-secondary); font-size: 13px; white-space: nowrap; }
+.details__tabs button.is-active { background: var(--color-bg-active); color: var(--color-ink); border-color: var(--color-border-primary); }
 .details__sections { display: flex; flex-direction: column; gap: 22px; padding: 10px 16px 16px; }
 .details__sections > section { display: flex; flex-direction: column; gap: 10px; }
 .section-label { padding: 0 12px; font-size: 13px; line-height: 18px; letter-spacing: 0.195px; color: var(--color-text-secondary); }
