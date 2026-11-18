@@ -11,7 +11,7 @@ export type AppSection = 'menu' | 'general' | 'computer' | 'permissions' | 'apps
 interface ConfigUI {
   botSettings: { botId: string; tab: BotSettingsTab } | null;
   appSettings: AppSection | null;
-  view: 'chat' | 'tasks' | 'conversations';
+  view: 'chat' | 'tasks' | 'conversations' | 'account';
   conversationsScope: 'all' | 'bot';
   theme: Theme;
   bubbleEnabled: boolean;
@@ -21,7 +21,7 @@ interface ConfigUI {
   closeBotSettings(): void;
   openAppSettings(section?: AppSection): void;
   closeAppSettings(): void;
-  setView(v: 'chat' | 'tasks' | 'conversations'): void;
+  setView(v: 'chat' | 'tasks' | 'conversations' | 'account'): void;
   setConversationsScope(scope: 'all' | 'bot'): void;
   setTheme(t: Theme): void;
   setBubbleEnabled(enabled: boolean): void;

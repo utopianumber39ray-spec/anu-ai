@@ -11,6 +11,7 @@ import { CreateBotModal } from './components/modals/CreateBotModal';
 import { ConfigLayer } from './components/config/ConfigLayer';
 import { TasksView } from './components/config/TasksView';
 import { ConversationsView } from './components/ConversationsView';
+import { AccountView } from './components/AccountView';
 import { VoiceCallBar } from './components/VoiceCallBar';
 import { AgentBubble } from './components/AgentBubble';
 import { useConfigUI } from './configStore';
@@ -68,9 +69,9 @@ function Shell() {
   }, []);
 
   return (
-    <div className={`app${mobile ? ' is-mobile-layout' : ''}${mobilePreview ? ' is-mobile-preview' : ''}${collapsed ? ' is-sidebar-collapsed' : ''}${mobileChatOpen || view === 'tasks' || view === 'conversations' ? ' is-mobile-chat-open' : ''}${detailsOpen && hasBot && view === 'chat' ? ' has-details' : ''}`}>
+    <div className={`app${mobile ? ' is-mobile-layout' : ''}${mobilePreview ? ' is-mobile-preview' : ''}${collapsed ? ' is-sidebar-collapsed' : ''}${mobileChatOpen || view === 'tasks' || view === 'conversations' || view === 'account' ? ' is-mobile-chat-open' : ''}${detailsOpen && hasBot && view === 'chat' ? ' has-details' : ''}`}>
       <Sidebar />
-      {view === 'tasks' ? <TasksView /> : view === 'conversations' ? <ConversationsView /> : <ChatView />}
+      {view === 'tasks' ? <TasksView /> : view === 'conversations' ? <ConversationsView /> : view === 'account' ? <AccountView /> : <ChatView />}
       {detailsOpen && hasBot && view === 'chat' && <DetailsPanel />}
       {modal === 'create' && <CreateBotModal />}
       {modal === 'apps' && <ConnectAppsModal />}

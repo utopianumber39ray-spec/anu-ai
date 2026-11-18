@@ -17,6 +17,9 @@
 .segmented button { padding: 4px 8px; border-radius: var(--radius-full); font-size: 13px; line-height: 18px; letter-spacing: 0.195px; color: var(--color-text-secondary); }
 .segmented button:hover { color: var(--color-text-primary); }
 .segmented button.is-active { background: var(--color-bg-tertiary); color: var(--color-ink); }
+.details__tabs { display: flex; gap: 4px; padding: 0 16px 4px; }
+.details__tabs button { flex: 1; min-height: 40px; border: 0; border-radius: var(--radius-full); background: transparent; color: var(--color-text-secondary); font-size: 13px; }
+.details__tabs button.is-active { background: var(--color-bg-active); color: var(--color-ink); }
 .details__sections { display: flex; flex-direction: column; gap: 22px; padding: 10px 16px 16px; }
 .details__sections > section { display: flex; flex-direction: column; gap: 10px; }
 .section-label { padding: 0 12px; font-size: 13px; line-height: 18px; letter-spacing: 0.195px; color: var(--color-text-secondary); }

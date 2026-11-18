@@ -73,6 +73,7 @@ function ComputerCard({ bot }: { bot: Bot }) {
 
 export function DetailsPanel({ closing = false }: { closing?: boolean }) {
   const bot = useSelectedBot();
+  const [tab, setTab] = useState<'activity' | 'tasks' | 'conversations'>('activity');
   const routines = useStore(s => bot ? s.routines[bot.id] : undefined);
   const set = useStore(s => s.set);
   if (!bot) return null;
@@ -80,10 +81,18 @@ export function DetailsPanel({ closing = false }: { closing?: boolean }) {
     <div className="details__top"><button type="button" className="icon-btn icon-btn--bordered" onClick={() => set({ detailsOpen: false })} aria-label="إغلاق التفاصيل" title="العودة"><Icon name="arrow_right" size={19} opacity={0.92} /></button></div>
     <div className="details__scroll">
       <div className="details__identity"><div className="details__portrait"><BotAvatarFor bot={bot} size={64} /><button type="button" className="icon-btn icon-btn--bordered details__edit" onClick={() => useConfigUI.getState().openBotSettings(bot.id)} aria-label={`تعديل ${displayName(bot)}`} title="تعديل البوت"><Icon name="edit" size={15} opacity={0.7} /></button></div><div className="details__name" title={displayName(bot)}>{displayName(bot)}</div></div>
+      <div className="details__tabs" role="tablist" aria-label="أقسام البروفايل">
+        <button type="button" role="tab" aria-selected={tab === 'activity'} className={tab === 'activity' ? 'is-active' : ''} onClick={() => setTab('activity')}>النشاط</button>
+        <button type="button" role="tab" aria-selected={tab === 'tasks'} className={tab === 'tasks' ? 'is-active' : ''} onClick={() => setTab('tasks')}>المهام</button>
+        <button type="button" role="tab" aria-selected={tab === 'conversations'} className={tab === 'conversations' ? 'is-active' : ''} onClick={() => setTab('conversations')}>المحادثات</button>
+      </div>
       <div className="details__sections">
-        <section><div className="section-label section-label--row"><span>المهام المجدولة</span></div>{routines?.length ? <div className="panel-card">{routines.map(routine => <RoutineRow key={routine.id} routine={routine} />)}</div> : <div className="panel-empty">اطلب من الوكيل في المحادثة جدولة مهمة، وستظهر هنا.</div>}</section>
-        <section><div className="section-label">الحاسوب</div><ComputerCard bot={bot} /></section>
-        <ConversationHistory bot={bot} />
+        {tab === 'activity' && <>
+          <section><div className="section-label">الحاسوب</div><ComputerCard bot={bot} /></section>
+          <section><div className="section-label section-label--row"><span>المهام المجدولة</span></div>{routines?.length ? <div className="panel-card">{routines.map(routine => <RoutineRow key={routine.id} routine={routine} />)}</div> : <div className="panel-empty">اطلب من الوكيل في المحادثة جدولة مهمة، وستظهر هنا.</div>}</section>
+        </>}
+        {tab === 'tasks' && <section><div className="section-label section-label--row"><span>المهام المجدولة</span></div>{routines?.length ? <div className="panel-card">{routines.map(routine => <RoutineRow key={routine.id} routine={routine} />)}</div> : <div className="panel-empty">اطلب من الوكيل في المحادثة جدولة مهمة، وستظهر هنا.</div>}</section>}
+        {tab === 'conversations' && <ConversationHistory bot={bot} />}
       </div>
     </div>
   </aside>;

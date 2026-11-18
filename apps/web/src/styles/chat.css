@@ -241,21 +241,21 @@ a.bubble__attachment:hover { text-decoration: underline; text-underline-offset: 
 .sidebar__search-cancel { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%; background: var(--color-bg-tertiary); }
 .sidebar__account .account__btn { width: 44px; height: 44px; padding: 0; }
 .sidebar__account .account__initials { width: 28px; height: 28px; font-size: 11px; }
-body .app.is-mobile-layout .sidebar__titlebar { flex-direction: row-reverse; justify-content: flex-start; }
-body .app.is-mobile-layout .sidebar__controls { margin-left: 0; margin-right: auto; }
 body .app.is-mobile-layout .sidebar__account .account__btn { background: transparent; box-shadow: none; }
 body .app.is-mobile-layout .sidebar__account .account__initials { width: 26px; height: 26px; font-size: 10px; box-shadow: var(--color-border-tertiary) 0 0 0 0.5px inset; }
-.account-drawer { position: fixed; inset: 0; z-index: 130; }
-body:has(.app.is-mobile-preview) .account-drawer { inset: 50% auto auto 50%; width: min(390px, 100vw); height: min(844px, 100dvh); transform: translate(-50%, -50%); border-radius: 24px; overflow: hidden; box-shadow: var(--shadow-modal); }
-.account-drawer__scrim { position: absolute; inset: 0; background: var(--color-bg-scrim); animation: fade 140ms ease-out; }
-.account-drawer__panel { position: absolute; top: 0; right: 0; bottom: 0; width: min(320px, 86vw); display: flex; flex-direction: column; padding: 16px; background: var(--color-bg-pane); box-shadow: var(--shadow-modal); touch-action: pan-y; animation: drawer-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both; }
-.account-drawer.is-closing .account-drawer__panel { pointer-events: none; animation: drawer-out 200ms var(--ease-out) both; }
-@keyframes drawer-in { from { transform: translateX(100%); } to { transform: none; } }
-@keyframes drawer-out { from { transform: none; } to { transform: translateX(100%); } }
-.account-drawer__head { display: flex; align-items: center; justify-content: space-between; padding: 4px 0 16px; font-size: 16px; font-weight: 500; }
-.account-drawer__items { display: flex; flex-direction: column; gap: 4px; }
-.account-drawer__items button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 46px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent; color: var(--color-ink); font-size: 14px; text-align: start; }
-.account-drawer__items button:hover { background: var(--color-bg-hover); }
+.account-view { direction: rtl; }
+.account-view__header { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 60px; padding: 12px 20px; flex-shrink: 0; border-bottom: 0.5px solid var(--color-border-tertiary); }
+.account-view__title { font-size: 17px; font-weight: 600; color: var(--color-ink); }
+.account-view__scroll { flex: 1; min-height: 0; overflow-y: auto; }
+.account-view__inner { display: flex; flex-direction: column; gap: 18px; width: min(560px, 100%); margin: 0 auto; padding: 20px 16px 40px; }
+.account-view__identity { display: flex; align-items: center; gap: 12px; padding: 8px 4px 4px; color: var(--color-ink); }
+.account-view__identity .account__initials { width: 40px; height: 40px; font-size: 14px; }
+.account-view__items { display: flex; flex-direction: column; gap: 6px; }
+.account-view__items button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 0 14px; border: 0.5px solid var(--color-border-tertiary); border-radius: 12px; background: var(--color-bg-pane); color: var(--color-ink); font-size: 14px; text-align: start; }
+.account-view__items button:hover { background: var(--color-bg-hover); }
+.account-view__items button > span:nth-child(2) { flex: 1; }
+.app.is-mobile-layout .account-view__header { padding: 12px; }
+.app.is-mobile-layout .account-view__header .icon-btn { width: 44px; height: 44px; }
 .conversations-view__bots { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
 .conversation-bot { display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto; min-height: 34px; padding: 4px 10px; border: 0.5px solid var(--color-border-tertiary); border-radius: var(--radius-full); background: var(--color-bg-pane); color: var(--color-ink); font-size: 12px; }
 .conversation-bot.is-active { background: var(--color-primary); color: var(--color-on-primary); border-color: transparent; }
