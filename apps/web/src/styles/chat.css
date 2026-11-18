@@ -227,16 +227,15 @@ a.bubble__attachment:hover { text-decoration: underline; text-underline-offset: 
 .app.is-mobile-layout .tasks-view__back { width: 44px; height: 44px; }
 .chat, .tasks-view, .conversations-view { animation: fade 140ms ease-out; }
 .sidebar.is-searching .sidebar__titlebar { height: 0; padding: 0; opacity: 0; overflow: hidden; pointer-events: none; transition: height 220ms var(--ease-out), opacity 140ms var(--ease-out), padding 220ms var(--ease-out); }
-.sidebar__search { display: flex; align-items: center; gap: 8px; margin: 12px 12px 8px; padding: 5px 8px 5px 12px; border-radius: var(--radius-full); background: var(--color-bg-elevated); border: 0.5px solid var(--color-border-tertiary); transform-origin: calc(100% - 76px) -26px; animation: search-morph 360ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
-body .app.is-mobile-layout .sidebar__search { transform-origin: 76px -26px; }
+.sidebar__search { display: flex; align-items: center; gap: 8px; margin: 12px 12px 8px; padding: 5px 8px 5px 12px; border-radius: var(--radius-full); background: var(--color-bg-elevated); border: 0.5px solid var(--color-border-tertiary); animation: search-morph 200ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 @keyframes search-morph {
-  from { opacity: 0.35; transform: scale(0.08, 0.5) translateY(-8px); filter: blur(2px); }
-  to { opacity: 1; transform: none; filter: none; }
+  from { opacity: 0; transform: translateY(-6px) scale(0.96); }
+  to { opacity: 1; transform: none; }
 }
-.sidebar__search.is-closing { pointer-events: none; animation: search-collapse 180ms var(--ease-out) both; }
+.sidebar__search.is-closing { pointer-events: none; animation: search-collapse 160ms var(--ease-out) both; }
 @keyframes search-collapse {
   from { opacity: 1; transform: none; }
-  to { opacity: 0; transform: translateY(-10px) scale(0.98); }
+  to { opacity: 0; transform: translateY(-6px) scale(0.98); }
 }
 .sidebar__search input { flex: 1 1 0; min-width: 0; border: 0; outline: none; background: transparent; font-size: 13px; color: var(--color-ink); }
 .sidebar__search-cancel { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%; background: var(--color-bg-tertiary); }
