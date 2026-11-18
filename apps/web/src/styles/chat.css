@@ -233,6 +233,11 @@ body .app.is-mobile-layout .sidebar__search { transform-origin: 76px -26px; }
   from { opacity: 0.35; transform: scale(0.08, 0.5) translateY(-8px); filter: blur(2px); }
   to { opacity: 1; transform: none; filter: none; }
 }
+.sidebar__search.is-closing { pointer-events: none; animation: search-collapse 180ms var(--ease-out) both; }
+@keyframes search-collapse {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateY(-10px) scale(0.98); }
+}
 .sidebar__search input { flex: 1 1 0; min-width: 0; border: 0; outline: none; background: transparent; font-size: 13px; color: var(--color-ink); }
 .sidebar__search-cancel { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%; background: var(--color-bg-tertiary); }
 .sidebar__account .account__btn { width: 44px; height: 44px; padding: 0; }

@@ -62,12 +62,17 @@ export function Sidebar() {
   const storeSelectBot = useStore((s) => s.selectBot);
   const openMobileChat = useStore((s) => s.openMobileChat);
   const selectBot = useCallback((id: string) => { useConfigUI.getState().setView('chat'); storeSelectBot(id); openMobileChat(); }, [storeSelectBot, openMobileChat]);
+  const closeSearch = useCallback(() => {
+    setSearchClosing(true);
+    window.setTimeout(() => { setSearching(false); setSearchClosing(false); setQuery(''); }, 240);
+  }, []);
   const closeDrawer = useCallback(() => {
     setDrawerClosing(true);
     window.setTimeout(() => { setDrawer(false); setDrawerClosing(false); setDragX(0); }, 200);
   }, []);
   const setModal = useStore((s) => s.setModal);
   const [searching, setSearching] = useState(false);
+  const [searchClosing, setSearchClosing] = useState(false);
   const [query, setQuery] = useState('');
   const [drawer, setDrawer] = useState(false);
   const [drawerClosing, setDrawerClosing] = useState(false);
@@ -94,9 +99,9 @@ export function Sidebar() {
           )}
         </div>
       </div>
-      {searching && <div className="sidebar__search">
-        <button type="button" className="sidebar__search-cancel" onClick={() => { setSearching(false); setQuery(''); }} aria-label="إلغاء البحث"><Icon name="close" size={13} /></button>
-        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="ابحث في البوتات" aria-label="البحث في البوتات" dir="auto" autoFocus onKeyDown={(e) => { if (e.key === 'Escape') { setSearching(false); setQuery(''); } }} />
+      {searching && <div className={`sidebar__search${searchClosing ? ' is-closing' : ''}`}>
+        <button type="button" className="sidebar__search-cancel" onClick={closeSearch} aria-label="إلغاء البحث"><Icon name="close" size={13} /></button>
+        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="ابحث في البوتات" aria-label="البحث في البوتات" dir="auto" autoFocus onKeyDown={(e) => { if (e.key === 'Escape') closeSearch(); }} />
         <Icon name="search" size={15} opacity={0.56} />
       </div>}
       <div className="sidebar__scroll">
@@ -114,7 +119,7 @@ export function Sidebar() {
             <button key={b.id} type="button" className={`bot-rail-item${selectedBotId === b.id ? ' is-selected' : ''}`} onClick={() => selectBot(b.id)} title={displayName(b)}><BotAvatarFor bot={b} size={36} /></button>
           ) : <BotRow key={b.id} bot={b} selected={selectedBotId === b.id} running={!!live[b.id]?.isRunning} awaiting={live[b.id]?.awaiting?.reason ?? null} onSelect={selectBot} />)}
           {!collapsed && shownBots.length === 0 && (
-            <button type="button" className="bot-list__empty" onClick={() => needle ? (setQuery(''), setSearching(false)) : setModal('create')}>
+            <button type="button" className="bot-list__empty" onClick={() => needle ? closeSearch() : setModal('create')}>
               <span className="bot-list__empty-plus"><Icon name={needle ? 'close' : 'plus'} size={14} opacity={0.66} /></span>
               <span><span className="bot-row__name">{needle ? 'لا توجد بوتات تطابق' : 'إنشاء بوت'}</span><span className="bot-row__preview">{needle ? 'جرّب اسماً آخر' : 'حدد وظيفته، مثل البحث أو تنظيم البريد'}</span></span>
             </button>

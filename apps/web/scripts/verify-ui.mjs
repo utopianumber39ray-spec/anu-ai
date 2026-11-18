@@ -307,7 +307,7 @@ try {
   await page.getByRole('button', { name: 'البحث', exact: true }).click();
   await page.locator('.sidebar__search').waitFor({ state: 'visible' });
   await page.keyboard.press('Escape');
-  assert.equal(await page.locator('.sidebar__search').count(), 0);
+  await page.locator('.sidebar__search').waitFor({ state: 'hidden' });
   await page.getByRole('button', { name: 'بوت جديد', exact: true }).click();
   const mobileCreate = page.getByRole('dialog', { name: 'إنشاء بوت جديد' });
   await mobileCreate.waitFor({ state: 'visible' });
