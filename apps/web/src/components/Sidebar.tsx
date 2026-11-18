@@ -89,7 +89,7 @@ export function Sidebar() {
           {!collapsed && (
             <>
               <button type="button" className="icon-btn" onClick={() => setModal('create')} aria-label="بوت جديد" title="بوت جديد"><Icon name="plus" opacity={0.66} /></button>
-              <button type="button" className="icon-btn sidebar__search-toggle" onClick={() => setSearching((v) => !v)} aria-label="البحث" title="البحث (⌘K)"><Icon name="search" opacity={0.66} /></button>
+              <button type="button" className={`icon-btn sidebar__search-toggle${searching ? ' is-searching' : ''}`} onClick={() => setSearching((v) => !v)} aria-label="البحث" title="البحث (⌘K)"><Icon name="search" opacity={0.66} /></button>
             </>
           )}
         </div>
