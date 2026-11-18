@@ -207,12 +207,12 @@ a.bubble__attachment:hover { text-decoration: underline; text-underline-offset: 
 
 .app.is-mobile-layout:not(.is-mobile-chat-open) .chat, .app.is-mobile-layout:not(.is-mobile-chat-open) .details { display: none; }
 .app.is-mobile-layout.is-mobile-chat-open .sidebar { display: none; }
-.app.is-mobile-layout:not(.is-mobile-chat-open) .sidebar { width: 100%; border-right: 0; animation: mobile-list-in 220ms var(--ease-out); }
+.app.is-mobile-layout:not(.is-mobile-chat-open) .sidebar { width: 100%; border-right: 0; animation: mobile-list-in 140ms ease-out; }
 .app.is-mobile-layout .sidebar__titlebar { height: 64px; padding: 12px 16px; }
 .app.is-mobile-layout .sidebar__scroll { padding: 8px 16px 40px; }
 .app.is-mobile-layout .sidebar__footer { height: 68px; }
 .app.is-mobile-layout .chat { min-width: 0; }
-.app.is-mobile-layout.is-mobile-chat-open .chat { animation: mobile-chat-in 220ms var(--ease-out); }
+.app.is-mobile-layout.is-mobile-chat-open .chat { animation: mobile-chat-in 140ms ease-out; }
 .app.is-mobile-layout .chat__back { display: inline-flex; position: absolute; right: 12px; top: 12px; }
 .app.is-mobile-layout .chat__header .icon-btn { width: 44px; height: 44px; }
 .app.is-mobile-layout .chat__header-right { right: auto; left: 12px; }
@@ -225,6 +225,7 @@ a.bubble__attachment:hover { text-decoration: underline; text-underline-offset: 
 .app.is-mobile-layout .tasks-view .chat__back { position: static; flex-shrink: 0; order: 3; margin-left: auto; }
 .tasks-view__back { display: inline-flex; flex-shrink: 0; }
 .app.is-mobile-layout .tasks-view__back { width: 44px; height: 44px; }
+.chat, .tasks-view, .conversations-view { animation: fade 140ms ease-out; }
 .conversations-view { direction: rtl; }
 .conversations-view__header { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 60px; padding: 12px 20px; flex-shrink: 0; border-bottom: 0.5px solid var(--color-border-tertiary); }
 .conversations-view__title { font-size: 17px; font-weight: 600; color: var(--color-ink); }
@@ -244,8 +245,8 @@ body:has(.app.is-mobile-preview) .modal-scrim { border-radius: 24px; }
 
 .bubble { animation: message-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 .pinned__avatar .bot-avatar, .create-modal__preview { animation: bot-float 4s ease-in-out infinite; }
-@keyframes mobile-list-in { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: none; } }
-@keyframes mobile-chat-in { from { opacity: 0; transform: translateX(12px); } to { opacity: 1; transform: none; } }
+@keyframes mobile-list-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes mobile-chat-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes mobile-row-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @keyframes message-in {
   from { opacity: 0; transform: translateY(8px) scale(0.985); }

@@ -46,10 +46,8 @@
 
 .inline-reference__notice { display: block; margin: 5px 0; color: var(--color-text-tertiary); font-size: 12px; line-height: 18px; }
 .conversation-head-actions { display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto !important; }
-.conv-page { position: fixed; inset: 0; z-index: 120; display: flex; flex-direction: column; background: var(--color-bg-chrome); animation: conv-page-in 220ms var(--ease-out) both; }
-.conv-page.is-closing { pointer-events: none; animation: conv-page-out 200ms var(--ease-out) both; }
-@keyframes conv-page-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-@keyframes conv-page-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(8px); } }
+.conv-page { position: fixed; inset: 0; z-index: 120; display: flex; flex-direction: column; background: var(--color-bg-chrome); animation: fade 140ms ease-out; }
+.conv-page.is-closing { pointer-events: none; animation: fade 140ms ease-out reverse; }
 body:has(.app.is-mobile-preview) .conv-page { inset: 50% auto auto 50%; width: min(390px, 100vw); height: min(844px, 100dvh); transform: translate(-50%, -50%); border-radius: 24px; overflow: hidden; box-shadow: var(--shadow-modal); }
 body:has(.app.is-mobile-preview) .conv-page.is-closing { animation: conv-page-out-preview 200ms var(--ease-out) both; }
 @keyframes conv-page-out-preview { from { opacity: 1; transform: translate(-50%, -50%); } to { opacity: 0; transform: translate(-50%, -48%); } }
