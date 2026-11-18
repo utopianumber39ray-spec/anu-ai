@@ -24,7 +24,8 @@ async function layout(page, name) {
   assert.ok(box && box.x >= 0 && box.x + box.width <= size.viewport + 1, `${name} composer is outside the viewport`);
 }
 async function openSettings(page) {
-  await page.getByRole('button', { name: 'إعدادات الحساب', exact: true }).click();
+  await page.getByRole('button', { name: 'الحساب', exact: true }).click();
+  await page.getByRole('button', { name: 'الإعدادات', exact: true }).click();
   return page.getByRole('dialog', { name: 'الإعدادات', exact: true });
 }
 try {
@@ -232,13 +233,14 @@ try {
   assert.equal(await page.locator('.pinned').count(), 0);
   assert.equal(await page.locator('.sidebar__footer').count(), 0);
   assert.equal(await page.locator('.bot-row').filter({ hasText: 'ANU' }).count(), 1);
-  assert.deepEqual(await page.locator('.sidebar__controls button').evaluateAll(nodes => nodes.map(node => node.getAttribute('aria-label'))), ['متجر الإضافات', 'المهام', 'البحث', 'بوت جديد']);
-  const accountBox = await page.getByRole('button', { name: 'إعدادات الحساب', exact: true }).boundingBox();
+  assert.deepEqual(await page.locator('.sidebar__controls button').evaluateAll(nodes => nodes.map(node => node.getAttribute('aria-label'))), ['البحث', 'بوت جديد']);
+  const accountBox = await page.getByRole('button', { name: 'الحساب', exact: true }).boundingBox();
   const newBotBox = await page.getByRole('button', { name: 'بوت جديد', exact: true }).boundingBox();
   await page.screenshot({ path: resolve(shots, 'phone-home-layout.png'), fullPage: true, animations: 'disabled' });
-  assert.ok(accountBox && accountBox.x === 16, `Account button must be at the physical left edge: ${JSON.stringify(accountBox)}`);
-  assert.ok(newBotBox && Math.abs(newBotBox.x + newBotBox.width - 374) < 1, `New bot button must be at the physical right edge: ${JSON.stringify(newBotBox)}`);
-  await page.getByRole('button', { name: 'المهام', exact: true }).click();
+  assert.ok(accountBox && Math.abs(accountBox.x + accountBox.width - 374) < 1, `Account button must be at the physical right edge: ${JSON.stringify(accountBox)}`);
+  assert.ok(newBotBox && newBotBox.x < 100, `New bot button must be at the physical left side: ${JSON.stringify(newBotBox)}`);
+  await page.getByRole('button', { name: 'الحساب', exact: true }).click();
+  await page.getByRole('button', { name: 'الإشعارات', exact: true }).click();
   await page.locator('.tasks-view').waitFor({ state: 'visible' });
   assert.equal(await page.getByRole('button', { name: 'هدف جديد', exact: true }).count(), 0);
   assert.equal(await page.locator('.goal-manager').count(), 0);
@@ -298,12 +300,14 @@ try {
   await page.keyboard.press('Escape');
   await bubbleSettingsOff.getByRole('button', { name: 'العودة إلى البوتات', exact: true }).click();
   assert.equal(await page.locator('.agent-bubble').count(), 0, 'Agent bubble must disappear when disabled');
-  await page.getByRole('button', { name: 'متجر الإضافات', exact: true }).click();
+  await page.getByRole('button', { name: 'الحساب', exact: true }).click();
+  await page.getByRole('button', { name: 'الإضافات', exact: true }).click();
   await page.locator('.apps-modal').waitFor({ state: 'visible' });
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'البحث', exact: true }).click();
-  await page.getByRole('dialog', { name: 'البحث', exact: true }).waitFor({ state: 'visible' });
+  await page.locator('.sidebar__search').waitFor({ state: 'visible' });
   await page.keyboard.press('Escape');
+  assert.equal(await page.locator('.sidebar__search').count(), 0);
   await page.getByRole('button', { name: 'بوت جديد', exact: true }).click();
   const mobileCreate = page.getByRole('dialog', { name: 'إنشاء بوت جديد' });
   await mobileCreate.waitFor({ state: 'visible' });
@@ -481,6 +485,7 @@ try {
   conversationProfile = page.getByRole('complementary', { name: 'تفاصيل المحادثة' });
   conversations = conversationProfile.locator('.profile-conversations');
   await conversations.locator('.conversation-row').first().waitFor({ state: 'visible' });
+  await conversations.locator('.conversation-row').nth(1).waitFor({ state: 'visible' });
   assert.equal(await conversations.locator('.conversation-row').count(), 2);
   assert.equal(await conversations.locator('.profile-conversations__intro').count(), 0);
   await conversations.scrollIntoViewIfNeeded();

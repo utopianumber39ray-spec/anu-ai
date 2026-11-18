@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { startEvents } from './lib/events';
 import { useStore } from './store';
 import { ChatView } from './components/ChatView';
@@ -8,7 +8,6 @@ import { Sidebar } from './components/Sidebar';
 import { SignIn } from './components/SignIn';
 import { ConnectAppsModal } from './components/modals/ConnectAppsModal';
 import { CreateBotModal } from './components/modals/CreateBotModal';
-import { SearchModal } from './components/modals/SearchModal';
 import { ConfigLayer } from './components/config/ConfigLayer';
 import { TasksView } from './components/config/TasksView';
 import { ConversationsView } from './components/ConversationsView';
@@ -27,13 +26,6 @@ function Shell() {
   const selectedBot = useStore((s) => s.bots.find((bot) => bot.id === s.selectedBotId));
   const hasBot = !!selectedBot;
   const view = useConfigUI((s) => s.view);
-  const [detailsShown, setDetailsShown] = useState(detailsOpen);
-  useEffect(() => {
-    if (detailsOpen) { setDetailsShown(true); return; }
-    const timer = window.setTimeout(() => setDetailsShown(false), 140);
-    return () => window.clearTimeout(timer);
-  }, [detailsOpen]);
-
   useEffect(() => {
     if (mobile) useStore.getState().closeMobileChat();
   }, [mobile]);
@@ -61,7 +53,12 @@ function Shell() {
       if (!mod) return;
       const st = useStore.getState();
       const key = e.key.toLowerCase();
-      if (key === 'k') { e.preventDefault(); st.setModal(st.modal === 'search' ? null : 'search'); }
+      if (key === 'k') {
+        e.preventDefault();
+        const input = document.querySelector<HTMLInputElement>('.sidebar__search input');
+        if (input) input.focus();
+        else { document.querySelector<HTMLElement>('.sidebar__search-toggle')?.click(); window.setTimeout(() => document.querySelector<HTMLInputElement>('.sidebar__search input')?.focus(), 0); }
+      }
       else if (key === 'b') { e.preventDefault(); st.set({ sidebarCollapsed: !st.sidebarCollapsed }); }
       else if (e.shiftKey && (key === ',' || key === '<')) { e.preventDefault(); st.set({ detailsOpen: !st.detailsOpen }); }
       else if (key === ',') { e.preventDefault(); useConfigUI.getState().openAppSettings(); }
@@ -74,9 +71,8 @@ function Shell() {
     <div className={`app${mobile ? ' is-mobile-layout' : ''}${mobilePreview ? ' is-mobile-preview' : ''}${collapsed ? ' is-sidebar-collapsed' : ''}${mobileChatOpen || view === 'tasks' || view === 'conversations' ? ' is-mobile-chat-open' : ''}${detailsOpen && hasBot && view === 'chat' ? ' has-details' : ''}`}>
       <Sidebar />
       {view === 'tasks' ? <TasksView /> : view === 'conversations' ? <ConversationsView /> : <ChatView />}
-      {detailsShown && hasBot && view === 'chat' && <DetailsPanel closing={!detailsOpen} />}
+      {detailsOpen && hasBot && view === 'chat' && <DetailsPanel />}
       {modal === 'create' && <CreateBotModal />}
-      {modal === 'search' && <SearchModal />}
       {modal === 'apps' && <ConnectAppsModal />}
       {viewerOpen && <ComputerViewer />}
       <VoiceCallBar />

@@ -226,6 +226,23 @@ a.bubble__attachment:hover { text-decoration: underline; text-underline-offset: 
 .tasks-view__back { display: inline-flex; flex-shrink: 0; }
 .app.is-mobile-layout .tasks-view__back { width: 44px; height: 44px; }
 .chat, .tasks-view, .conversations-view { animation: fade 140ms ease-out; }
+.sidebar__search { display: flex; align-items: center; gap: 8px; margin: 0 12px 8px; padding: 5px 8px 5px 12px; border-radius: var(--radius-full); background: var(--color-bg-elevated); border: 0.5px solid var(--color-border-tertiary); }
+.sidebar__search input { flex: 1 1 0; min-width: 0; border: 0; outline: none; background: transparent; font-size: 13px; color: var(--color-ink); }
+.sidebar__search-cancel { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%; background: var(--color-bg-tertiary); }
+.sidebar__account .account__btn { width: 44px; height: 44px; padding: 0; }
+.sidebar__account .account__initials { width: 28px; height: 28px; font-size: 11px; }
+body .app.is-mobile-layout .sidebar__titlebar { flex-direction: row-reverse; justify-content: flex-start; }
+body .app.is-mobile-layout .sidebar__controls { margin-left: 0; margin-right: auto; }
+.account-drawer { position: fixed; inset: 0; z-index: 130; }
+.account-drawer__scrim { position: absolute; inset: 0; background: var(--color-bg-scrim); animation: fade 140ms ease-out; }
+.account-drawer__panel { position: absolute; top: 0; right: 0; bottom: 0; width: min(320px, 86vw); display: flex; flex-direction: column; padding: 16px; background: var(--color-bg-pane); box-shadow: var(--shadow-modal); animation: fade 140ms ease-out; }
+.account-drawer__head { display: flex; align-items: center; justify-content: space-between; padding: 4px 0 16px; font-size: 16px; font-weight: 500; }
+.account-drawer__items { display: flex; flex-direction: column; gap: 4px; }
+.account-drawer__items button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 46px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent; color: var(--color-ink); font-size: 14px; text-align: start; }
+.account-drawer__items button:hover { background: var(--color-bg-hover); }
+.conversations-view__bots { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+.conversation-bot { display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto; min-height: 34px; padding: 4px 10px; border: 0.5px solid var(--color-border-tertiary); border-radius: var(--radius-full); background: var(--color-bg-pane); color: var(--color-ink); font-size: 12px; }
+.conversation-bot.is-active { background: var(--color-primary); color: var(--color-on-primary); border-color: transparent; }
 .conversations-view { direction: rtl; }
 .conversations-view__header { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 60px; padding: 12px 20px; flex-shrink: 0; border-bottom: 0.5px solid var(--color-border-tertiary); }
 .conversations-view__title { font-size: 17px; font-weight: 600; color: var(--color-ink); }

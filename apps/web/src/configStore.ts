@@ -12,6 +12,7 @@ interface ConfigUI {
   botSettings: { botId: string; tab: BotSettingsTab } | null;
   appSettings: AppSection | null;
   view: 'chat' | 'tasks' | 'conversations';
+  conversationsScope: 'all' | 'bot';
   theme: Theme;
   bubbleEnabled: boolean;
   /** Bumped by server events (tasks, memories) so open views refetch. Keys: 'tasks', 'memories:<botId>'. */
@@ -21,6 +22,7 @@ interface ConfigUI {
   openAppSettings(section?: AppSection): void;
   closeAppSettings(): void;
   setView(v: 'chat' | 'tasks' | 'conversations'): void;
+  setConversationsScope(scope: 'all' | 'bot'): void;
   setTheme(t: Theme): void;
   setBubbleEnabled(enabled: boolean): void;
   bump(key: string): void;
@@ -45,6 +47,7 @@ export const useConfigUI = create<ConfigUI>((set, get) => ({
   botSettings: null,
   appSettings: null,
   view: 'chat',
+  conversationsScope: 'bot',
   theme: readTheme(),
   bubbleEnabled: readBubble(),
   versions: {},
@@ -53,6 +56,7 @@ export const useConfigUI = create<ConfigUI>((set, get) => ({
   openAppSettings: (section = 'general') => set({ appSettings: section }),
   closeAppSettings: () => set({ appSettings: null }),
   setView: (view) => set({ view }),
+  setConversationsScope: (scope) => set({ conversationsScope: scope }),
   setTheme: (theme) => {
     try { localStorage.setItem(LS_THEME, theme); } catch { /* ignore */ }
     applyTheme(theme);

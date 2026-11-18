@@ -13,7 +13,6 @@ export function ConversationHistory({ bot }: { bot: Bot }) {
   const set = useStore((s) => s.set);
   const loadRows = useStore((s) => s.loadRows);
   const mobile = useMobileLayout();
-  const detailsOpen = useStore((s) => s.detailsOpen);
   const [items, setItems] = useState<ConversationSummary[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -23,7 +22,6 @@ export function ConversationHistory({ bot }: { bot: Bot }) {
     catch (e) { setError((e as Error).message || 'تعذر تحميل المحادثات'); setItems([]); }
   }, [bot.id]);
   useEffect(() => { setItems(null); void load(); }, [load]);
-  useEffect(() => { if (detailsOpen) { setItems(null); void load(); } }, [detailsOpen, load]);
   const finish = async () => { await loadRows(bot.id); if (mobile) set({ detailsOpen: false }); };
   const select = async (conversationId: string) => {
     if (busy) return;
@@ -43,12 +41,12 @@ export function ConversationHistory({ bot }: { bot: Bot }) {
     <span className="conversation-row__state">{busy === conversation.id ? 'جارٍ الفتح…' : conversation.active ? 'الحالية' : <Icon name="chev_right" size={14} opacity={0.56} />}</span>
   </button>;
   return <section className="profile-conversations" aria-label={`المحادثات مع ${displayName(bot)}`}>
-    <div className="section-label section-label--row"><span>المحادثات</span><span className="conversation-head-actions"><button type="button" className="btn btn--secondary btn--sm" onClick={fresh} disabled={!!busy}><Icon name="plus" size={12} />محادثة جديدة</button><button type="button" className="btn btn--secondary btn--sm" onClick={() => useConfigUI.getState().setView('conversations')}>عرض الكل</button></span></div>
+    <div className="section-label section-label--row"><span>المحادثات</span><span className="conversation-head-actions"><button type="button" className="btn btn--secondary btn--sm" onClick={fresh} disabled={!!busy}><Icon name="plus" size={12} />محادثة جديدة</button><button type="button" className="btn btn--secondary btn--sm" onClick={() => { useConfigUI.getState().setConversationsScope('bot'); useConfigUI.getState().setView('conversations'); }}>عرض الكل</button></span></div>
     {error && <div className="cfg-error" role="alert">{error}</div>}
     <div className="profile-conversations__list" aria-busy={items === null}>
       {items === null ? <div className="cfg-empty">جارٍ تحميل المحادثات…</div> : items.length === 0 && !error ? <div className="cfg-empty">لا توجد محادثات بعد.</div> : items.slice(0, PROFILE_LIMIT).map(row)}
     </div>
-    {items && items.length > PROFILE_LIMIT && <button type="button" className="link-btn link-btn--small" onClick={() => useConfigUI.getState().setView('conversations')}>عرض {items.length - PROFILE_LIMIT} محادثة أخرى</button>}
+    {items && items.length > PROFILE_LIMIT && <button type="button" className="link-btn link-btn--small" onClick={() => { useConfigUI.getState().setConversationsScope('bot'); useConfigUI.getState().setView('conversations'); }}>عرض {items.length - PROFILE_LIMIT} محادثة أخرى</button>}
     {error && <button type="button" className="btn btn--secondary btn--sm" onClick={() => { setItems(null); void load(); }} disabled={!!busy}>إعادة المحاولة</button>}
   </section>;
 }
