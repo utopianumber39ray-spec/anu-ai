@@ -47,7 +47,7 @@ export function ConversationHistory({ bot }: { bot: Bot }) {
   </div>;
   return <>
     <section className="profile-conversations" aria-label={`المحادثات مع ${displayName(bot)}`}>
-      <div className="section-label section-label--row"><span>المحادثات</span><span className="conversation-head-actions"><button type="button" className="btn btn--secondary btn--sm" onClick={fresh} disabled={!!busy}><Icon name="plus" size={12} />محادثة جديدة</button><button type="button" className="btn btn--secondary btn--sm" onClick={() => setAllOpen(true)}>عرض الكل</button></span></div>
+      <div className="section-label section-label--row"><span>المحادثات</span><span className="conversation-head-actions"><button type="button" className="btn btn--secondary btn--sm" onClick={() => setAllOpen(true)}>عرض الكل</button><button type="button" className="btn btn--secondary btn--sm" onClick={fresh} disabled={!!busy}><Icon name="plus" size={12} />محادثة جديدة</button></span></div>
       {error && <div className="cfg-error" role="alert">{error}</div>}
       {items === null ? list : <div className="profile-conversations__list">{items.slice(0, PROFILE_LIMIT).map(row)}</div>}
       {items && items.length > PROFILE_LIMIT && <button type="button" className="link-btn link-btn--small" onClick={() => setAllOpen(true)}>عرض {items.length - PROFILE_LIMIT} محادثة أخرى</button>}
