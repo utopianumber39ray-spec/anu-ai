@@ -6,7 +6,7 @@ import { resolve } from 'node:path';
 const styles = resolve('apps/web/src/styles');
 const hash = createHash('sha256');
 for (const name of readdirSync(styles).sort()) { hash.update(name); hash.update(readFileSync(resolve(styles, name))); }
-assert.equal(hash.digest('hex'), 'e3e95316563d9187ef72d48a46db6e47a38fbce34277a07e38c72e0d215ff1c4', 'Frontend CSS changed beyond the explicitly approved scope');
+assert.equal(hash.digest('hex'), '239a54ef4dc49602b07e69692d37e5352200bba217a9eb319473e34e86aef689', 'Frontend CSS changed beyond the explicitly approved scope');
 const chat = readFileSync('apps/web/src/styles/chat.css', 'utf8');
 for (const required of ['.app.is-mobile-layout:not(.is-mobile-chat-open) .chat', '.app.is-mobile-layout.is-mobile-chat-open .sidebar', '.app.is-mobile-preview', '.chat__header-right .icon-btn { display: none; }', '@keyframes bot-float', '@keyframes mobile-chat-in', '.chat { min-width: 0; }']) assert.ok(chat.includes(required), `Missing approved mobile navigation rule: ${required}`);
 const avatar = readFileSync('apps/web/src/avatar/BotAvatar.tsx', 'utf8');

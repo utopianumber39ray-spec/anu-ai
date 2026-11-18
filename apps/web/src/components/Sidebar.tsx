@@ -1,4 +1,4 @@
-import { memo, useCallback, useState } from 'react';
+import { memo, useCallback, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useConfigUI } from '../configStore';
 import { TasksIsland } from './config/TasksView';
@@ -62,10 +62,17 @@ export function Sidebar() {
   const storeSelectBot = useStore((s) => s.selectBot);
   const openMobileChat = useStore((s) => s.openMobileChat);
   const selectBot = useCallback((id: string) => { useConfigUI.getState().setView('chat'); storeSelectBot(id); openMobileChat(); }, [storeSelectBot, openMobileChat]);
+  const closeDrawer = useCallback(() => {
+    setDrawerClosing(true);
+    window.setTimeout(() => { setDrawer(false); setDrawerClosing(false); setDragX(0); }, 200);
+  }, []);
   const setModal = useStore((s) => s.setModal);
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState('');
   const [drawer, setDrawer] = useState(false);
+  const [drawerClosing, setDrawerClosing] = useState(false);
+  const [dragX, setDragX] = useState(0);
+  const dragStart = useRef<number | null>(null);
   const primary = bots.find((b) => b.isPrimary);
   const others = bots.filter((b) => !b.isPrimary).sort((a, b) => b.lastActivityAt - a.lastActivityAt);
   const mobileBots = primary ? [primary, ...others] : others;
@@ -76,7 +83,7 @@ export function Sidebar() {
     <>
     <aside className={`sidebar${collapsed ? ' is-collapsed' : ''}`}>
       <div className="sidebar__titlebar">
-        <div className="sidebar__account"><AccountControl onOpen={() => setDrawer(true)} /></div>
+        <div className="sidebar__account"><AccountControl onOpen={() => { setDrawerClosing(false); setDrawer(true); }} /></div>
         <div className="sidebar__controls">
           {!mobile && <button type="button" className="icon-btn icon-btn--plain" onClick={() => set({ sidebarCollapsed: !collapsed })} aria-label={collapsed ? 'توسيع الشريط الجانبي' : 'طي الشريط الجانبي'} title="إظهار أو إخفاء الشريط الجانبي (⌘B)"><Icon name="sidebar" opacity={0.66} /></button>}
           {!collapsed && (
@@ -120,15 +127,19 @@ export function Sidebar() {
         </div>
       )}
     </aside>
-    {drawer && createPortal(<div className="account-drawer" role="dialog" aria-modal="true" aria-label="الحساب">
-      <div className="account-drawer__scrim" onClick={() => setDrawer(false)} />
-      <div className="account-drawer__panel">
-        <div className="account-drawer__head"><span>الحساب</span><button type="button" className="icon-btn icon-btn--bordered" onClick={() => setDrawer(false)} aria-label="إغلاق الحساب"><Glyph name="arrow_left" size={18} /></button></div>
+    {drawer && createPortal(<div className={`account-drawer${drawerClosing ? ' is-closing' : ''}`} role="dialog" aria-modal="true" aria-label="الحساب">
+      <div className="account-drawer__scrim" onClick={closeDrawer} />
+      <div className="account-drawer__panel" style={dragX ? { transform: `translateX(${dragX}px)` } : undefined}
+        onPointerDown={(e) => { dragStart.current = e.clientX; }}
+        onPointerMove={(e) => { if (dragStart.current !== null) setDragX(Math.max(0, e.clientX - dragStart.current)); }}
+        onPointerUp={() => { if (dragStart.current === null) return; dragStart.current = null; if (dragX > 80) closeDrawer(); else setDragX(0); }}
+        onPointerCancel={() => { dragStart.current = null; setDragX(0); }}>
+        <div className="account-drawer__head"><span>الحساب</span><button type="button" className="icon-btn icon-btn--bordered" onClick={closeDrawer} aria-label="إغلاق الحساب"><Icon name="arrow_right" size={18} /></button></div>
         <div className="account-drawer__items">
-          <button type="button" onClick={() => { setDrawer(false); useConfigUI.getState().setView('tasks'); }}><Icon name="bell" size={18} />الإشعارات</button>
-          <button type="button" onClick={() => { document.querySelector<HTMLElement>('.sidebar__account .account__btn')?.focus(); setDrawer(false); useConfigUI.getState().openAppSettings(mobile ? 'menu' : 'general'); }}><Glyph name="gear" size={18} />الإعدادات</button>
-          <button type="button" onClick={() => { setDrawer(false); setModal('apps'); }}><Icon name="apps" size={18} />الإضافات</button>
-          <button type="button" onClick={() => { setDrawer(false); useConfigUI.getState().setConversationsScope('all'); useConfigUI.getState().setView('conversations'); }}><Icon name="chat_filled" size={18} />المحادثات</button>
+          <button type="button" onClick={() => { closeDrawer(); useConfigUI.getState().setView('tasks'); }}><Icon name="bell" size={18} />الإشعارات</button>
+          <button type="button" onClick={() => { document.querySelector<HTMLElement>('.sidebar__account .account__btn')?.focus(); closeDrawer(); useConfigUI.getState().openAppSettings(mobile ? 'menu' : 'general'); }}><Glyph name="gear" size={18} />الإعدادات</button>
+          <button type="button" onClick={() => { closeDrawer(); setModal('apps'); }}><Icon name="apps" size={18} />الإضافات</button>
+          <button type="button" onClick={() => { closeDrawer(); useConfigUI.getState().setConversationsScope('all'); useConfigUI.getState().setView('conversations'); }}><Icon name="chat_filled" size={18} />المحادثات</button>
         </div>
       </div>
     </div>, document.body)}
