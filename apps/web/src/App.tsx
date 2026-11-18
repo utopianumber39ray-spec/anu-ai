@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { startEvents } from './lib/events';
 import { useStore } from './store';
 import { ChatView } from './components/ChatView';
@@ -27,6 +27,12 @@ function Shell() {
   const selectedBot = useStore((s) => s.bots.find((bot) => bot.id === s.selectedBotId));
   const hasBot = !!selectedBot;
   const view = useConfigUI((s) => s.view);
+  const [detailsShown, setDetailsShown] = useState(detailsOpen);
+  useEffect(() => {
+    if (detailsOpen) { setDetailsShown(true); return; }
+    const timer = window.setTimeout(() => setDetailsShown(false), 140);
+    return () => window.clearTimeout(timer);
+  }, [detailsOpen]);
 
   useEffect(() => {
     if (mobile) useStore.getState().closeMobileChat();
@@ -68,7 +74,7 @@ function Shell() {
     <div className={`app${mobile ? ' is-mobile-layout' : ''}${mobilePreview ? ' is-mobile-preview' : ''}${collapsed ? ' is-sidebar-collapsed' : ''}${mobileChatOpen || view === 'tasks' || view === 'conversations' ? ' is-mobile-chat-open' : ''}${detailsOpen && hasBot && view === 'chat' ? ' has-details' : ''}`}>
       <Sidebar />
       {view === 'tasks' ? <TasksView /> : view === 'conversations' ? <ConversationsView /> : <ChatView />}
-      {detailsOpen && hasBot && view === 'chat' && <DetailsPanel />}
+      {detailsShown && hasBot && view === 'chat' && <DetailsPanel closing={!detailsOpen} />}
       {modal === 'create' && <CreateBotModal />}
       {modal === 'search' && <SearchModal />}
       {modal === 'apps' && <ConnectAppsModal />}

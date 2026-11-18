@@ -13,6 +13,7 @@ export function ConversationHistory({ bot }: { bot: Bot }) {
   const set = useStore((s) => s.set);
   const loadRows = useStore((s) => s.loadRows);
   const mobile = useMobileLayout();
+  const detailsOpen = useStore((s) => s.detailsOpen);
   const [items, setItems] = useState<ConversationSummary[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -22,6 +23,7 @@ export function ConversationHistory({ bot }: { bot: Bot }) {
     catch (e) { setError((e as Error).message || 'تعذر تحميل المحادثات'); setItems([]); }
   }, [bot.id]);
   useEffect(() => { setItems(null); void load(); }, [load]);
+  useEffect(() => { if (detailsOpen) { setItems(null); void load(); } }, [detailsOpen, load]);
   const finish = async () => { await loadRows(bot.id); if (mobile) set({ detailsOpen: false }); };
   const select = async (conversationId: string) => {
     if (busy) return;
