@@ -235,7 +235,7 @@ body .app.is-mobile-layout .sidebar__account .account__btn { background: transpa
 body .app.is-mobile-layout .sidebar__account .account__initials { width: 26px; height: 26px; font-size: 10px; box-shadow: var(--color-border-tertiary) 0 0 0 0.5px inset; }
 .account-drawer { position: fixed; inset: 0; z-index: 130; }
 .account-drawer__scrim { position: absolute; inset: 0; background: var(--color-bg-scrim); animation: fade 140ms ease-out; }
-.account-drawer__panel { position: absolute; top: 0; right: 0; bottom: 0; width: min(320px, 86vw); display: flex; flex-direction: column; padding: 16px; background: var(--color-bg-pane); box-shadow: var(--shadow-modal); animation: fade 140ms ease-out; }
+.account-drawer__panel { position: absolute; top: 0; left: 0; bottom: 0; width: min(320px, 86vw); display: flex; flex-direction: column; padding: 16px; background: var(--color-bg-pane); box-shadow: var(--shadow-modal); animation: fade 140ms ease-out; }
 .account-drawer__head { display: flex; align-items: center; justify-content: space-between; padding: 4px 0 16px; font-size: 16px; font-weight: 500; }
 .account-drawer__items { display: flex; flex-direction: column; gap: 4px; }
 .account-drawer__items button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 46px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent; color: var(--color-ink); font-size: 14px; text-align: start; }

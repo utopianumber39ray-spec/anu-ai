@@ -123,7 +123,7 @@ export function Sidebar() {
     {drawer && createPortal(<div className="account-drawer" role="dialog" aria-modal="true" aria-label="الحساب">
       <div className="account-drawer__scrim" onClick={() => setDrawer(false)} />
       <div className="account-drawer__panel">
-        <div className="account-drawer__head"><span>الحساب</span><button type="button" className="icon-btn icon-btn--bordered" onClick={() => setDrawer(false)} aria-label="إغلاق الحساب"><Icon name="arrow_right" size={18} /></button></div>
+        <div className="account-drawer__head"><span>الحساب</span><button type="button" className="icon-btn icon-btn--bordered" onClick={() => setDrawer(false)} aria-label="إغلاق الحساب"><Glyph name="arrow_left" size={18} /></button></div>
         <div className="account-drawer__items">
           <button type="button" onClick={() => { setDrawer(false); useConfigUI.getState().setView('tasks'); }}><Icon name="bell" size={18} />الإشعارات</button>
           <button type="button" onClick={() => { document.querySelector<HTMLElement>('.sidebar__account .account__btn')?.focus(); setDrawer(false); useConfigUI.getState().openAppSettings(mobile ? 'menu' : 'general'); }}><Glyph name="gear" size={18} />الإعدادات</button>
