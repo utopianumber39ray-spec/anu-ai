@@ -237,8 +237,8 @@ try {
   const accountBox = await page.getByRole('button', { name: 'الحساب', exact: true }).boundingBox();
   const newBotBox = await page.getByRole('button', { name: 'بوت جديد', exact: true }).boundingBox();
   await page.screenshot({ path: resolve(shots, 'phone-home-layout.png'), fullPage: true, animations: 'disabled' });
-  assert.ok(accountBox && Math.abs(accountBox.x + accountBox.width - 374) < 1, `Account button must be at the physical right edge: ${JSON.stringify(accountBox)}`);
-  assert.ok(newBotBox && newBotBox.x < 100, `New bot button must be at the physical left side: ${JSON.stringify(newBotBox)}`);
+  assert.ok(accountBox && accountBox.x < 60, `Account button must be small at the physical left: ${JSON.stringify(accountBox)}`);
+  assert.ok(newBotBox && Math.abs(newBotBox.x + newBotBox.width - 374) < 1, `New bot button must be at the physical right edge: ${JSON.stringify(newBotBox)}`);
   await page.getByRole('button', { name: 'الحساب', exact: true }).click();
   await page.getByRole('button', { name: 'الإشعارات', exact: true }).click();
   await page.locator('.tasks-view').waitFor({ state: 'visible' });
