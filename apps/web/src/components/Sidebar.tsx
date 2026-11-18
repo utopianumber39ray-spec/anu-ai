@@ -64,7 +64,7 @@ export function Sidebar() {
   const selectBot = useCallback((id: string) => { useConfigUI.getState().setView('chat'); storeSelectBot(id); openMobileChat(); }, [storeSelectBot, openMobileChat]);
   const closeSearch = useCallback(() => {
     setSearchClosing(true);
-    window.setTimeout(() => { setSearching(false); setSearchClosing(false); setQuery(''); }, 240);
+    window.setTimeout(() => { setSearching(false); setSearchClosing(false); setQuery(''); }, 130);
   }, []);
   const closeDrawer = useCallback(() => {
     setDrawerClosing(true);
