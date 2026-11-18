@@ -234,6 +234,7 @@ a.bubble__attachment:hover { text-decoration: underline; text-underline-offset: 
 body .app.is-mobile-layout .sidebar__account .account__btn { background: transparent; box-shadow: none; }
 body .app.is-mobile-layout .sidebar__account .account__initials { width: 26px; height: 26px; font-size: 10px; box-shadow: var(--color-border-tertiary) 0 0 0 0.5px inset; }
 .account-drawer { position: fixed; inset: 0; z-index: 130; }
+body:has(.app.is-mobile-preview) .account-drawer { inset: 50% auto auto 50%; width: min(390px, 100vw); height: min(844px, 100dvh); transform: translate(-50%, -50%); border-radius: 24px; overflow: hidden; box-shadow: var(--shadow-modal); }
 .account-drawer__scrim { position: absolute; inset: 0; background: var(--color-bg-scrim); animation: fade 140ms ease-out; }
 .account-drawer__panel { position: absolute; top: 0; left: 0; bottom: 0; width: min(320px, 86vw); display: flex; flex-direction: column; padding: 16px; background: var(--color-bg-pane); box-shadow: var(--shadow-modal); animation: fade 140ms ease-out; }
 .account-drawer__head { display: flex; align-items: center; justify-content: space-between; padding: 4px 0 16px; font-size: 16px; font-weight: 500; }
