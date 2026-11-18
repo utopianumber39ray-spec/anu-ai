@@ -582,6 +582,7 @@ try {
   await page.getByRole('button', { name: 'العودة إلى البوتات', exact: true }).click();
   const previewSettings = await openSettings(page);
   await previewSettings.waitFor({ state: 'visible' });
+  await page.waitForTimeout(250);
   const settingsBox = await previewSettings.boundingBox();
   assert.equal(settingsBox?.width, 390);
   assert.ok(settingsBox && previewBox && Math.abs(settingsBox.x - previewBox.x) < 1);

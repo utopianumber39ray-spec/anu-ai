@@ -225,6 +225,15 @@ a.bubble__attachment:hover { text-decoration: underline; text-underline-offset: 
 .app.is-mobile-layout .tasks-view .chat__back { position: static; flex-shrink: 0; order: 3; margin-left: auto; }
 .tasks-view__back { display: inline-flex; flex-shrink: 0; }
 .app.is-mobile-layout .tasks-view__back { width: 44px; height: 44px; }
+.conversations-view { direction: rtl; }
+.conversations-view__header { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 60px; padding: 12px 20px; flex-shrink: 0; border-bottom: 0.5px solid var(--color-border-tertiary); }
+.conversations-view__title { font-size: 17px; font-weight: 600; color: var(--color-ink); }
+.conversations-view__scroll { flex: 1; min-height: 0; overflow-y: auto; }
+.conversations-view__inner { display: flex; flex-direction: column; gap: 14px; width: min(720px, 100%); margin: 0 auto; padding: 20px 16px 40px; }
+.conversations-view__sub { font-size: 13px; color: var(--color-text-tertiary); }
+.conversations-view__inner .btn { align-self: flex-start; }
+.app.is-mobile-layout .conversations-view__header { height: auto; min-height: 60px; padding: 12px; }
+.app.is-mobile-layout .conversations-view__header .icon-btn { width: 44px; height: 44px; }
 .app.is-mobile-layout .bot-row { animation: mobile-row-in 240ms var(--ease-out) both; }
 
 .app.is-mobile-preview { position: relative; top: max(0px, calc((100dvh - 844px) / 2)); width: min(390px, 100%); height: min(844px, 100dvh); margin: 0 auto; border-radius: 24px; box-shadow: 0 24px 80px #00000055; }
