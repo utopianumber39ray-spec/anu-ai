@@ -88,9 +88,9 @@ export function Sidebar() {
         </div>
       </div>
       {searching && <div className="sidebar__search">
-        <Icon name="search" size={15} opacity={0.56} />
-        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="ابحث في البوتات" aria-label="البحث في البوتات" dir="auto" autoFocus onKeyDown={(e) => { if (e.key === 'Escape') { setSearching(false); setQuery(''); } }} />
         <button type="button" className="sidebar__search-cancel" onClick={() => { setSearching(false); setQuery(''); }} aria-label="إلغاء البحث"><Icon name="close" size={13} /></button>
+        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="ابحث في البوتات" aria-label="البحث في البوتات" dir="auto" autoFocus onKeyDown={(e) => { if (e.key === 'Escape') { setSearching(false); setQuery(''); } }} />
+        <Icon name="search" size={15} opacity={0.56} />
       </div>}
       <div className="sidebar__scroll">
         {!mobile && <TasksIsland />}
