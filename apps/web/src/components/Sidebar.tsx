@@ -88,8 +88,8 @@ export function Sidebar() {
           {!mobile && <button type="button" className="icon-btn icon-btn--plain" onClick={() => set({ sidebarCollapsed: !collapsed })} aria-label={collapsed ? 'توسيع الشريط الجانبي' : 'طي الشريط الجانبي'} title="إظهار أو إخفاء الشريط الجانبي (⌘B)"><Icon name="sidebar" opacity={0.66} /></button>}
           {!collapsed && (
             <>
-              <button type="button" className="icon-btn sidebar__search-toggle" onClick={() => setSearching((v) => !v)} aria-label="البحث" title="البحث (⌘K)"><Icon name="search" opacity={0.66} /></button>
               <button type="button" className="icon-btn" onClick={() => setModal('create')} aria-label="بوت جديد" title="بوت جديد"><Icon name="plus" opacity={0.66} /></button>
+              <button type="button" className="icon-btn sidebar__search-toggle" onClick={() => setSearching((v) => !v)} aria-label="البحث" title="البحث (⌘K)"><Icon name="search" opacity={0.66} /></button>
             </>
           )}
         </div>
