@@ -20,7 +20,7 @@
 .segmented button.is-active { background: var(--color-bg-tertiary); color: var(--color-ink); }
 .details__tabs { display: flex; justify-content: space-evenly; gap: 0; margin: 0 12px 8px; }
 .details__tabs button { min-height: 30px; padding: 4px 8px; border: 0; border-radius: var(--radius-full); background: transparent; color: var(--color-text-secondary); font-size: 13px; white-space: nowrap; transition: color 180ms var(--ease-out), background 180ms var(--ease-out), box-shadow 180ms var(--ease-out), transform 180ms var(--ease-out); }
-.details__tabs button.is-active { color: var(--color-ink); font-weight: 600; background: var(--color-bg-tertiary); box-shadow: 0 0 0 0.5px var(--color-border-primary), 0 0 18px -4px var(--color-primary); transform: translateY(-1px); }
+.details__tabs button.is-active { color: var(--color-ink); font-weight: 600; text-shadow: 0 0 14px var(--color-primary); transform: translateY(-1px); }
 .details__sections { display: flex; flex-direction: column; gap: 22px; padding: 10px 16px 16px; }
 .details__sections > section { display: flex; flex-direction: column; gap: 10px; }
 .section-label { padding: 0 12px; font-size: 13px; line-height: 18px; letter-spacing: 0.195px; color: var(--color-text-secondary); }
