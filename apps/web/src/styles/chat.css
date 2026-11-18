@@ -258,6 +258,7 @@ body .app.is-mobile-layout .sidebar__account .account__initials { width: 26px; h
 .account-view__items button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 0 14px; border: 0.5px solid var(--color-border-tertiary); border-radius: 12px; background: var(--color-bg-pane); color: var(--color-ink); font-size: 14px; text-align: start; }
 .account-view__items button:hover { background: var(--color-bg-hover); }
 .account-view__items button > span:nth-child(2) { flex: 1; }
+.account-view__hint { padding: 4px; font-size: 12px; color: var(--color-text-tertiary); }
 .app.is-mobile-layout .account-view__header { padding: 12px; }
 .app.is-mobile-layout .account-view__header .icon-btn { width: 44px; height: 44px; }
 .conversations-view__bots { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }

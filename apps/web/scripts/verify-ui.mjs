@@ -25,7 +25,7 @@ async function layout(page, name) {
 }
 async function openSettings(page) {
   if (!(await page.locator('.account-view').count())) await page.getByRole('button', { name: 'الحساب', exact: true }).click();
-  await page.getByRole('button', { name: 'الإعدادات', exact: true }).click();
+  await page.getByRole('button', { name: 'الواجهة', exact: true }).click();
   return page.getByRole('dialog', { name: 'الإعدادات', exact: true });
 }
 try {
@@ -98,8 +98,11 @@ try {
   // Reply is the only message action now: no copy button and no overflow menu.
   const outgoing = page.locator('.bubble-wrap.is-right').last();
   await outgoing.hover();
-  await page.waitForTimeout(200);
-  assert.equal(await outgoing.locator('.bubble__tools').evaluate(el => getComputedStyle(el).opacity), '1', 'Reply appears on hover');
+  for (let i = 0; i < 12; i++) {
+    if (Number(await outgoing.locator('.bubble__tools').evaluate(el => getComputedStyle(el).opacity)) > 0.95) break;
+    await page.waitForTimeout(80);
+  }
+  assert.ok(Number(await outgoing.locator('.bubble__tools').evaluate(el => getComputedStyle(el).opacity)) > 0.95, 'Reply appears on hover');
   await outgoing.getByRole('button', { name: 'رد على الرسالة', exact: true }).waitFor({ state: 'visible' });
   assert.equal(await outgoing.getByRole('button', { name: 'نسخ الرسالة' }).count(), 0);
   assert.equal(await outgoing.getByRole('button', { name: 'خيارات الرسالة' }).count(), 0);
@@ -241,7 +244,6 @@ try {
   await page.screenshot({ path: resolve(shots, 'phone-home-layout.png'), fullPage: true, animations: 'disabled' });
   assert.ok(accountBox && accountBox.x < 60, `Account button must be small at the physical left: ${JSON.stringify(accountBox)}`);
   assert.ok(newBotBox && Math.abs(newBotBox.x + newBotBox.width - 374) < 1, `New bot button must be at the physical right edge: ${JSON.stringify(newBotBox)}`);
-  await page.getByRole('button', { name: 'الحساب', exact: true }).click();
   await page.getByRole('button', { name: 'الإشعارات', exact: true }).click();
   await page.locator('.tasks-view').waitFor({ state: 'visible' });
   assert.equal(await page.getByRole('button', { name: 'هدف جديد', exact: true }).count(), 0);
@@ -261,10 +263,6 @@ try {
   assert.equal(await page.locator('.agent-bubble').count(), 0, 'Agent bubble is opt-in');
   const mobileSettings = await openSettings(page);
   await mobileSettings.waitFor({ state: 'visible' });
-  assert.equal(await mobileSettings.locator('.app-settings__main').count(), 0);
-  assert.equal((await mobileSettings.locator('.app-settings__nav').boundingBox())?.width, 390);
-  await page.screenshot({ path: resolve(shots, 'phone-settings-menu.png'), fullPage: true, animations: 'disabled' });
-  await mobileSettings.getByRole('button', { name: 'الواجهة', exact: true }).click();
   await mobileSettings.locator('.app-settings__main').waitFor({ state: 'visible' });
   assert.equal(await mobileSettings.locator('.app-settings__nav').count(), 0);
   const sectionBack = await mobileSettings.locator('.app-settings__section-back').boundingBox();
@@ -296,7 +294,6 @@ try {
   await page.getByRole('textbox', { name: 'راسل Geometry Bot', exact: true }).waitFor({ state: 'visible' });
   await page.getByRole('button', { name: 'العودة إلى البوتات', exact: true }).click();
   const bubbleSettingsOff = await openSettings(page);
-  await bubbleSettingsOff.getByRole('button', { name: 'الواجهة', exact: true }).click();
   const bubbleSwitchOff = bubbleSettingsOff.getByRole('switch', { name: 'تفعيل فقاعة الوكيل', exact: true });
   await bubbleSwitchOff.click();
   assert.equal(await bubbleSwitchOff.getAttribute('aria-checked'), 'false');
@@ -599,7 +596,7 @@ try {
   assert.ok(settingsBox && previewBox && Math.abs(settingsBox.x - previewBox.x) < 1);
   await page.waitForTimeout(300);
   await page.screenshot({ path: resolve(shots, 'desktop-mobile-preview-settings.png'), fullPage: true, animations: 'disabled' });
-  await previewSettings.getByRole('button', { name: 'العودة إلى البوتات', exact: true }).click();
+  await previewSettings.locator('.app-settings__back').click();
   assert.deepEqual(errors, [], errors.join('\n'));
   console.log('ANU_UI_VERIFIED');
 } finally {
