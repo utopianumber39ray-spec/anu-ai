@@ -75,7 +75,7 @@ export function Sidebar() {
           {!mobile && <button type="button" className="icon-btn icon-btn--plain" onClick={() => set({ sidebarCollapsed: !collapsed })} aria-label={collapsed ? 'توسيع الشريط الجانبي' : 'طي الشريط الجانبي'} title="إظهار أو إخفاء الشريط الجانبي (⌘B)"><Icon name="sidebar" opacity={0.66} /></button>}
           {!collapsed && (mobile ? (
             <>
-              <button type="button" className="icon-btn" onClick={() => setModal('apps')} aria-label="متجر التطبيقات" title="متجر التطبيقات"><Icon name="apps" opacity={0.66} /></button>
+              <button type="button" className="icon-btn" onClick={() => setModal('apps')} aria-label="متجر الإضافات" title="متجر الإضافات"><Icon name="apps" opacity={0.66} /></button>
               <button type="button" className={`icon-btn${view === 'tasks' ? ' is-active' : ''}`} onClick={() => useConfigUI.getState().setView(view === 'tasks' ? 'chat' : 'tasks')} aria-label="المهام" title="المهام" aria-pressed={view === 'tasks'}><Icon name="bell" opacity={0.66} /></button>
               <button type="button" className="icon-btn" onClick={() => setModal('search')} aria-label="البحث" title="البحث (⌘K)"><Icon name="search" opacity={0.66} /></button>
               <button type="button" className="icon-btn" onClick={() => setModal('create')} aria-label="بوت جديد" title="بوت جديد"><Icon name="plus" opacity={0.66} /></button>
@@ -114,7 +114,7 @@ export function Sidebar() {
         <div className="sidebar__footer">
           <div className="sidebar__fade" />
           {!collapsed && <AccountControl />}
-          <button type="button" className="icon-btn icon-btn--bordered" onClick={() => setModal('apps')} aria-label="ربط التطبيقات" title="ربط التطبيقات"><Icon name="apps" /></button>
+          <button type="button" className="icon-btn icon-btn--bordered" onClick={() => setModal('apps')} aria-label="متجر الإضافات" title="متجر الإضافات"><Icon name="apps" /></button>
         </div>
       )}
     </aside>

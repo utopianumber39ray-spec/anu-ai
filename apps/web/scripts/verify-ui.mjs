@@ -96,6 +96,9 @@ try {
 
   // Reply is the only message action now: no copy button and no overflow menu.
   const outgoing = page.locator('.bubble-wrap.is-right').last();
+  await outgoing.hover();
+  await page.waitForTimeout(200);
+  assert.equal(await outgoing.locator('.bubble__tools').evaluate(el => getComputedStyle(el).opacity), '1', 'Reply appears on hover');
   await outgoing.getByRole('button', { name: 'رد على الرسالة', exact: true }).waitFor({ state: 'visible' });
   assert.equal(await outgoing.getByRole('button', { name: 'نسخ الرسالة' }).count(), 0);
   assert.equal(await outgoing.getByRole('button', { name: 'خيارات الرسالة' }).count(), 0);
@@ -229,7 +232,7 @@ try {
   assert.equal(await page.locator('.pinned').count(), 0);
   assert.equal(await page.locator('.sidebar__footer').count(), 0);
   assert.equal(await page.locator('.bot-row').filter({ hasText: 'ANU' }).count(), 1);
-  assert.deepEqual(await page.locator('.sidebar__controls button').evaluateAll(nodes => nodes.map(node => node.getAttribute('aria-label'))), ['متجر التطبيقات', 'المهام', 'البحث', 'بوت جديد']);
+  assert.deepEqual(await page.locator('.sidebar__controls button').evaluateAll(nodes => nodes.map(node => node.getAttribute('aria-label'))), ['متجر الإضافات', 'المهام', 'البحث', 'بوت جديد']);
   const accountBox = await page.getByRole('button', { name: 'إعدادات الحساب', exact: true }).boundingBox();
   const newBotBox = await page.getByRole('button', { name: 'بوت جديد', exact: true }).boundingBox();
   await page.screenshot({ path: resolve(shots, 'phone-home-layout.png'), fullPage: true, animations: 'disabled' });
@@ -295,7 +298,7 @@ try {
   await page.keyboard.press('Escape');
   await bubbleSettingsOff.getByRole('button', { name: 'العودة إلى البوتات', exact: true }).click();
   assert.equal(await page.locator('.agent-bubble').count(), 0, 'Agent bubble must disappear when disabled');
-  await page.getByRole('button', { name: 'متجر التطبيقات', exact: true }).click();
+  await page.getByRole('button', { name: 'متجر الإضافات', exact: true }).click();
   await page.locator('.apps-modal').waitFor({ state: 'visible' });
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'البحث', exact: true }).click();

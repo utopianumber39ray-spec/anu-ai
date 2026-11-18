@@ -47,19 +47,19 @@ export function ConnectAppsModal() {
   const apps = data?.apps ?? [];
   const activeCategory = view.kind === 'category' ? view.category : null;
   let body: React.ReactNode;
-  if (error) body = <div className="apps-empty">تعذر تحميل الأدوات. {error}</div>;
-  else if (!data && loading) body = <div className="apps-empty">جارٍ تحميل الأدوات…</div>;
-  else if (!apps.length) body = <div className="apps-empty">لا توجد أدوات تطابق «{debounced}».</div>;
+  if (error) body = <div className="apps-empty">تعذر تحميل الإضافات. {error}</div>;
+  else if (!data && loading) body = <div className="apps-empty">جارٍ تحميل الإضافات…</div>;
+  else if (!apps.length) body = <div className="apps-empty">لا توجد إضافات تطابق «{debounced}».</div>;
   else body = <div className="app-grid">{apps.map((app) => <AppRow key={app.slug} app={app} />)}</div>;
 
   return (
-    <Modal onClose={close} className="apps-modal" label="الأدوات">
+    <Modal onClose={close} className="apps-modal" label="متجر الإضافات">
       <button type="button" className="modal__close apps-modal__close" onClick={close} aria-label="إغلاق" title="العودة"><Icon name="arrow_right" size={18} opacity={0.72} /></button>
       <div className="apps-modal__head">
-        <div className="apps-modal__titlerow"><span className="apps-modal__title">الأدوات</span></div>
+        <div className="apps-modal__titlerow"><span className="apps-modal__title">متجر الإضافات</span></div>
         <div className="apps-modal__controls">
           <div className="apps-modal__searchrow">
-            <label className="pill-input"><Icon name="search" size={14} opacity={0.56} /><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="ابحث في الأدوات" aria-label="البحث في الأدوات" dir="auto" /></label>
+            <label className="pill-input"><Icon name="search" size={14} opacity={0.56} /><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="ابحث في الإضافات" aria-label="البحث في الإضافات" dir="auto" /></label>
           </div>
           <div className="cat-pills">
             {FILTERS.map((filter) => <button key={filter.category} type="button" className={`cat-pill${activeCategory === filter.category ? ' is-active' : ''}`} onClick={() => setView(activeCategory === filter.category ? { kind: 'all' } : { kind: 'category', category: filter.category })}>{filter.label}</button>)}

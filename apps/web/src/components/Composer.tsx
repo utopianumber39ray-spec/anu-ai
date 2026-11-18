@@ -130,9 +130,9 @@ export function Composer({ bot, running, onSent }: { bot: Bot; running: boolean;
       <input ref={photosRef} className="composer__file-input" type="file" accept="image/*" multiple tabIndex={-1} aria-label="اختيار الصور" onChange={(e) => { void chooseFiles(Array.from(e.target.files ?? [])); }} />
       <input ref={cameraRef} className="composer__file-input" type="file" accept="image/*" capture="environment" tabIndex={-1} aria-label="التقاط صورة" onChange={(e) => { void chooseFiles(Array.from(e.target.files ?? [])); }} />
       <div className="composer__left">
-        <span className="composer__plus-anchor">
+        <span className={`composer__plus-anchor${menu ? ' is-open' : ''}`}>
           <button ref={shareTriggerRef} type="button" className="composer__btn" onClick={() => setMenu(!menu)} aria-label="إضافة مرفق" aria-expanded={menu} aria-haspopup="menu" disabled={adding}><Icon name="composer_plus" opacity={0.56} /></button>
-          {menu && <Menu placement="above" onClose={() => setMenu(false)} items={[
+          {menu && <Menu placement="above" align="right" onClose={() => setMenu(false)} items={[
             { label: 'ملفات', icon: <Icon name="paperclip" size={17} />, onSelect: () => filesRef.current?.click() },
             { label: 'صور', icon: <Icon name="image" size={17} />, onSelect: () => photosRef.current?.click() },
             { label: 'التقاط صورة', icon: <Icon name="camera" size={17} />, onSelect: () => cameraRef.current?.click() },
