@@ -81,7 +81,7 @@ export function Sidebar() {
 
   return (
     <>
-    <aside className={`sidebar${collapsed ? ' is-collapsed' : ''}`}>
+    <aside className={`sidebar${collapsed ? ' is-collapsed' : ''}${searching ? ' is-searching' : ''}`}>
       <div className="sidebar__titlebar">
         <div className="sidebar__account"><AccountControl onOpen={() => { setDrawerClosing(false); setDrawer(true); }} /></div>
         <div className="sidebar__controls">
