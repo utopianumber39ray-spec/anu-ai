@@ -94,13 +94,11 @@ try {
   assert.equal(await replyBanner.count(), 0, 'Sending clears the reply context');
   await page.getByText('رد من الواجهة', { exact: true }).waitFor({ state: 'visible', timeout: 15000 });
 
-  // Copy is a real clipboard action; users no longer get an emoji picker.
-  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  // Reply is the only message action now: no copy button and no overflow menu.
   const outgoing = page.locator('.bubble-wrap.is-right').last();
-  await outgoing.hover();
-  await outgoing.getByRole('button', { name: 'نسخ الرسالة', exact: true }).click();
-  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), 'رد من الواجهة');
-  await outgoing.getByRole('button', { name: 'تم نسخ الرسالة', exact: true }).waitFor({ state: 'visible' });
+  await outgoing.getByRole('button', { name: 'رد على الرسالة', exact: true }).waitFor({ state: 'visible' });
+  assert.equal(await outgoing.getByRole('button', { name: 'نسخ الرسالة' }).count(), 0);
+  assert.equal(await outgoing.getByRole('button', { name: 'خيارات الرسالة' }).count(), 0);
   assert.equal(await page.getByRole('button', { name: 'تفاعل مع الرسالة' }).count(), 0);
   await page.screenshot({ path: resolve(shots, 'desktop-reply-copy.png'), fullPage: true, animations: 'disabled' });
 
@@ -156,7 +154,7 @@ try {
   const settingsBack = await settings.getByRole('button', { name: 'العودة إلى البوتات', exact: true }).boundingBox();
   await page.screenshot({ path: resolve(shots, 'desktop-settings.png'), fullPage: true, animations: 'disabled' });
   const settingsNav = await settings.locator('.app-settings__nav').boundingBox();
-  assert.ok(settingsBounds && settingsNav && settingsBack && settingsBack.x < settingsNav.x + settingsNav.width / 2, `Settings back button must be on the left of its navigation panel: ${JSON.stringify({ settingsNav, settingsBack })}`);
+  assert.ok(settingsBounds && settingsNav && settingsBack && settingsBack.x > settingsNav.x + settingsNav.width / 2, `Settings back button must be on the right of its navigation panel: ${JSON.stringify({ settingsNav, settingsBack })}`);
   assert.equal(await settings.getByRole('button', { name: 'إغلاق', exact: true }).count(), 0, 'Settings must not have duplicate back and close buttons');
   assert.equal(await page.evaluate(() => document.documentElement.dir), 'rtl');
   await page.getByRole('radio', { name: 'داكن', exact: true }).click();
@@ -207,7 +205,7 @@ try {
   await desktopDetails.getByText('اطلب من الوكيل في المحادثة جدولة مهمة، وستظهر هنا.', { exact: true }).waitFor({ state: 'visible' });
   const portraitBox = await desktopDetails.locator('.details__portrait').boundingBox();
   const editBox = await desktopDetails.getByRole('button', { name: 'تعديل Geometry Bot', exact: true }).boundingBox();
-  assert.ok(portraitBox && editBox && editBox.x + editBox.width / 2 < portraitBox.x + portraitBox.width / 2, 'Edit pencil must be left of the avatar');
+  assert.ok(portraitBox && editBox && editBox.x + editBox.width / 2 > portraitBox.x + portraitBox.width / 2, 'Edit pencil must be right of the avatar');
   assert.equal(await desktopDetails.getByRole('button', { name: 'مهمة مجدولة', exact: true }).count(), 0);
   await desktopDetails.getByRole('button', { name: 'تعديل Geometry Bot', exact: true }).click();
   const botSettings = page.getByRole('dialog', { name: 'إعدادات Geometry Bot', exact: true });
@@ -252,7 +250,7 @@ try {
   }
   assert.equal(await page.getByRole('dialog', { name: 'الإعدادات', exact: true }).count(), 0);
   await page.screenshot({ path: resolve(shots, 'phone-tasks.png'), fullPage: true, animations: 'disabled' });
-  await page.getByRole('button', { name: 'إغلاق المهام', exact: true }).click();
+  await page.getByRole('button', { name: 'العودة إلى البوتات', exact: true }).click();
   assert.equal(await page.locator('.agent-bubble').count(), 0, 'Agent bubble is opt-in');
   const mobileSettings = await openSettings(page);
   await mobileSettings.waitFor({ state: 'visible' });
@@ -340,8 +338,6 @@ try {
   await longPhoneBubble.waitFor({ state: 'visible' });
   assert.ok((await longPhoneBubble.boundingBox())?.width >= 320, 'Long phone messages must use the available width');
   assert.equal(await longPhoneBubble.locator('..').locator('.bubble__time').isVisible(), false);
-  await longPhoneBubble.locator('..').getByRole('button', { name: 'خيارات الرسالة', exact: true }).click();
-  await longPhoneBubble.locator('..').getByRole('button', { name: 'نسخ الرسالة', exact: true }).waitFor({ state: 'visible' });
   await longPhoneBubble.locator('..').getByRole('button', { name: 'رد على الرسالة', exact: true }).click();
   await page.locator('.composer__reply').waitFor({ state: 'visible' });
   await page.getByRole('button', { name: 'إلغاء الرد', exact: true }).click();
@@ -400,7 +396,7 @@ try {
   await page.getByRole('button', { name: 'إرسال', exact: true }).click();
   const sentBubble = page.locator('.bubble-wrap.is-new');
   await sentBubble.waitFor({ state: 'visible' });
-  assert.equal(await sentBubble.evaluate(el => getComputedStyle(el).animationName), 'message-sent');
+  assert.equal(await sentBubble.locator('.bubble').evaluate(el => getComputedStyle(el).animationName), 'message-in');
   await page.screenshot({ path: resolve(shots, 'phone-sent-animation.png'), fullPage: true, animations: 'disabled' });
   await sentBubble.waitFor({ state: 'hidden', timeout: 2000 });
   await page.locator('.bubble__attachment').filter({ hasText: 'notes.txt' }).click();

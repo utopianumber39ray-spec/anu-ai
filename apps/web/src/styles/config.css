@@ -48,7 +48,8 @@
 
 /* ---------- bot settings dialog ---------- */
 .bot-settings { width: 760px; height: min(680px, calc(100vh - 48px)); max-width: calc(100vw - 32px); }
-.bot-settings__title { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.bot-settings__title { display: flex; align-items: center; gap: 8px; min-width: 0; margin-inline-start: 40px; }
+.bot-settings__back { inset-inline-end: auto; inset-inline-start: 10px; }
 .bot-settings__body { display: flex; flex: 1 1 0; min-height: 0; }
 .cfg-nav { display: flex; flex-direction: column; gap: 2px; width: 176px; flex-shrink: 0; padding: 12px 8px; border-right: 0.5px solid var(--color-border-tertiary); background: var(--color-bg-chrome); }
 .cfg-nav__item {
@@ -203,7 +204,7 @@
 /* ---------- App settings page ---------- */
 .app-settings { position: fixed; inset: 0; z-index: 90; display: flex; background: var(--color-bg-chrome); animation: fade 140ms ease-out; }
 .app-settings__nav { display: flex; flex-direction: column; gap: 2px; width: 260px; flex-shrink: 0; padding: 16px 12px; background: var(--color-bg-sidebar); border-right: 0.5px solid var(--color-border-tertiary); }
-.app-settings__back { display: inline-flex; align-items: center; gap: 6px; align-self: flex-end; height: 30px; padding: 0 10px; margin-bottom: 18px; border-radius: var(--radius-full); font-size: 13px; color: var(--color-text-secondary); }
+.app-settings__back { display: inline-flex; align-items: center; justify-content: center; align-self: flex-start; width: 32px; height: 32px; padding: 0; margin-bottom: 18px; border-radius: var(--radius-full); color: var(--color-text-secondary); }
 .app-settings__back:hover { background: var(--color-bg-hover); color: var(--color-text-primary); }
 .app-settings__heading { padding: 0 10px 8px; font-size: 13px; font-weight: 600; line-height: 18px; color: var(--color-text-tertiary); }
 .app-settings__main { position: relative; flex: 1 1 0; min-width: 0; overflow-y: auto; background: var(--color-bg-pane); }
@@ -267,6 +268,8 @@ body:has(.app.is-mobile-layout) .bot-settings .cfg-nav { width: 100%; flex-direc
 body:has(.app.is-mobile-layout) .bot-settings .cfg-nav__item { width: auto; flex-shrink: 0; }
 body:has(.app.is-mobile-layout) .bot-settings .cfg-page { padding: 16px; }
 body:has(.app.is-mobile-preview) .app-settings { inset: 50% auto auto 50%; width: min(390px, 100vw); height: min(844px, 100dvh); transform: translate(-50%, -50%); border-radius: 24px; overflow: hidden; }
+
+.app-settings.is-mobile .app-settings__back { width: 44px; min-height: 44px; }
 
 /* knob contrasts with the "on" track (matters for black bots in dark mode) */
 .toggle.is-on .toggle__knob { background: var(--bot-on-action, #FFFFFF); }

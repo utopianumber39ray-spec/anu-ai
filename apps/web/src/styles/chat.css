@@ -196,8 +196,7 @@ a.bubble__attachment:hover { text-decoration: underline; text-underline-offset: 
 .bubble__attachment-image img, .bubble__attachment-video video { display: block; width: 100%; max-height: 320px; object-fit: cover; border-radius: 10px; background: var(--color-bg-tertiary); }
 .bubble__attachment-image .bubble__attachment-name, .bubble__attachment-video .bubble__attachment-name { display: block; padding-top: 4px; }
 .bubble__mobile-actions { display: none; }
-.bubble__actionbar { display: contents; }
-.bubble-wrap.is-new { animation: message-sent 180ms var(--ease-out) both; transform-origin: bottom; }
+.bubble__actionbar { display: flex; align-items: center; gap: 4px; align-self: flex-end; }
 @keyframes message-sent { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes composer-send { 0% { transform: scale(1); } 40% { transform: scale(0.76) rotate(-8deg); } 75% { transform: scale(1.14) rotate(4deg); } 100% { transform: scale(1); } }
 
@@ -221,8 +220,8 @@ a.bubble__attachment:hover { text-decoration: underline; text-underline-offset: 
 .app.is-mobile-layout .details { position: absolute; inset: 0; z-index: 20; width: 100%; max-width: 100%; border-left: 0; }
 .app.is-mobile-layout .tasks-view__header { height: auto; min-height: 60px; padding: 12px; flex-wrap: wrap; }
 .app.is-mobile-layout .tasks-view .chat__back { position: static; flex-shrink: 0; order: 3; margin-left: auto; }
-.tasks-view__exit { display: inline-flex; flex-shrink: 0; }
-.app.is-mobile-layout .tasks-view__exit { width: 44px; height: 44px; }
+.tasks-view__back { display: inline-flex; flex-shrink: 0; }
+.app.is-mobile-layout .tasks-view__back { width: 44px; height: 44px; }
 .app.is-mobile-layout .bot-row { animation: mobile-row-in 240ms var(--ease-out) both; }
 
 .app.is-mobile-preview { position: relative; top: max(0px, calc((100dvh - 844px) / 2)); width: min(390px, 100%); height: min(844px, 100dvh); margin: 0 auto; border-radius: 24px; box-shadow: 0 24px 80px #00000055; }
@@ -231,12 +230,16 @@ body:has(.app.is-mobile-preview) .modal-root { inset: 50% auto auto 50%; width: 
 body:has(.app.is-mobile-preview) .modal { max-height: 100%; }
 body:has(.app.is-mobile-preview) .modal-scrim { border-radius: 24px; }
 
-.bubble { animation: message-in 180ms var(--ease-out); }
+.bubble { animation: message-in 320ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
 .pinned__avatar .bot-avatar, .create-modal__preview { animation: bot-float 4s ease-in-out infinite; }
 @keyframes mobile-list-in { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: none; } }
 @keyframes mobile-chat-in { from { opacity: 0; transform: translateX(12px); } to { opacity: 1; transform: none; } }
 @keyframes mobile-row-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-@keyframes message-in { from { opacity: 0; transform: translateY(5px) scale(0.99); } to { opacity: 1; transform: none; } }
+@keyframes message-in {
+  0% { opacity: 0; transform: translateY(10px); }
+  60% { opacity: 1; transform: translateY(-3px); }
+  100% { opacity: 1; transform: none; }
+}
 @keyframes bot-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
 
 /* ---------- replies and agent reactions ---------- */
@@ -258,10 +261,12 @@ body:has(.app.is-mobile-preview) .modal-scrim { border-radius: 24px; }
 .reaction-chip__count { font-size: 11px; font-variant-numeric: tabular-nums; }
 .bubble__tools {
   display: flex; align-items: center; gap: 2px; flex-shrink: 0; align-self: flex-end; margin-bottom: 5px;
-  opacity: 0; transform: translateX(4px); transition: opacity 140ms, transform 140ms var(--ease-out);
+  animation: reply-in 300ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
-.bubble-wrap.is-right .bubble__tools { transform: translateX(-4px); }
-.bubble-wrap:hover .bubble__tools, .bubble-wrap:focus-within .bubble__tools { opacity: 1; transform: none; }
+@keyframes reply-in {
+  from { opacity: 0; transform: translateY(6px) scale(0.7); }
+  to { opacity: 1; transform: none; }
+}
 .bubble__tool {
   display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%;
   border: 0.5px solid var(--color-border-tertiary); background: var(--color-bg-pane); color: var(--color-text-primary);
@@ -284,14 +289,10 @@ body:has(.app.is-mobile-preview) .modal-scrim { border-radius: 24px; }
 .composer__reply-cancel { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; border: 0; background: var(--color-bg-tertiary); color: var(--color-text-primary); flex-shrink: 0; }
 .composer__reply-cancel:hover { background: var(--color-bg-secondary-hover); }
 
-.bubble__tool.bubble__mobile-actions { display: none; }
 .app.is-mobile-layout .bubble-wrap { width: 100%; gap: 4px; }
 .app.is-mobile-layout .bubble { max-width: calc(100% - 32px); }
 .app.is-mobile-layout .bubble__time { display: none; }
-.app.is-mobile-layout .bubble__actionbar { display: flex; align-items: center; gap: 4px; align-self: flex-end; }
-.app.is-mobile-layout .bubble__tool.bubble__mobile-actions { display: inline-flex; flex-shrink: 0; margin-bottom: 0; }
-.app.is-mobile-layout .bubble__tools { display: none; }
-.app.is-mobile-layout .bubble-wrap.is-actions-open .bubble__tools { display: flex; margin: 0; opacity: 1; transform: none; }
+.app.is-mobile-layout .bubble__tools { margin-bottom: 0; }
 .computer-live {
   display: flex; align-items: center; gap: 12px; width: min(560px, 100%); padding: 8px;
   border: 0.5px solid var(--color-border-secondary); border-radius: 14px;

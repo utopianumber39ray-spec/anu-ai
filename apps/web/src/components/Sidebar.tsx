@@ -76,7 +76,7 @@ export function Sidebar() {
           {!collapsed && (mobile ? (
             <>
               <button type="button" className="icon-btn" onClick={() => setModal('apps')} aria-label="متجر التطبيقات" title="متجر التطبيقات"><Icon name="apps" opacity={0.66} /></button>
-              <button type="button" className={`icon-btn${view === 'tasks' ? ' is-active' : ''}`} onClick={() => useConfigUI.getState().setView(view === 'tasks' ? 'chat' : 'tasks')} aria-label="المهام" title="المهام" aria-pressed={view === 'tasks'}><Icon name="tasks" opacity={0.66} /></button>
+              <button type="button" className={`icon-btn${view === 'tasks' ? ' is-active' : ''}`} onClick={() => useConfigUI.getState().setView(view === 'tasks' ? 'chat' : 'tasks')} aria-label="المهام" title="المهام" aria-pressed={view === 'tasks'}><Icon name="bell" opacity={0.66} /></button>
               <button type="button" className="icon-btn" onClick={() => setModal('search')} aria-label="البحث" title="البحث (⌘K)"><Icon name="search" opacity={0.66} /></button>
               <button type="button" className="icon-btn" onClick={() => setModal('create')} aria-label="بوت جديد" title="بوت جديد"><Icon name="plus" opacity={0.66} /></button>
             </>

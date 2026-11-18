@@ -36,12 +36,12 @@ export function AppSettings() {
   return createPortal(
     <div className={`app-settings${mobile ? ' is-mobile' : ''}${menu ? ' is-menu' : ''}`} role="dialog" aria-modal="true" aria-label="الإعدادات">
       {(!mobile || menu) && <aside className="app-settings__nav">
-        <button type="button" className="app-settings__back" onClick={close}><Glyph name="arrow_left" size={14} /> العودة إلى البوتات</button>
+        <button type="button" className="app-settings__back" onClick={close} aria-label="العودة إلى البوتات" title="العودة إلى البوتات"><Glyph name="arrow_right" size={18} /></button>
         <div className="app-settings__heading">الإعدادات</div>
         {SECTIONS.map((s) => <button key={s.id} type="button" className={`cfg-nav__item${section === s.id ? ' is-active' : ''}`} onClick={() => open(s.id)} aria-current={section === s.id || undefined}>{s.label}{mobile && <Icon name="chev_right" size={14} opacity={0.56} />}</button>)}
       </aside>}
       {!menu && section !== 'menu' && <div className="app-settings__main">
-        {mobile && <button type="button" className="app-settings__back app-settings__section-back" onClick={() => open('menu')}><Glyph name="arrow_left" size={14} /> الإعدادات</button>}
+        {mobile && <button type="button" className="app-settings__back app-settings__section-back" onClick={() => open('menu')} aria-label="العودة إلى الإعدادات" title="العودة إلى الإعدادات"><Glyph name="arrow_right" size={18} /></button>}
         <div className="app-settings__page">{section === 'general' && <GeneralSection />}{section === 'computer' && <ComputerSection />}{section === 'permissions' && <PermissionsSection />}{section === 'apps' && <AppsSection />}{section === 'account' && <AccountSection />}</div>
       </div>}
     </div>, document.body,

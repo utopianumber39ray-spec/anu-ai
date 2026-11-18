@@ -31,9 +31,7 @@ const colors: Record<string, string> = {
 interface AppCatalogEntry {
   slug: string;
   name: string;
-  logo?: string;
-  icon?: string;
-  tile?: string;
+  icon: string;
   description: string;
   categories: string[];
   managedAuth: boolean;
@@ -42,25 +40,15 @@ interface AppCatalogEntry {
   available: boolean;
 }
 
-// Only list what this deployment can actually do. Built-in skills are marked
-// `noAuth` and shown as "مدمج"; external apps are listed with their real logos
-// but marked unavailable until OAuth credentials are configured on the server.
+// Only the tools this deployment actually has. These are built-in ANU skills,
+// not connectable third-party add-ons; nothing here claims an external account.
 const APP_CATALOG: AppCatalogEntry[] = [
   { slug: 'web-search', name: 'البحث في الويب', icon: 'search', description: 'بحث حقيقي عبر محرك البحث المهيّأ على الخادم.', categories: ['productivity'], managedAuth: false, noAuth: true, connected: false, available: true },
-  { slug: 'workspace-files', name: 'ملفات مساحة العمل', icon: 'file', description: 'قراءة الملفات وكتابتها وإرفاقها في المحادثة.', categories: ['productivity', 'developer tools'], managedAuth: false, noAuth: true, connected: false, available: true },
+  { slug: 'workspace-files', name: 'ملفات مساحة العمل', icon: 'file', description: 'قراءة الملفات وكتابتها وإرفاقها في المحادثة.', categories: ['productivity'], managedAuth: false, noAuth: true, connected: false, available: true },
   { slug: 'calculator', name: 'الحاسبة', icon: 'calculator', description: 'حساب التعبيرات الرياضية بدقة.', categories: ['productivity'], managedAuth: false, noAuth: true, connected: false, available: true },
-  { slug: 'task-scheduling', name: 'المهام والجدولة', icon: 'tasks', description: 'تسجيل المهام المجدولة وتذكيرك في وقتها.', categories: ['productivity'], managedAuth: false, noAuth: true, connected: false, available: true },
+  { slug: 'task-scheduling', name: 'المهام والجدولة', icon: 'bell', description: 'تسجيل المهام المجدولة وتذكيرك في وقتها.', categories: ['productivity'], managedAuth: false, noAuth: true, connected: false, available: true },
   { slug: 'message-reactions', name: 'تفاعل الرسائل', icon: 'smile', description: 'تفاعل الوكيل برمز تعبيري على رسالة محددة.', categories: ['communication'], managedAuth: false, noAuth: true, connected: false, available: true },
   { slug: 'voice-call', name: 'المكالمات الصوتية', icon: 'phone', description: 'إملاء صوتي ومكالمة داخل المتصفح.', categories: ['communication'], managedAuth: false, noAuth: true, connected: false, available: true },
-  { slug: 'notion', name: 'Notion', logo: '/assets/apps/notion.png', description: 'مستندات وقواعد معرفة.', categories: ['productivity', 'documents'], managedAuth: true, noAuth: false, connected: false, available: false },
-  { slug: 'linear', name: 'Linear', logo: '/assets/apps/linear.png', description: 'تتبّع المهام والمشكلات.', categories: ['productivity', 'developer tools'], managedAuth: true, noAuth: false, connected: false, available: false },
-  { slug: 'google-docs', name: 'Google Docs', logo: '/assets/apps/google-docs.png', description: 'مستندات جوجل.', categories: ['productivity', 'documents'], managedAuth: true, noAuth: false, connected: false, available: false },
-  { slug: 'google-sheets', name: 'Google Sheets', logo: '/assets/apps/google-sheets.png', description: 'جداول بيانات جوجل.', categories: ['productivity', 'documents'], managedAuth: true, noAuth: false, connected: false, available: false },
-  { slug: 'dropbox', name: 'Dropbox', logo: '/assets/apps/dropbox.png', description: 'تخزين الملفات ومشاركتها.', categories: ['productivity'], managedAuth: true, noAuth: false, connected: false, available: false },
-  { slug: 'canva', name: 'Canva', logo: '/assets/apps/canva.png', description: 'تصميم الصور والمنشورات.', categories: ['images & design'], managedAuth: true, noAuth: false, connected: false, available: false },
-  { slug: '1password', name: '1Password', logo: '/assets/apps/1password.svg', tile: '#0572EC', description: 'إدارة كلمات المرور.', categories: ['security & identity tools'], managedAuth: true, noAuth: false, connected: false, available: false },
-  { slug: 'atlassian', name: 'Atlassian', logo: '/assets/apps/atlassian.png', description: 'Jira وConfluence.', categories: ['developer tools'], managedAuth: true, noAuth: false, connected: false, available: false },
-  { slug: 'cursor', name: 'Cursor', logo: '/assets/apps/cursor-team-kit.png', description: 'محرر أكواد بالذكاء الاصطناعي.', categories: ['developer tools'], managedAuth: true, noAuth: false, connected: false, available: false },
 ];
 const timestamp = (value: string | null) => value ? Date.parse(value) : null;
 const hash = (token: string) => createHash('sha256').update(token).digest('hex');
