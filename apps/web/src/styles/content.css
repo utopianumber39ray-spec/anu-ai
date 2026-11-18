@@ -45,6 +45,19 @@
 .artifact-preview__empty b { color: var(--color-text-primary); font-size: 15px; }
 
 .inline-reference__notice { display: block; margin: 5px 0; color: var(--color-text-tertiary); font-size: 12px; line-height: 18px; }
+.conversation-head-actions { display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto !important; }
+.conv-page { position: fixed; inset: 0; z-index: 120; display: flex; flex-direction: column; background: var(--color-bg-chrome); animation: conv-page-in 220ms var(--ease-out) both; }
+.conv-page.is-closing { pointer-events: none; animation: conv-page-out 200ms var(--ease-out) both; }
+@keyframes conv-page-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes conv-page-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(8px); } }
+body:has(.app.is-mobile-preview) .conv-page { inset: 50% auto auto 50%; width: min(390px, 100vw); height: min(844px, 100dvh); transform: translate(-50%, -50%); border-radius: 24px; overflow: hidden; box-shadow: var(--shadow-modal); }
+body:has(.app.is-mobile-preview) .conv-page.is-closing { animation: conv-page-out-preview 200ms var(--ease-out) both; }
+@keyframes conv-page-out-preview { from { opacity: 1; transform: translate(-50%, -50%); } to { opacity: 0; transform: translate(-50%, -48%); } }
+.conv-page__header { display: flex; align-items: center; justify-content: flex-start; gap: 12px; min-height: 60px; padding: 12px 16px; border-bottom: 0.5px solid var(--color-border-tertiary); background: var(--color-bg-pane); }
+.conv-page__title { font-size: 16px; font-weight: 500; color: var(--color-ink); }
+.conv-page__body { display: flex; flex: 1; flex-direction: column; gap: 14px; min-height: 0; padding: 16px; overflow-y: auto; }
+.conv-page__body .profile-conversations__list { flex: none; }
+.conv-page__body > .btn { align-self: flex-start; }
 .profile-conversations { display: flex; flex-direction: column; gap: 10px; }
 .profile-conversations .section-label--row { align-items: center; gap: 8px; padding: 0 4px; }
 .profile-conversations .section-label--row > span { flex: 1; }

@@ -110,7 +110,7 @@ try {
   await page.locator('.bubble-wrap.is-left').last().getByRole('button', { name: 'رد على الرسالة' }).click();
   await replyBanner.waitFor({ state: 'visible' });
   await page.getByRole('button', { name: 'إلغاء الرد' }).click();
-  assert.equal(await replyBanner.count(), 0);
+  await replyBanner.waitFor({ state: 'hidden' });
 
   await page.reload({ waitUntil: 'networkidle' });
   await page.getByRole('textbox', { name: 'راسل ANU', exact: true }).waitFor({ state: 'visible', timeout: 15000 });
@@ -264,7 +264,7 @@ try {
   await mobileSettings.locator('.app-settings__main').waitFor({ state: 'visible' });
   assert.equal(await mobileSettings.locator('.app-settings__nav').count(), 0);
   const sectionBack = await mobileSettings.locator('.app-settings__section-back').boundingBox();
-  assert.ok(sectionBack && sectionBack.x < 40, 'The section back button must be on the left side of the phone');
+  assert.ok(sectionBack && sectionBack.x > 300, 'The section back button must be on the right side of the phone');
   const bubbleSwitch = mobileSettings.getByRole('switch', { name: 'تفعيل فقاعة الوكيل', exact: true });
   assert.equal(await bubbleSwitch.getAttribute('aria-checked'), 'false');
   await bubbleSwitch.click();

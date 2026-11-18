@@ -64,7 +64,7 @@ function RoutineRow({ routine, bot }: { routine: Routine; bot?: Bot }) {
       <span className="task-chip">{routine.enabled ? 'مجدولة' : 'متوقفة'}</span>
     </button>
     <div className="task-row__actions">
-      <button type="button" className="cfg-icon-btn" disabled={busy} onClick={() => void update(() => configApi.setRoutine(routine.id, !routine.enabled))} aria-label={routine.enabled ? `إيقاف ${routine.name} مؤقتاً` : `استئناف ${routine.name}`} title={routine.enabled ? 'إيقاف مؤقت' : 'استئناف'}><Icon name={routine.enabled ? 'stop' : 'arrow_right'} size={14} /></button>
+      <button type="button" className="cfg-icon-btn" disabled={busy} onClick={() => void update(() => configApi.setRoutine(routine.id, !routine.enabled))} aria-label={routine.enabled ? `إيقاف ${routine.name} مؤقتاً` : `استئناف ${routine.name}`} title={routine.enabled ? 'إيقاف مؤقت' : 'استئناف'}>{routine.enabled ? <Icon name="stop" size={14} /> : <Glyph name="play" size={14} />}</button>
       <ConfirmButton className="cfg-icon-btn cfg-btn--ghost-danger" disabled={busy} title="حذف المهمة المجدولة" confirmLabel="تأكيد" onConfirm={() => update(() => configApi.deleteRoutine(routine.id))}><Glyph name="trash" size={14} /></ConfirmButton>
     </div>
     {error && <div className="cfg-error" role="alert">{error}</div>}

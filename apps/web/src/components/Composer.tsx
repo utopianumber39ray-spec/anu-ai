@@ -46,6 +46,7 @@ export function Composer({ bot, running, onSent }: { bot: Bot; running: boolean;
   const upsertRows = useStore((s) => s.upsertRows);
   const replyTo = useStore((s) => s.replyTo);
   const setReplyTo = useStore((s) => s.setReplyTo);
+  const [replyClosing, setReplyClosing] = useState(false);
   useEffect(() => { setText(drafts.get(bot.id) ?? ''); setAttachments([]); setRemoving(new Set()); setError(null); setMenu(false); setReplyTo(null); ref.current?.focus(); }, [bot.id, setReplyTo]);
   useEffect(() => { drafts.set(bot.id, text); }, [bot.id, text]);
   useLayoutEffect(() => {
@@ -93,7 +94,7 @@ export function Composer({ bot, running, onSent }: { bot: Bot; running: boolean;
       const { row } = await api.send(bot.id, value, outgoing, replyTo?.id);
       upsertRows(bot.id, row.generation, [row]);
       onSent?.(row.seq);
-      setText(''); setAttachments([]); drafts.delete(bot.id); setReplyTo(null);
+      setText(''); setAttachments([]); drafts.delete(bot.id); setReplyTo(null); setReplyClosing(false);
     } catch (e) { setError((e as Error).message || 'تعذر إرسال الرسالة'); }
     finally { setSending(false); ref.current?.focus(); }
   };
@@ -118,8 +119,8 @@ export function Composer({ bot, running, onSent }: { bot: Bot; running: boolean;
 
   return <div className="composer-area">
     {error && <div className="composer__error" role="alert">{error} <button type="button" className="link-btn" onClick={() => setError(null)}>إغلاق</button></div>}
-    {replyTo && <div className="composer__reply" role="status">
-      <button type="button" className="composer__reply-cancel" onClick={() => { setReplyTo(null); ref.current?.focus(); }} aria-label="إلغاء الرد"><Icon name="close" size={12} /></button>
+    {replyTo && <div className={`composer__reply${replyClosing ? ' is-closing' : ''}`} role="status">
+      <button type="button" className="composer__reply-cancel" onClick={() => { setReplyClosing(true); window.setTimeout(() => { setReplyTo(null); setReplyClosing(false); ref.current?.focus(); }, 200); }} aria-label="إلغاء الرد"><Icon name="close" size={12} /></button>
       <span className="composer__reply-body"><span className="composer__reply-author">{replyTo.role === 'user' ? 'أنت' : bot.name}</span><span className="composer__reply-text">{replyTo.text}</span></span>
       <Icon name="reply" size={14} opacity={0.7} />
     </div>}

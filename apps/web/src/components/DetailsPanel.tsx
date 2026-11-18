@@ -21,18 +21,11 @@ export function computerStatusText(c: ComputerState | null): string {
   }
 }
 
-function openBotChat(botId: string) {
-  useStore.getState().selectBot(botId);
-  useStore.getState().openMobileChat();
-  useStore.getState().set({ detailsOpen: false });
-  useConfigUI.getState().setView('chat');
-}
-
 function RoutineRow({ routine }: { routine: Routine }) {
   const timing = routine.lastRunAt
     ? `آخر تنفيذ ${relativeShort(routine.lastRunAt)}`
     : routine.nextRunAt ? `التنفيذ التالي ${relativeShort(routine.nextRunAt)}` : 'بانتظار تحديد الموعد التالي';
-  return <button type="button" className="panel-row panel-row--routine panel-row--link" onClick={() => openBotChat(routine.botId)} title={routine.prompt}>
+  return <button type="button" className="panel-row panel-row--routine panel-row--link" onClick={() => { useConfigUI.getState().setView('tasks'); useStore.getState().set({ detailsOpen: false }); }} title={routine.prompt}>
     <span className="panel-row__icon"><Icon name="clock" opacity={0.52} /></span>
     <span className="panel-row__text"><span className="panel-row__title">{routine.name}</span><span className="panel-row__sub">{routine.enabled ? routine.description || routine.schedule : 'متوقفة مؤقتاً'} · {timing}</span></span>
     <span className={`status-dot${routine.enabled ? ' is-working' : ''}`} aria-label={routine.enabled ? 'مفعلة' : 'متوقفة'} />
