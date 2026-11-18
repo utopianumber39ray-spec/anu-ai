@@ -137,7 +137,7 @@ try {
     assert.equal(await choice.locator('[data-avatar-part="pupils"]').count(), index === 8 ? 0 : 1);
   }
   assert.ok(await page.evaluate(() => !!document.querySelector('[role="dialog"]')?.contains(document.activeElement)));
-  assert.equal(await page.locator('.create-modal__preview').evaluate(el => getComputedStyle(el).animationName), 'bot-float');
+  assert.equal(await page.locator('.create-modal__preview').evaluate(el => getComputedStyle(el).animationName), 'none');
   await page.screenshot({ path: resolve(shots, 'geometry-picker.png'), fullPage: true, animations: 'disabled' });
   await page.keyboard.press('Escape'); await dialog.waitFor({ state: 'hidden' });
   await newBotButton.focus();

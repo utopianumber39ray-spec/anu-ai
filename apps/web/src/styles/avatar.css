@@ -1,7 +1,6 @@
 .bot-avatar__motion {
   display: block;
   transform-origin: 50% 55%;
-  animation: avatar-float 5.6s ease-in-out var(--avatar-delay, 0s) infinite;
 }
 
 .bot-avatar__eyes,
