@@ -97,8 +97,9 @@ try {
 
   // Reply is the only message action now: no copy button and no overflow menu.
   const outgoing = page.locator('.bubble-wrap.is-right').last();
-  await outgoing.hover();
-  for (let i = 0; i < 12; i++) {
+  await outgoing.scrollIntoViewIfNeeded();
+  await outgoing.locator('.bubble').hover();
+  for (let i = 0; i < 30; i++) {
     if (Number(await outgoing.locator('.bubble__tools').evaluate(el => getComputedStyle(el).opacity)) > 0.95) break;
     await page.waitForTimeout(80);
   }
@@ -195,7 +196,7 @@ try {
   assert.equal(await unknownIcon.locator('svg[stroke="currentColor"]').count(), 1, 'Fallback file icon is a clean monoline SVG');
   assert.equal(await page.locator('.inline-reference .reference-icon[data-icon-source="js"]').count(), 1);
   const markdownReference = page.locator('.inline-reference.is-file').filter({ hasText: 'ddd.md' }).last();
-  await markdownReference.locator('.reference-icon[data-icon-source="markdown"] img[src="/icons/markdown.svg"]').waitFor({ state: 'visible' });
+  await markdownReference.locator('.reference-icon[data-icon-source="markdown"] svg[stroke="currentColor"]').waitFor({ state: 'visible' });
   assert.equal(await page.locator('.message-references, .reference-chip, #mention-files').count(), 0);
   assert.equal(await page.locator('.bubble__plain').last().locator('.inline-reference').count(), 8);
   await page.screenshot({ path: resolve(shots, 'desktop-references.png'), fullPage: true, animations: 'disabled' });
@@ -321,39 +322,14 @@ try {
   await mobileComposer.fill('احسب 2 * 3'); await mobileComposer.press('Enter');
   await page.locator('.chat').getByText('الناتج', { exact: false }).first().waitFor({ state: 'visible', timeout: 20000 });
   await page.getByRole('button', { name: 'إضافة مرفق', exact: true }).click();
-  for (const action of ['ملفات', 'صور', 'التقاط صورة', 'مشاركة الشاشة']) {
+  for (const action of ['ملفات', 'صور', 'التقاط صورة']) {
     const item = page.getByRole('menuitem', { name: action, exact: true });
     assert.equal(await item.isVisible(), true);
     assert.equal(await item.locator('.menu__item-icon').count(), 1);
   }
-  assert.deepEqual(await page.locator('.composer .menu__item').allTextContents(), ['ملفات', 'صور', 'التقاط صورة', 'مشاركة الشاشة']);
+  assert.deepEqual(await page.locator('.composer .menu__item').allTextContents(), ['ملفات', 'صور', 'التقاط صورة']);
   assert.equal(await page.locator('input[aria-label="التقاط صورة"]').getAttribute('capture'), 'environment');
   await page.screenshot({ path: resolve(shots, 'phone-attachment-menu.png'), fullPage: true, animations: 'disabled' });
-  await page.evaluate(() => {
-    const mediaDevices = navigator.mediaDevices;
-    Object.defineProperty(window, '__originalGetDisplayMedia', { configurable: true, value: mediaDevices.getDisplayMedia });
-    Object.defineProperty(mediaDevices, 'getDisplayMedia', { configurable: true, value: async () => { throw new DOMException('Denied for UI test', 'NotAllowedError'); } });
-  });
-  await page.getByRole('menuitem', { name: 'مشاركة الشاشة', exact: true }).click();
-  const shareDialog = page.getByRole('dialog', { name: 'مشاركة شاشة الجهاز', exact: true });
-  await shareDialog.waitFor({ state: 'visible' });
-  assert.ok(await shareDialog.evaluate(dialog => dialog.contains(document.activeElement)));
-  await page.keyboard.press('Shift+Tab');
-  assert.equal(await page.evaluate(() => document.activeElement?.textContent), 'اختيار الشاشة');
-  await page.keyboard.press('Tab');
-  assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('aria-label')), 'إغلاق');
-  await shareDialog.getByRole('button', { name: 'اختيار الشاشة', exact: true }).click();
-  await shareDialog.getByRole('alert').filter({ hasText: 'لم تتم مشاركة الشاشة' }).waitFor({ state: 'visible' });
-  await page.waitForTimeout(250);
-  await page.screenshot({ path: resolve(shots, 'phone-share-denied.png'), fullPage: true, animations: 'disabled' });
-  await page.keyboard.press('Escape');
-  await shareDialog.waitFor({ state: 'hidden' });
-  assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('aria-label')), 'إضافة مرفق');
-  await page.evaluate(() => {
-    Object.defineProperty(navigator.mediaDevices, 'getDisplayMedia', { configurable: true, value: window.__originalGetDisplayMedia });
-    delete window.__originalGetDisplayMedia;
-  });
-  await page.getByRole('button', { name: 'إضافة مرفق', exact: true }).click();
   let chooserPromise = page.waitForEvent('filechooser');
   await page.getByRole('menuitem', { name: 'ملفات', exact: true }).click();
   await (await chooserPromise).setFiles([

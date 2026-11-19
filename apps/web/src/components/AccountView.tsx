@@ -13,8 +13,6 @@ export function AccountView() {
   const name = user?.name ?? user?.email ?? 'مستخدم';
   const sections: { label: string; section: AppSection }[] = [
     { label: 'الواجهة', section: 'general' },
-    { label: 'الحاسوب', section: 'computer' },
-    { label: 'الأذونات', section: 'permissions' },
     { label: 'التطبيقات المرتبطة', section: 'apps' },
     { label: 'الحساب', section: 'account' },
   ];

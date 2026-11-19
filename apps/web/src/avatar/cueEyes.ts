@@ -102,17 +102,17 @@ export function cueEyes(eyesPath: string, pupilsPath?: string, bodyPath?: string
   const body = bodyPath ? bbox(subpaths(bodyPath)[0] ?? bodyPath) : null;
   const bodyW = body?.w ?? 120;
   const bodyH = body?.h ?? 120;
-  // Target ring radii as a fraction of the body, with sane min/max clamps.
-  const targetRx = Math.min(Math.max(bodyW * 0.085, 4), 13);
-  const targetRy = Math.min(Math.max(bodyH * 0.105, 5), 16);
+  // Target ring radii as a fraction of the body — calm, comfortable Cue eyes.
+  const targetRx = Math.min(Math.max(bodyW * 0.12, 9), 16);
+  const targetRy = Math.min(Math.max(bodyH * 0.14, 11), 19);
 
   return eyes.map((box) => {
     const x = cx(box);
     const y = cy(box);
-    // Blend the traced socket size toward the normalized target so placement and
-    // a hint of each expression's openness remain, but nothing bulges.
-    const ringRx = Math.min((box.w / 2) * 0.7 + targetRx * 0.3, targetRx * 1.25);
-    const ringRy = Math.min((box.h / 2) * 0.7 + targetRy * 0.3, targetRy * 1.25);
+    // Blend the traced socket size with the generous target, keeping placement
+    // and a hint of each expression's openness.
+    const ringRx = Math.min((box.w / 2) * 0.5 + targetRx * 0.5, targetRx * 1.2);
+    const ringRy = Math.min((box.h / 2) * 0.5 + targetRy * 0.5, targetRy * 1.2);
     const ring = ovalPath(x, y, ringRx, ringRy);
     if (!open) {
       // Closed eye: a gentle downward lid arc (no pupil).

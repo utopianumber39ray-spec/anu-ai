@@ -23,11 +23,11 @@ export const DEFAULT_AVATAR_EXPRESSIONS: Record<AvatarCharacter, AvatarExpressio
   flurry: 'fierce',
   sprig: 'starry',
   stella: 'curious',
-  wisp: 'wink',
+  wisp: 'curious',
   rime: 'fierce',
   cairn: 'gentle',
   bloom: 'gentle',
-  gem: 'cozy',
+  gem: 'curious',
   lynx: 'deadpan',
 };
 

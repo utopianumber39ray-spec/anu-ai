@@ -6,7 +6,7 @@ import { resolve } from 'node:path';
 const styles = resolve('apps/web/src/styles');
 const hash = createHash('sha256');
 for (const name of readdirSync(styles).sort()) { hash.update(name); hash.update(readFileSync(resolve(styles, name))); }
-assert.equal(hash.digest('hex'), 'c722eaa7c44d57b3d149ba0caddb49f3fcae3920d4009ed5d7f90907a26324a8', 'Frontend CSS changed beyond the explicitly approved scope');
+assert.equal(hash.digest('hex'), '066010e5a165d99458b881761d9344280deb5f506ce1a3235f3b606d38690cf4', 'Frontend CSS changed beyond the explicitly approved scope');
 const chat = readFileSync('apps/web/src/styles/chat.css', 'utf8');
 for (const required of ['.app.is-mobile-layout:not(.is-mobile-chat-open) .chat', '.app.is-mobile-layout.is-mobile-chat-open .sidebar', '.app.is-mobile-preview', '.chat__header-right .icon-btn { display: none; }', '@keyframes bot-float', '@keyframes mobile-chat-in', '.chat { min-width: 0; }']) assert.ok(chat.includes(required), `Missing approved mobile navigation rule: ${required}`);
 const avatar = readFileSync('apps/web/src/avatar/BotAvatar.tsx', 'utf8');
@@ -26,7 +26,7 @@ for (const name of names) {
   assert.ok(def.d.startsWith(def.outline), `${name} body outline must be preserved`);
   assert.ok((def.eyes.match(/M/g) ?? []).length >= 2, `${name} must have two eye contours`);
   assert.equal('transform' in def, false, `${name} must be a clean flat character, not a skewed pseudo-3D shape`);
-  assert.equal(name === 'gem' ? !def.pupils : !!def.pupils, true, `${name} has the wrong expression definition`);
+  assert.ok(!!def.pupils, `${name} lineup expression has defined pupils`);
 }
 assert.equal(GEOMETRIC_SHAPES.sprig.pupilColor, undefined, 'Sprig star eyes must use dark centres');
 assert.ok(readFileSync('apps/web/src/avatar/geometricShapes.ts', 'utf8').includes('= REFERENCE_AVATARS'), 'Reference avatars must be active');

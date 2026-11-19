@@ -8,14 +8,13 @@ import { Icon } from './Icon';
 import { ReferenceIcon } from './ReferenceIcon';
 import { Menu } from './Menu';
 import { useDictation } from '../voice/dictation';
-import { PhoneShare } from './PhoneShare';
 
 const MAX_H = 200;
 const MAX_FILES = 10;
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
 const MAX_TOTAL_BYTES = 25 * 1024 * 1024;
 const drafts = new Map<string, string>();
-interface PendingAttachment extends AttachmentInput { id: string; size: number }
+interface PendingAttachment extends AttachmentInput { id: string; size: number; previewUrl?: string }
 
 function fileSize(size: number) {
   return size < 1024 ? `${size} بايت` : size < 1024 * 1024 ? `${Math.ceil(size / 1024)} ك.ب` : `${(size / 1024 / 1024).toFixed(1)} م.ب`;
@@ -25,7 +24,10 @@ async function readAttachment(file: File): Promise<PendingAttachment> {
   const mimeType = (file.type || 'application/octet-stream').toLowerCase();
   if (file.size === 0 || file.size > MAX_FILE_BYTES) throw new Error(`${file.name}: يجب أن يكون حجم الملف بين بايت واحد و10 م.ب`);
   if (['text/html', 'image/svg+xml'].includes(mimeType)) throw new Error(`${file.name}: نوع الملف غير مسموح`);
-  return { id: crypto.randomUUID(), name: file.name, mimeType, base64: await fileBase64(file), size: file.size };
+  // A lightweight object URL gives a reliable local thumbnail; the base64 stays
+  // only for upload. Data-URI thumbnails of large images can fail to decode.
+  const previewUrl = mimeType.startsWith('image/') ? URL.createObjectURL(file) : undefined;
+  return { id: crypto.randomUUID(), name: file.name, mimeType, base64: await fileBase64(file), size: file.size, previewUrl };
 }
 
 export function Composer({ bot, running, onSent }: { bot: Bot; running: boolean; onSent?: (seq: number) => void }) {
@@ -36,12 +38,10 @@ export function Composer({ bot, running, onSent }: { bot: Bot; running: boolean;
   const [adding, setAdding] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [menu, setMenu] = useState(false);
-  const [sharing, setSharing] = useState(false);
   const ref = useRef<HTMLTextAreaElement>(null);
   const filesRef = useRef<HTMLInputElement>(null);
   const photosRef = useRef<HTMLInputElement>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
-  const shareTriggerRef = useRef<HTMLButtonElement>(null);
   const upsertRows = useStore((s) => s.upsertRows);
   const replyTo = useStore((s) => s.replyTo);
   const setReplyTo = useStore((s) => s.setReplyTo);
@@ -123,9 +123,9 @@ export function Composer({ bot, running, onSent }: { bot: Bot; running: boolean;
       <Icon name="reply" size={14} opacity={0.7} />
     </div>}
     {attachments.length > 0 && <div className="composer__attachments" aria-label="المرفقات">{attachments.map((file) => <div key={file.id} className={`composer-attachment${removing.has(file.id) ? ' is-removing' : ''}`}>
-      {file.mimeType.startsWith('image/') ? <img src={`data:${file.mimeType};base64,${file.base64}`} alt="" /> : <ReferenceIcon kind={fileKind(file.name, file.mimeType)} name={file.name} size={22} />}
+      {file.mimeType.startsWith('image/') ? <img src={file.previewUrl ?? `data:${file.mimeType};base64,${file.base64}`} alt="" /> : <ReferenceIcon kind={fileKind(file.name, file.mimeType)} name={file.name} size={22} />}
       <span className="composer-attachment__text"><span>{file.name}</span><small>{fileSize(file.size)}</small></span>
-      <button type="button" className="icon-btn icon-btn--plain" onClick={() => { setRemoving((current) => new Set(current).add(file.id)); window.setTimeout(() => setAttachments((current) => current.filter((item) => item.id !== file.id)), 180); }} aria-label={`إزالة ${file.name}`} disabled={sending}><Icon name="close" size={12} /></button>
+      <button type="button" className="icon-btn icon-btn--plain" onClick={() => { setRemoving((current) => new Set(current).add(file.id)); window.setTimeout(() => { if (file.previewUrl) URL.revokeObjectURL(file.previewUrl); setAttachments((current) => current.filter((item) => item.id !== file.id)); }, 180); }} aria-label={`إزالة ${file.name}`} disabled={sending}><Icon name="close" size={12} /></button>
     </div>)}</div>}
     <div className={`composer${multiline ? ' is-multiline' : ''}`}>
       <input ref={filesRef} className="composer__file-input" type="file" multiple tabIndex={-1} aria-label="اختيار الملفات" onChange={(e) => { void chooseFiles(Array.from(e.target.files ?? [])); }} />
@@ -133,12 +133,11 @@ export function Composer({ bot, running, onSent }: { bot: Bot; running: boolean;
       <input ref={cameraRef} className="composer__file-input" type="file" accept="image/*" capture="environment" tabIndex={-1} aria-label="التقاط صورة" onChange={(e) => { void chooseFiles(Array.from(e.target.files ?? [])); }} />
       <div className="composer__left">
         <span className={`composer__plus-anchor${menu ? ' is-open' : ''}`}>
-          <button ref={shareTriggerRef} type="button" className="composer__btn" onClick={() => setMenu(!menu)} aria-label="إضافة مرفق" aria-expanded={menu} aria-haspopup="menu" disabled={adding}><Icon name="composer_plus" opacity={0.56} /></button>
+          <button type="button" className="composer__btn" onClick={() => setMenu(!menu)} aria-label="إضافة مرفق" aria-expanded={menu} aria-haspopup="menu" disabled={adding}><Icon name="composer_plus" opacity={0.56} /></button>
           {menu && <Menu placement="above" align="right" onClose={() => setMenu(false)} items={[
             { label: 'ملفات', icon: <Icon name="paperclip" size={17} />, onSelect: () => filesRef.current?.click() },
             { label: 'صور', icon: <Icon name="image" size={17} />, onSelect: () => photosRef.current?.click() },
             { label: 'التقاط صورة', icon: <Icon name="camera" size={17} />, onSelect: () => cameraRef.current?.click() },
-            { label: 'مشاركة الشاشة', icon: <Icon name="monitor" size={17} />, onSelect: () => setSharing(true) },
           ]} />}
         </span>
         <textarea ref={ref} className="composer__input" rows={1} value={text} dir="auto" placeholder={adding ? 'جارٍ إضافة المرفقات…' : `راسل ${displayName(bot)}`} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => {
@@ -151,6 +150,5 @@ export function Composer({ bot, running, onSent }: { bot: Bot; running: boolean;
             : <button type="button" className={`composer__btn${dictation.state === 'recording' ? ' is-recording' : dictation.state === 'transcribing' ? ' is-transcribing' : ''}`} aria-label={dictation.state === 'recording' ? 'إيقاف الإملاء' : 'إملاء صوتي'} aria-pressed={dictation.state === 'recording'} title={dictation.state === 'recording' ? 'اترك الزر أو انقر للإيقاف · Escape للإلغاء' : dictation.state === 'transcribing' ? 'جارٍ تحويل الصوت إلى نص…' : 'اضغط مطولاً للإملاء أو انقر للبدء'} disabled={dictation.state === 'transcribing'} onPointerDown={dictation.onPointerDown} onPointerUp={dictation.onPointerUp} onKeyDown={dictation.onKeyDown} onContextMenu={(e) => e.preventDefault()}><Icon name="mic" opacity={0.56} /></button>}
       </div>
     </div>
-    {sharing && <PhoneShare returnFocus={shareTriggerRef.current} onCapture={file => { setSharing(false); void chooseFiles([file]); }} onClose={() => setSharing(false)} />}
   </div>;
 }

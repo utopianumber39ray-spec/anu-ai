@@ -50,7 +50,10 @@ export function ConversationsView() {
       await api.fresh(target);
       await loadRows(target);
       useStore.getState().selectBot(target);
-      back();
+      // Open the fresh conversation directly (incl. on mobile, where `back`
+      // would just return to the bot list instead of showing the new chat).
+      useConfigUI.getState().setView('chat');
+      useStore.getState().openMobileChat();
     } catch (e) { setError((e as Error).message || 'تعذر بدء محادثة جديدة'); setBusy(null); }
   };
   return <main className="chat conversations-view">
