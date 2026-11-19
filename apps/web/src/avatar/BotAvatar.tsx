@@ -11,6 +11,7 @@ import {
   type AvatarExpression,
 } from './avatarVariants';
 import { detectStage, expressionForStage, type AgentStage } from './agentExpression';
+import { cueEyePaths } from './cueEyes';
 import { FROSTLING_SHAPES, FROSTLING_VIEWBOX, type FrostlingFace } from './frostlings.gen';
 import { LEGACY_SHAPE_MAP, type ShapeDef } from './geometricShapes';
 import '../styles/avatar.css';
@@ -91,6 +92,8 @@ function useFaceCrossfade(target: AvatarExpression) {
 
 /** One fully traced face; two of these are stacked and crossfaded in the parent SVG. */
 function FaceArt({ face, clipId, fill, px, ring }: { face: FrostlingFace; clipId: string; fill: string; px: number; ring?: boolean }) {
+  // Unified Cue eyes: a dark oval inside a white ring, fitted to the traced sockets.
+  const cue = cueEyePaths(face.eyes, face.pupils);
   return <>
     <defs><clipPath id={clipId}><path d={face.silhouette} /></clipPath></defs>
     {ring && <path d={face.body} fill="#1C1C1C3D" stroke="#1C1C1C3D" strokeWidth={px * 2 * 3.4} strokeLinejoin="round" />}
@@ -99,8 +102,8 @@ function FaceArt({ face, clipId, fill, px, ring }: { face: FrostlingFace; clipId
     <path d={face.body} fill={fill} fillRule="evenodd" data-avatar-part="body-with-eyes" data-avatar-eyes={face.eyes} />
     <g className="bot-avatar__talk">
       <g className="bot-avatar__eyes">
-        <path d={face.eyes} fill="#fff" fillRule="evenodd" data-avatar-part="eyes" />
-        {face.pupils && <path d={face.pupils} fill="#11162D" data-avatar-part="pupils" />}
+        <path d={cue.rings} fill="#FFFFFF" data-avatar-part="eyes" />
+        <path d={cue.ovals} fill="#11162D" stroke="#11162D" strokeWidth={cue.open ? 0 : px * 1.6} strokeLinecap="round" data-avatar-part="pupils" />
       </g>
     </g>
   </>;

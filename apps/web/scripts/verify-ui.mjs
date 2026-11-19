@@ -134,10 +134,15 @@ try {
     const eyes = await face.getAttribute('data-avatar-eyes');
     assert.equal(await face.getAttribute('fill-rule'), 'evenodd');
     assert.ok((eyes.match(/M/g) ?? []).length >= 2);
-    assert.equal(await choice.locator('[data-avatar-part="eyes"]').getAttribute('d'), eyes);
+    // The painted eye layer is the unified Cue mark (white ring + dark oval),
+    // fitted to the traced sockets — not the raw traced eye path. A wink has a
+    // single open eye, so one or two rings are both valid.
+    const paintedEyes = await choice.locator('[data-avatar-part="eyes"]').getAttribute('d');
+    assert.ok((paintedEyes.match(/M/g) ?? []).length >= 1, 'Cue eye rings cover the open sockets');
     assert.ok((await face.getAttribute('d')).length > 20);
-    assert.equal(await choice.locator('path[fill="#FFFFFF"]:not([stroke])').count(), 1);
-    assert.equal(await choice.locator('[data-avatar-part="pupils"]').count(), index === 8 ? 0 : 1);
+    // White fills: the clipped underlay + the unified Cue eye rings.
+    assert.equal(await choice.locator('path[fill="#FFFFFF"]:not([stroke])').count(), 2);
+    assert.equal(await choice.locator('[data-avatar-part="pupils"]').count(), 1);
   }
   assert.ok(await page.evaluate(() => !!document.querySelector('[role="dialog"]')?.contains(document.activeElement)));
   assert.equal(await page.locator('.create-modal__preview').evaluate(el => getComputedStyle(el).animationName), 'none');
