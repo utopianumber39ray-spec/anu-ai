@@ -46,7 +46,15 @@ export function Composer({ bot, running, onSent }: { bot: Bot; running: boolean;
   const replyTo = useStore((s) => s.replyTo);
   const setReplyTo = useStore((s) => s.setReplyTo);
   const [replyClosing, setReplyClosing] = useState(false);
-  useEffect(() => { setText(drafts.get(bot.id) ?? ''); setAttachments([]); setRemoving(new Set()); setError(null); setMenu(false); setReplyTo(null); ref.current?.focus(); }, [bot.id, setReplyTo]);
+  const attachmentsRef = useRef<PendingAttachment[]>([]);
+  useEffect(() => { attachmentsRef.current = attachments; }, [attachments]);
+  useEffect(() => {
+    for (const file of attachmentsRef.current) if (file.previewUrl) URL.revokeObjectURL(file.previewUrl);
+    setText(drafts.get(bot.id) ?? ''); setAttachments([]); setRemoving(new Set()); setError(null); setMenu(false); setReplyTo(null); ref.current?.focus();
+  }, [bot.id, setReplyTo]);
+  useEffect(() => () => {
+    for (const file of attachmentsRef.current) if (file.previewUrl) URL.revokeObjectURL(file.previewUrl);
+  }, []);
   useEffect(() => { drafts.set(bot.id, text); }, [bot.id, text]);
   useLayoutEffect(() => {
     const el = ref.current;
@@ -93,6 +101,7 @@ export function Composer({ bot, running, onSent }: { bot: Bot; running: boolean;
       const { row } = await api.send(bot.id, value, outgoing, replyTo?.id);
       upsertRows(bot.id, row.generation, [row]);
       onSent?.(row.seq);
+      for (const file of attachments) if (file.previewUrl) URL.revokeObjectURL(file.previewUrl);
       setText(''); setAttachments([]); drafts.delete(bot.id); setReplyTo(null); setReplyClosing(false);
     } catch (e) { setError((e as Error).message || 'تعذر إرسال الرسالة'); }
     finally { setSending(false); ref.current?.focus(); }

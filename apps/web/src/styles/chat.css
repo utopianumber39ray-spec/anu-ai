@@ -178,14 +178,16 @@
 }
 
 .composer__file-input { display: none; }
-.composer__attachments { display: flex; gap: 8px; max-width: 960px; margin: 0 auto 8px; padding: 0 2px; overflow-x: auto; scrollbar-width: thin; }
-.composer-attachment { position: relative; display: flex; align-items: center; gap: 8px; flex: 0 0 auto; max-width: 220px; min-height: 44px; padding: 5px 6px; border-radius: 10px; background: var(--color-bg-pane); border: 0.5px solid var(--color-border-secondary); animation: attachment-in 240ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
-.composer-attachment.is-removing { animation: attachment-out 180ms var(--ease-out) both; pointer-events: none; }
-@keyframes attachment-in { from { opacity: 0; transform: translateY(8px) scale(0.9); } to { opacity: 1; transform: none; } }
-@keyframes attachment-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(6px) scale(0.9); } }
-.composer-attachment > img { width: 34px; height: 34px; object-fit: cover; border-radius: 6px; }
-.composer-attachment__text { display: flex; flex-direction: column; min-width: 0; max-width: 125px; font-size: 12px; line-height: 16px; }
-.composer-attachment__text > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.composer__attachments { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; max-width: 960px; margin: 0 auto 8px; padding: 2px; overflow-x: auto; scrollbar-width: thin; }
+.composer-attachment { position: relative; display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 64px; padding: 8px 36px 8px 10px; border: 0.5px solid var(--color-border-secondary); border-radius: 12px; background: var(--color-bg-pane); box-shadow: var(--shadow-card); animation: attachment-in 180ms var(--ease-out) both; }
+.composer-attachment.is-removing { animation: attachment-out 160ms var(--ease-out) both; pointer-events: none; }
+@keyframes attachment-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@keyframes attachment-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(4px); } }
+.composer-attachment > img:not(.reference-icon img) { width: 48px; height: 48px; flex: 0 0 48px; object-fit: cover; border-radius: 8px; background: var(--color-bg-tertiary); }
+.composer-attachment > .reference-icon { width: 40px !important; height: 40px !important; padding: 7px; border-radius: 9px; background: var(--color-bg-tertiary); }
+.composer-attachment > .icon-btn { position: absolute; inset-inline-end: 6px; top: 6px; width: 24px; height: 24px; border-radius: 50%; background: var(--color-bg-tertiary); }
+.composer-attachment__text { display: flex; flex: 1 1 0; flex-direction: column; gap: 3px; min-width: 0; font-size: 12px; line-height: 16px; }
+.composer-attachment__text > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-text-primary); font-weight: 500; }
 .composer-attachment__text small { color: var(--color-text-tertiary); }
 .composer__cta.is-sending { animation: composer-send 420ms var(--ease-out); }
 .composer__btn:active:not(:disabled), .icon-btn:active:not(:disabled) { transform: scale(0.9); }
@@ -196,8 +198,7 @@ a.bubble__attachment:hover { text-decoration: underline; text-underline-offset: 
 .bubble__attachment-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bubble__attachment-size { flex-shrink: 0; opacity: 0.65; font-size: 11px; }
 .bubble__attachment-image, .bubble__attachment-video { display: block; max-width: min(360px, 100%); }
-.bubble__attachment-image img, .bubble__attachment-video video { display: block; width: 100%; max-height: 320px; object-fit: cover; border-radius: 10px; background: var(--color-bg-tertiary); }
-.bubble__attachment-image .bubble__attachment-name, .bubble__attachment-video .bubble__attachment-name { display: block; padding-top: 4px; }
+.bubble__attachment-image img, .bubble__attachment-video video { display: block; width: 100%; height: auto; max-height: 360px; object-fit: contain; border-radius: 10px; background: var(--color-bg-tertiary); }
 .bubble__mobile-actions { display: none; }
 .bubble__actionbar { display: flex; align-items: center; gap: 4px; align-self: flex-end; }
 @keyframes message-sent { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }

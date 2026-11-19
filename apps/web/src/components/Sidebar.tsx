@@ -78,7 +78,7 @@ export function Sidebar() {
   return (
     <aside className={`sidebar${collapsed ? ' is-collapsed' : ''}${searching ? ' is-searching' : ''}`}>
       <div className="sidebar__titlebar">
-        <div className="sidebar__account"><AccountControl onOpen={() => useConfigUI.getState().setView('account')} /></div>
+        <div className="sidebar__account"><AccountControl onOpen={() => useConfigUI.getState().openAppSettings()} /></div>
         <div className="sidebar__controls">
           {!mobile && <button type="button" className="icon-btn icon-btn--plain" onClick={() => set({ sidebarCollapsed: !collapsed })} aria-label={collapsed ? 'توسيع الشريط الجانبي' : 'طي الشريط الجانبي'} title="إظهار أو إخفاء الشريط الجانبي (⌘B)"><Icon name="sidebar" opacity={0.66} /></button>}
           {!collapsed && (

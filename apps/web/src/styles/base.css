@@ -121,7 +121,7 @@ a { color: inherit; }
   box-shadow: var(--shadow-pill); animation: rise 160ms var(--ease-out);
 }
 
-.app-settings.is-mobile .app-settings__section-back { position: absolute; top: 10px; right: 16px; align-self: auto; margin-bottom: 0; }
+.app-settings.is-mobile:not(.is-simple) .app-settings__section-back { position: absolute; top: 10px; right: 16px; align-self: auto; margin-bottom: 0; }
 .app-settings.is-closing { pointer-events: none; animation: fade 140ms ease-out reverse both; }
 
 @media (prefers-reduced-motion: reduce) {

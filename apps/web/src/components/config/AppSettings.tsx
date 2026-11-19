@@ -19,18 +19,18 @@ export function AppSettings() {
   const close = useConfigUI((s) => s.closeAppSettings);
   const open = useConfigUI((s) => s.openAppSettings);
   const mobile = useMobileLayout();
-  const menu = mobile && section === 'menu';
+  const menu = section === 'menu';
   const rootRef = useRef<HTMLDivElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);
   useEffect(() => {
     if (!section) return;
     if (!openerRef.current) openerRef.current = document.activeElement as HTMLElement | null;
-    rootRef.current?.querySelector<HTMLElement>('.app-settings__section-back, .app-settings__back, .cfg-nav__item.is-active')?.focus();
+    rootRef.current?.querySelector<HTMLElement>('.app-settings__section-back, .app-settings__back, .app-settings__simple-item')?.focus();
     const k = (e: KeyboardEvent) => {
       if (document.querySelector('.modal-root')) return;
       if (e.key === 'Escape') {
         e.preventDefault();
-        if (mobile && useConfigUI.getState().appSettings !== 'menu') open('menu'); else close();
+        if (useConfigUI.getState().appSettings !== 'menu') open('menu'); else close();
         return;
       }
       if (e.key !== 'Tab' || !rootRef.current) return;
@@ -50,16 +50,16 @@ export function AppSettings() {
   }, [section, close, open, mobile]);
   if (!section) return null;
   return createPortal(
-    <div ref={rootRef} className={`app-settings${mobile ? ' is-mobile' : ''}${menu ? ' is-menu' : ''}`} role="dialog" aria-modal="true" aria-label="الإعدادات">
-      {(!mobile || menu) && <aside className="app-settings__nav">
-        <button type="button" className="app-settings__back" onClick={close} aria-label="العودة إلى البوتات" title="العودة إلى البوتات"><Glyph name="arrow_right" size={18} /></button>
-        <div className="app-settings__heading">الإعدادات</div>
-        {SECTIONS.map((s) => <button key={s.id} type="button" className={`cfg-nav__item${section === s.id ? ' is-active' : ''}`} onClick={() => open(s.id)} aria-current={section === s.id || undefined}>{s.label}{mobile && <Icon name="chev_right" size={14} opacity={0.56} />}</button>)}
-      </aside>}
-      {!menu && section !== 'menu' && <div className="app-settings__main">
-        {mobile && <button type="button" className="app-settings__back app-settings__section-back" onClick={() => open('menu')} aria-label="العودة إلى الإعدادات" title="العودة إلى الإعدادات"><Glyph name="arrow_right" size={18} /></button>}
-        <div className="app-settings__page" key={section}>{section === 'general' && <GeneralSection />}{section === 'apps' && <AppsSection />}{section === 'account' && <AccountSection />}</div>
-      </div>}
+    <div ref={rootRef} className={`app-settings is-simple${mobile ? ' is-mobile' : ''}${menu ? ' is-menu' : ''}`} role="dialog" aria-modal="true" aria-label="الإعدادات">
+      <div className="app-settings__sheet">
+        {menu ? <div className="app-settings__simple-menu">
+          <header className="app-settings__simple-header"><h1>الإعدادات</h1><button type="button" className="app-settings__back" onClick={close} aria-label="العودة إلى البوتات" title="العودة إلى البوتات"><Glyph name="arrow_right" size={18} /></button></header>
+          <div className="app-settings__simple-list">{SECTIONS.map((item) => <button key={item.id} type="button" className="app-settings__simple-item" onClick={() => open(item.id)}><span className={`app-settings__simple-icon is-${item.id}`}><Glyph name={item.id === 'general' ? 'gear' : item.id === 'apps' ? 'spark' : 'doc'} size={20} /></span><span>{item.label}</span><Icon name="chev_right" size={16} opacity={0.48} /></button>)}</div>
+        </div> : <div className="app-settings__main">
+          <button type="button" className="app-settings__back app-settings__section-back" onClick={() => open('menu')} aria-label="العودة إلى الإعدادات" title="العودة إلى الإعدادات"><Glyph name="arrow_right" size={18} /></button>
+          <div className="app-settings__page" key={section}>{section === 'general' && <GeneralSection />}{section === 'apps' && <AppsSection />}{section === 'account' && <AccountSection />}</div>
+        </div>}
+      </div>
     </div>, document.body,
   );
 }

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { extractReferences, fileKind, referenceFor } from '../apps/web/src/lib/references.ts';
-import { iconName } from '../apps/web/src/components/ReferenceIcon.tsx';
+import { iconName } from '../apps/web/src/lib/fileIcons.ts';
 
 assert.equal(referenceFor('https://github.com/utopianumber39ray-spec/anu-ai')?.kind, 'github');
 assert.equal(referenceFor('github.com/utopianumber39ray-spec')?.kind, 'github');
@@ -50,11 +50,15 @@ for (const [name, expected] of [['main.cxx', 'code'], ['data.db', 'code'], ['not
 assert.equal(iconName('data.db', 'code'), 'database');
 assert.equal(iconName('notes.ipynb', 'code'), 'jupyter');
 assert.equal(iconName('build.gradle', 'code'), 'gradle');
-assert.equal(iconName('worker.mjs', 'code'), 'js');
+assert.equal(iconName('worker.mjs', 'code'), 'javascript');
 
 // Unknown filenames stay inline as files with an extension fallback, never as a hosted chip/link.
 assert.equal(referenceFor('file.unknownext')?.kind, 'file');
 assert.equal(referenceFor('file.unknownext')?.url, undefined);
-assert.equal(iconName('file.unknownext', 'file'), 'code');
+assert.equal(iconName('file.unknownext', 'file'), 'file');
+assert.equal(iconName('notes.txt', 'document'), 'document');
+assert.equal(iconName('notes.md', 'document'), 'markdown');
+assert.equal(iconName('worker.js', 'code'), 'javascript');
+assert.equal(iconName('document.pdf', 'document'), 'pdf');
 assert.equal(referenceFor('example.com')?.kind, 'web', 'Real hosts are still links');
 console.log('ANU_REFERENCES_VERIFIED');

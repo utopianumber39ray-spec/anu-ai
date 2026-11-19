@@ -4,7 +4,6 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { chromium } from 'playwright';
 import { AVATAR_EXPRESSION_NAMES, DEFAULT_AVATAR_EXPRESSIONS, REFERENCE_AVATARS } from '../src/avatar/avatarVariants.ts';
-import { cueEyePaths } from '../src/avatar/cueEyes.ts';
 import { FROSTLING_AVATARS, FROSTLING_SHAPES, FROSTLING_VIEWBOX } from '../src/avatar/frostlings.gen.ts';
 
 const OUT = '/tmp/opencode';
@@ -18,14 +17,13 @@ function svgFor(name, expression, size) {
   const face = FROSTLING_AVATARS[name][expression];
   const draw = size * 55.2 / 36;
   const clip = `clip-${name}-${expression}`;
-  // Render the SAME unified Cue eye layer BotAvatar paints on top of the traced body.
-  const cue = cueEyePaths(face.eyes, face.pupils, face.body);
+  // Render the same original traced eye paths used by BotAvatar, without replacements.
   return `<svg width="${draw}" height="${draw}" viewBox="${FROSTLING_VIEWBOX}" style="overflow:visible" data-char="${name}" data-expr="${expression}">
     <defs><clipPath id="${clip}"><path d="${face.silhouette}"/></clipPath></defs>
     <path class="body" d="${face.underlay}" fill="#fff" clip-path="url(#${clip})"/>
-    <path class="colored" d="${face.silhouette}" fill="${fills[names.indexOf(name) % fills.length]}" fill-rule="evenodd"/>
-    <path class="eyes" d="${cue.rings}" fill="#fff"/>
-    <path class="pupils" d="${cue.ovals}" fill="#11162D" stroke="#11162D" stroke-width="${cue.open ? 0 : 1.6}" stroke-linecap="round"/>
+    <path class="colored" d="${face.body}" fill="${fills[names.indexOf(name) % fills.length]}" fill-rule="evenodd"/>
+    <path class="eyes" d="${face.eyes}" fill="#fff" fill-rule="evenodd"/>
+    ${face.pupils ? `<path class="pupils" d="${face.pupils}" fill="#11162D"/>` : ''}
   </svg>`;
 }
 

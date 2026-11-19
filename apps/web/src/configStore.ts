@@ -6,7 +6,7 @@ import { useStore } from './store';
 
 export type Theme = 'system' | 'light' | 'dark';
 export type BotSettingsTab = 'general' | 'skills' | 'memories';
-export type AppSection = 'menu' | 'general' | 'computer' | 'permissions' | 'apps' | 'account';
+export type AppSection = 'menu' | 'general' | 'apps' | 'account';
 
 interface ConfigUI {
   botSettings: { botId: string; tab: BotSettingsTab } | null;
@@ -53,7 +53,7 @@ export const useConfigUI = create<ConfigUI>((set, get) => ({
   versions: {},
   openBotSettings: (botId, tab = 'general') => set({ botSettings: { botId, tab } }),
   closeBotSettings: () => set({ botSettings: null }),
-  openAppSettings: (section = 'general') => set({ appSettings: section }),
+  openAppSettings: (section = 'menu') => set({ appSettings: section }),
   closeAppSettings: () => set({ appSettings: null }),
   setView: (view) => set({ view }),
   setConversationsScope: (scope) => set({ conversationsScope: scope }),

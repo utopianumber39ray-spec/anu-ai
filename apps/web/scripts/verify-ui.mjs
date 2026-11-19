@@ -4,6 +4,7 @@ import { mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { chromium } from 'playwright';
 import { createApp } from '../../server/dist/index.js';
+import { createRequire } from 'node:module';
 
 const root = resolve('apps/server/data/ui-tests', randomUUID());
 const shots = resolve('apps/web/test-results');
@@ -23,11 +24,21 @@ async function layout(page, name) {
   await page.screenshot({ path: resolve(shots, `${name}.png`), fullPage: true, animations: 'disabled' });
   assert.ok(box && box.x >= 0 && box.x + box.width <= size.viewport + 1, `${name} composer is outside the viewport`);
 }
-async function openSettings(page) {
-  if (!(await page.locator('.account-view').count())) await page.getByRole('button', { name: 'الحساب', exact: true }).click();
-  await page.getByRole('button', { name: 'الواجهة', exact: true }).click();
-  return page.getByRole('dialog', { name: 'الإعدادات', exact: true });
+async function openSettings(page, section = false) {
+  await page.getByRole('button', { name: 'الحساب', exact: true }).click();
+  const settings = page.getByRole('dialog', { name: 'الإعدادات', exact: true });
+  await settings.waitFor({ state: 'visible' });
+  if (section) {
+    await settings.locator('.app-settings__simple-item').filter({ hasText: 'الواجهة' }).click();
+    await settings.locator('.app-settings__main').waitFor({ state: 'visible' });
+  }
+  return settings;
 }
+const require = createRequire(import.meta.url);
+const tsxApi = require('tsx/cjs/api');
+const loadTs = file => tsxApi.require(file, import.meta.url);
+const { FROSTLING_AVATARS, FROSTLING_SHAPES } = loadTs('../src/avatar/frostlings.gen.ts');
+const { DEFAULT_AVATAR_EXPRESSIONS } = loadTs('../src/avatar/avatarVariants.ts');
 try {
   await app.listen({ host: '127.0.0.1', port: 0 });
   const base = `http://127.0.0.1:${app.server.address().port}`;
@@ -135,15 +146,15 @@ try {
     const eyes = await face.getAttribute('data-avatar-eyes');
     assert.equal(await face.getAttribute('fill-rule'), 'evenodd');
     assert.ok((eyes.match(/M/g) ?? []).length >= 2);
-    // The painted eye layer is the unified Cue mark (white ring + dark oval),
-    // fitted to the traced sockets — not the raw traced eye path. A wink has a
-    // single open eye, so one or two rings are both valid.
+    // The rendered paths must be the original traced Frostling expression,
+    // including closed-eye expressions which intentionally have no pupils.
+    const sourceFace = FROSTLING_AVATARS[FROSTLING_SHAPES[index]][DEFAULT_AVATAR_EXPRESSIONS[FROSTLING_SHAPES[index]]];
     const paintedEyes = await choice.locator('[data-avatar-part="eyes"]').getAttribute('d');
-    assert.ok((paintedEyes.match(/M/g) ?? []).length >= 1, 'Cue eye rings cover the open sockets');
-    assert.ok((await face.getAttribute('d')).length > 20);
-    // White fills: the clipped underlay + the unified Cue eye rings.
-    assert.equal(await choice.locator('path[fill="#FFFFFF"]:not([stroke])').count(), 2);
-    assert.equal(await choice.locator('[data-avatar-part="pupils"]').count(), 1);
+    assert.equal(paintedEyes, sourceFace.eyes, 'Original traced eyes are rendered unchanged');
+    assert.equal(await face.getAttribute('d'), sourceFace.body, 'Original traced body is rendered unchanged');
+    const pupils = choice.locator('[data-avatar-part="pupils"]');
+    assert.equal(await pupils.count(), sourceFace.pupils ? 1 : 0);
+    if (sourceFace.pupils) assert.equal(await pupils.getAttribute('d'), sourceFace.pupils);
   }
   assert.ok(await page.evaluate(() => !!document.querySelector('[role="dialog"]')?.contains(document.activeElement)));
   assert.equal(await page.locator('.create-modal__preview').evaluate(el => getComputedStyle(el).animationName), 'none');
@@ -160,25 +171,26 @@ try {
   await page.locator('.chat').getByText('مراجعة الحسابات الهندسية', { exact: true }).waitFor({ state: 'visible' });
   await layout(page, 'desktop');
 
-  let settings = await openSettings(page);
+  let settings = await openSettings(page, true);
   await settings.waitFor({ state: 'visible' });
   assert.equal(await page.getByRole('menu').count(), 0, 'Account must open settings without an intermediate menu');
   const settingsBounds = await settings.boundingBox();
-  const settingsBack = await settings.getByRole('button', { name: 'العودة إلى البوتات', exact: true }).boundingBox();
+  const settingsBack = await settings.getByRole('button', { name: 'العودة إلى الإعدادات', exact: true }).boundingBox();
   await page.screenshot({ path: resolve(shots, 'desktop-settings.png'), fullPage: true, animations: 'disabled' });
-  const settingsNav = await settings.locator('.app-settings__nav').boundingBox();
-  assert.ok(settingsBounds && settingsNav && settingsBack && settingsBack.x > settingsNav.x + settingsNav.width / 2, `Settings back button must be on the right of its navigation panel: ${JSON.stringify({ settingsNav, settingsBack })}`);
+  const settingsMain = await settings.locator('.app-settings__main').boundingBox();
+  assert.ok(settingsBounds && settingsMain && settingsBack && settingsBack.x > settingsMain.x + settingsMain.width / 2, `Settings back button must be on the right of its panel: ${JSON.stringify({ settingsMain, settingsBack })}`);
   assert.equal(await settings.getByRole('button', { name: 'إغلاق', exact: true }).count(), 0, 'Settings must not have duplicate back and close buttons');
   assert.equal(await page.evaluate(() => document.documentElement.dir), 'rtl');
   await page.getByRole('radio', { name: 'داكن', exact: true }).click();
   assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'dark');
   await page.waitForTimeout(300);
   await page.screenshot({ path: resolve(shots, 'desktop-dark.png'), fullPage: true, animations: 'disabled' });
+  await page.locator('.app-settings__section-back').click();
   await page.locator('.app-settings__back').click();
-  settings = await openSettings(page);
+  settings = await openSettings(page, true);
   await page.getByRole('radio', { name: 'فاتح', exact: true }).click();
+  await page.locator('.app-settings__section-back').click();
   await page.locator('.app-settings__back').click();
-  await page.locator('.account-view__header .icon-btn').click();
 
   const desktopComposer = page.getByRole('textbox', { name: 'راسل Geometry Bot', exact: true });
   await desktopComposer.fill('راجع https://github.com/nickvasilescu/bot-hq وexample.com/docs وanalysis.py وworker.mjs وbudget.xlsx وdata/file.unknownext وDocuments/ وddd.md');
@@ -193,10 +205,12 @@ try {
   assert.ok(await siteLink.locator('img.inline-reference__favicon').evaluate(image => image.complete && image.naturalWidth > 0), 'The site favicon must actually load');
   const unknownIcon = page.locator('.inline-reference.is-file').filter({ hasText: 'file.unknownext' }).locator('.reference-icon');
   assert.equal(await unknownIcon.getAttribute('data-icon-source'), 'fallback');
-  assert.equal(await unknownIcon.locator('svg[stroke="currentColor"]').count(), 1, 'Fallback file icon is a clean monoline SVG');
-  assert.equal(await page.locator('.inline-reference .reference-icon[data-icon-source="js"]').count(), 1);
+  assert.equal(await unknownIcon.locator('img').count(), 1, 'Fallback uses the Material file SVG');
+  assert.equal(await unknownIcon.getAttribute('data-icon-set'), 'material-icon-theme');
+  assert.equal(await page.locator('.inline-reference .reference-icon[data-icon-source="javascript"]').count(), 1);
   const markdownReference = page.locator('.inline-reference.is-file').filter({ hasText: 'ddd.md' }).last();
-  await markdownReference.locator('.reference-icon[data-icon-source="markdown"] svg[stroke="currentColor"]').waitFor({ state: 'visible' });
+  await markdownReference.locator('.reference-icon[data-icon-source="markdown"] img').waitFor({ state: 'visible' });
+  await page.waitForFunction(() => [...document.querySelectorAll('.inline-reference.is-file .reference-icon img')].every(image => image.complete && image.naturalWidth > 0));
   assert.equal(await page.locator('.message-references, .reference-chip, #mention-files').count(), 0);
   assert.equal(await page.locator('.bubble__plain').last().locator('.inline-reference').count(), 8);
   await page.screenshot({ path: resolve(shots, 'desktop-references.png'), fullPage: true, animations: 'disabled' });
@@ -268,11 +282,11 @@ try {
   await page.getByRole('button', { name: 'العودة إلى البوتات', exact: true }).click();
   assert.equal(await page.locator('.agent-bubble').count(), 0, 'Agent bubble must stay removed');
   assert.equal(await page.locator('.vcall').count(), 0, 'Voice call UI must stay removed');
-  await page.getByRole('button', { name: 'الحساب', exact: true }).click();
-  await page.locator('.account-view').waitFor({ state: 'visible' });
-  await page.locator('.account-view__header .icon-btn').click();
-  await page.getByRole('button', { name: 'الحساب', exact: true }).click();
-  await page.getByRole('button', { name: 'الإضافات', exact: true }).click();
+  const mobileSettings = await openSettings(page);
+  assert.equal(await mobileSettings.locator('.app-settings__simple-item').count(), 3, 'Phone settings menu has only the three requested items');
+  await page.screenshot({ path: resolve(shots, 'phone-settings-menu.png'), fullPage: true, animations: 'disabled' });
+  await mobileSettings.getByRole('button', { name: 'التطبيقات المرتبطة', exact: true }).click();
+  await mobileSettings.getByRole('button', { name: 'ربط', exact: true }).click();
   await page.locator('.apps-modal').waitFor({ state: 'visible' });
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'البحث', exact: true }).click();
@@ -354,8 +368,8 @@ try {
   await page.locator('.bubble__attachment').filter({ hasText: 'notes.txt' }).click();
   let preview = page.getByRole('dialog', { name: 'معاينة notes.txt', exact: true });
   await preview.getByText('ANU mobile file upload', { exact: true }).waitFor({ state: 'visible' });
-  assert.equal(await preview.locator('.artifact-preview__file-icon .reference-icon').getAttribute('data-icon-source'), 'text');
-  assert.equal(await preview.locator('.artifact-preview__file-icon .reference-icon svg[stroke="currentColor"]').count(), 1, 'Preview file icon is a clean monoline SVG');
+  assert.equal(await preview.locator('.artifact-preview__file-icon .reference-icon').getAttribute('data-icon-source'), 'document');
+  assert.equal(await preview.locator('.artifact-preview__file-icon .reference-icon[data-icon-set="material-icon-theme"] img').count(), 1, 'Preview uses the official Material text-file SVG');
   await preview.getByRole('button', { name: 'المزيد من خيارات الملف', exact: true }).click();
   await preview.getByRole('menuitem', { name: 'فتح في تبويب جديد', exact: true }).waitFor({ state: 'visible' });
   await page.keyboard.press('Escape');

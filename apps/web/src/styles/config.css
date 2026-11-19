@@ -177,7 +177,7 @@
 .task-row__main { display: flex; align-items: flex-start; gap: 10px; flex: 1 1 0; min-width: 0; padding: 10px 12px; text-align: left; border-radius: inherit; }
 .task-row__main:hover:not(:disabled) { background: var(--color-bg-elevated-hover); }
 .task-row__actions { display: flex; align-items: center; align-self: center; gap: 4px; margin-left: 8px; }
-.task-row__actions .cfg-icon-btn { width: 36px; height: 36px; }
+.task-row__actions .cfg-icon-btn { width: 28px; height: 28px; }
 .task-row > .cfg-error { flex: 1 0 100%; margin: 0 12px 10px; }
 .task-row__stop { align-self: center; margin-right: 8px; }
 .routine-manager { display: flex; flex-direction: column; gap: 12px; }
@@ -204,6 +204,27 @@
 .sidebar-island__count { margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; border-radius: var(--radius-full); background: var(--color-warn); color: #FFFFFF; font-size: 11px; font-weight: 600; line-height: 20px; text-align: center; }
 .sidebar.is-collapsed .sidebar-island { justify-content: center; padding: 0; }
 .sidebar.is-collapsed .sidebar-island__label, .sidebar.is-collapsed .sidebar-island__count { display: none; }
+
+/* Simple three-entry settings menu, shared by phone and desktop. */
+.app-settings.is-simple { align-items: center; justify-content: center; padding: 24px; background: var(--color-bg-chrome); }
+.app-settings__sheet { width: min(440px, 100%); max-height: 100%; overflow-y: auto; }
+.app-settings.is-simple:has(.app-settings__main) .app-settings__sheet { width: min(680px, 100%); }
+.app-settings__simple-menu { overflow: hidden; border: 0.5px solid var(--color-border-secondary); border-radius: 16px; background: var(--color-bg-pane); box-shadow: var(--shadow-card); }
+.app-settings__simple-header { display: flex; align-items: center; justify-content: space-between; min-height: 64px; padding: 10px 14px 10px 20px; border-bottom: 0.5px solid var(--color-border-tertiary); }
+.app-settings__simple-header h1 { margin: 0; color: var(--color-text-primary); font-size: 18px; font-weight: 600; }
+.app-settings__simple-header .app-settings__back { margin: 0; }
+.app-settings__simple-list { display: flex; flex-direction: column; padding: 6px; }
+.app-settings__simple-item { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 8px 12px; border-radius: 10px; color: var(--color-text-primary); text-align: start; font-size: 14px; }
+.app-settings__simple-item:hover { background: var(--color-bg-hover); }
+.app-settings__simple-item > span:nth-child(2) { flex: 1 1 0; }
+.app-settings__simple-icon { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; flex-shrink: 0; border-radius: 10px; background: #EAF2FF; color: #2F7BF6; }
+.app-settings__simple-icon.is-apps { background: #F1EBFF; color: #7956C8; }
+.app-settings__simple-icon.is-account { background: #E8F5F0; color: #258267; }
+.app-settings.is-simple .app-settings__main { width: min(680px, 100%); max-height: 100%; border: 0.5px solid var(--color-border-secondary); border-radius: 16px; background: var(--color-bg-pane); box-shadow: var(--shadow-card); }
+.app-settings.is-simple .app-settings__page { gap: 20px; padding: 72px 24px 28px; }
+.app-settings.is-simple .app-settings__section-back { position: absolute; right: 16px; left: auto; top: 16px; z-index: 1; align-self: flex-end; margin: 0; }
+.app-settings.is-simple.is-mobile { padding: 16px; }
+.app-settings.is-simple.is-mobile .app-settings__simple-item { min-height: 64px; }
 
 /* ---------- App settings page ---------- */
 .app-settings { position: fixed; inset: 0; z-index: 90; display: flex; background: var(--color-bg-chrome); animation: fade 140ms ease-out; }
@@ -287,7 +308,7 @@ body:has(.app.is-mobile-layout) .bot-settings .cfg-nav__item { width: auto; flex
 body:has(.app.is-mobile-layout) .bot-settings .cfg-page { padding: 16px; }
 body:has(.app.is-mobile-preview) .app-settings { inset: 50% auto auto 50%; width: min(390px, 100vw); height: min(844px, 100dvh); transform: translate(-50%, -50%); border-radius: 24px; overflow: hidden; }
 
-.app.is-mobile-layout .task-row__actions .cfg-icon-btn,
+.app.is-mobile-layout .task-row__actions .cfg-icon-btn { width: 28px; height: 28px; }
 .app-settings.is-mobile .cfg-icon-btn { width: 44px; height: 44px; }
 .app-settings.is-mobile .app-settings__back { width: 44px; min-height: 44px; }
 .app.is-mobile-layout .routine-task-row .task-chip { display: none; }

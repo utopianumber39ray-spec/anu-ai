@@ -71,6 +71,8 @@
 .app.is-mobile-layout .sidebar__account { flex-shrink: 0; }
 .app.is-mobile-layout .sidebar__account .account { padding-right: 0; }
 .app.is-mobile-layout .sidebar__account .account__btn { padding-right: 0; }
+.app.is-mobile-layout .sidebar__controls .icon-btn,
+.app.is-mobile-layout .account__initials { width: 44px; height: 44px; }
 .app.is-mobile-layout .sidebar__scroll { padding-top: 4px; }
 .app.is-mobile-layout .bot-row.is-selected { background: transparent; }
 .app.is-mobile-layout .bot-row { height: 62px; }
