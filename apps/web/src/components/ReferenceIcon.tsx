@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import type { ReactNode } from 'react';
 import type { ReferenceKind } from '../lib/references';
 
 const codeIcons: Record<string, string> = {
@@ -11,22 +11,6 @@ const codeIcons: Record<string, string> = {
   vue: 'vue', svelte: 'svelte', dart: 'dart', lua: 'lua', r: 'r', scala: 'scala', perl: 'perl', pl: 'perl',
   dockerfile: 'docker', makefile: 'makefile', mk: 'makefile', gradle: 'gradle', cmake: 'cmake', hxx: 'cpp', wasm: 'wasm',
 };
-
-/** Local Ruby gem so `.rb` / `.ry` always read as Ruby, even when the icon CDN is unavailable. */
-const RUBY_ICON = `data:image/svg+xml,${encodeURIComponent(
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">'
-  + '<path fill="#CC342D" d="M12 2 21 9 16.5 21h-9L3 9 12 2Z"/>'
-  + '<path fill="#F2655A" d="M12 2 3 9h18L12 2Z"/>'
-  + '<path fill="#9E1B1B" d="M3 9h5l-.5 12h-1L3 9Z"/>'
-  + '<path fill="#A3181A" d="M21 9h-5l.5 12h1L21 9Z"/>'
-  + '</svg>',
-)}`;
-const TEXT_ICON = `data:image/svg+xml,${encodeURIComponent(
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">'
-  + '<path fill="#8B95A7" d="M5 2h9l5 5v15H5V2Zm8 2H7v16h10V8h-4V4Z"/>'
-  + '<path fill="#FFFFFF" d="M8 11h8v1.5H8V11Zm0 3h8v1.5H8V14Zm0-6h4v1.5H8V8Z"/>'
-  + '</svg>',
-)}`;
 
 export function iconName(name: string, kind: ReferenceKind) {
   const extension = name.split('.').pop()?.toLowerCase() ?? '';
@@ -47,20 +31,46 @@ export function iconName(name: string, kind: ReferenceKind) {
   return codeIcons[extension] ?? codeIcons[basename] ?? 'code';
 }
 
+type Glyph = 'file' | 'document' | 'image' | 'video' | 'audio' | 'archive' | 'code' | 'sheet' | 'presentation' | 'folder' | 'web';
+
+/** One shared page outline keeps the document-like glyphs visually consistent. */
+const PAGE = <><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z" /><path d="M14 3v5h5" /></>;
+
+/** Monoline, single-color glyphs on a 24×24 grid, drawn with `currentColor`
+ * exactly like the app's `Icon` vocabulary. They read cleanly down to 16px,
+ * matching the crispness of a link favicon instead of the old colored file badges. */
+const GLYPHS: Record<Glyph, ReactNode> = {
+  file: PAGE,
+  document: <>{PAGE}<path d="M9 13h6M9 17h4M9 9h3" /></>,
+  image: <><rect x="3" y="4" width="18" height="16" rx="2.5" /><circle cx="8.5" cy="9" r="1.5" /><path d="m4 17 4.5-4.5 3 3 3.5-3.5L20 16.5" /></>,
+  video: <><rect x="3" y="5" width="18" height="14" rx="2.5" /><path d="m10.5 9 5 3-5 3V9Z" /></>,
+  audio: <><path d="M9 17V5l8-2v12" /><ellipse cx="6" cy="17.5" rx="3" ry="2" /><ellipse cx="17" cy="15.5" rx="3" ry="2" /></>,
+  archive: <><path d="M4 9h16v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9Z" /><path d="M3 5a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v4H3V5Z" /><path d="M10 13h4" /></>,
+  code: <><path d="m8 8-4 4 4 4" /><path d="m16 8 4 4-4 4" /><path d="m13.5 5-3 14" /></>,
+  sheet: <><rect x="4" y="4" width="16" height="16" rx="2" /><path d="M4 10h16M4 15h16M10 4v16M15 4v16" /></>,
+  presentation: <><rect x="3" y="4" width="18" height="13" rx="2" /><path d="M12 17v3M9 20h6" /><path d="m7 13 3-3 2.5 2L17 8" /></>,
+  folder: <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z" />,
+  web: <><circle cx="12" cy="12" r="9" /><path d="M3 12h18" /><path d="M12 3c2.6 2.8 4 6.3 4 9s-1.4 6.2-4 9c-2.6-2.8-4-6.3-4-9s1.4-6.2 4-9Z" /></>,
+};
+
+function glyphFor(kind: ReferenceKind): Glyph {
+  if (kind === 'image' || kind === 'video' || kind === 'audio' || kind === 'archive' || kind === 'presentation' || kind === 'folder' || kind === 'web') return kind;
+  if (kind === 'excel') return 'sheet';
+  if (kind === 'python' || kind === 'code') return 'code';
+  return kind === 'document' ? 'document' : 'file';
+}
+
 export function ReferenceIcon({ kind, name = '', size = 22 }: { kind: ReferenceKind; name?: string; size?: number }) {
-  const [failed, setFailed] = useState(false);
   const sourceKind = iconName(name, kind);
-  useEffect(() => setFailed(false), [kind, name]);
-  const local = kind === 'github' ? '/icons/github.svg' : kind === 'python' ? '/icons/python.svg' : kind === 'excel' ? '/icons/excel-2025.svg' : sourceKind === 'markdown' ? '/icons/markdown.svg' : sourceKind === 'ruby' ? RUBY_ICON : sourceKind === 'text' ? TEXT_ICON : null;
-  const remote = !local && !['file', 'folder', 'web'].includes(kind) ? `https://cdn.jsdelivr.net/gh/vscode-icons/vscode-icons@master/icons/file_type_${sourceKind}.svg` : null;
-  const source = local ?? remote;
-  const basename = name.split(/[\\/]/).at(-1) ?? '';
-  const extension = basename.includes('.') ? basename.split('.').pop()?.slice(0, 4).toUpperCase() : sourceKind.slice(0, 4).toUpperCase();
-  return <span className={`reference-icon is-${kind}`} style={{ width: size, height: size }} aria-hidden data-icon-source={source && !failed ? sourceKind : 'fallback'}>
-    {source && !failed ? <img src={source} alt="" width={size} height={size} loading="lazy" draggable={false} onError={() => setFailed(true)} /> : <svg width={size} height={size} viewBox="0 0 24 24">
-      {kind === 'folder' ? <><path fill="#DCA44A" d="M2.5 6.5A2.5 2.5 0 0 1 5 4h4l2 2h8a2.5 2.5 0 0 1 2.5 2.5V9h-19Z" /><path fill="#F2C268" d="M2.5 8h19v10.5A2.5 2.5 0 0 1 19 21H5a2.5 2.5 0 0 1-2.5-2.5Z" /></>
-        : kind === 'web' ? <><circle cx="12" cy="12" r="9" fill="none" stroke="#738095" strokeWidth="1.8" /><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18" fill="none" stroke="#738095" strokeWidth="1.5" /></>
-          : <><path fill="#8B95A7" d="M5 2h9l5 5v15H5V2Zm8 2H7v16h10V8h-4V4Z" />{extension ? <text x="12" y="16.5" fill="#FFFFFF" fontSize={extension.length > 3 ? 5 : 6.5} fontWeight="700" fontFamily="Arial, sans-serif" textAnchor="middle">{extension}</text> : <path fill="#fff" d="M9 12h6v1.5H9V12Zm0 3h6v1.5H9V15Zm0-6h3v1.5H9V9Z" />}</>}
-    </svg>}
+  // Keep the existing test/inspection hook values stable across the icon refresh.
+  const iconSource = kind === 'file' || kind === 'folder' || kind === 'web' ? 'fallback' : kind === 'github' ? 'github' : sourceKind;
+  // Brand marks that are already clean, favicon-style assets stay as images.
+  const brand = kind === 'github' ? '/icons/github.svg' : sourceKind === 'markdown' ? '/icons/markdown.svg' : null;
+  return <span className={`reference-icon is-${kind}`} style={{ width: size, height: size }} aria-hidden data-icon-source={iconSource}>
+    {brand
+      ? <img src={brand} alt="" width={size} height={size} loading="lazy" draggable={false} />
+      : <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        {GLYPHS[glyphFor(kind)]}
+      </svg>}
   </span>;
 }

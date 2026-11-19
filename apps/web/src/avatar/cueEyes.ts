@@ -120,9 +120,10 @@ export function cueEyes(eyesPath: string, pupilsPath?: string, bodyPath?: string
       const lid = `M${x - w} ${y}q${w} ${ringRy * 0.85} ${w * 2} 0`;
       return { ring, oval: lid };
     }
-    // A clean dark oval, tall and narrow, centered in the ring (Cue pupil).
-    const ovalRx = ringRx * 0.46;
-    const ovalRy = ringRy * 0.6;
+    // A bold dark oval, tall and narrow, centered in the ring (Cue pupil).
+    // Sized to read clearly as an eye at small avatar sizes too.
+    const ovalRx = ringRx * 0.52;
+    const ovalRy = ringRy * 0.66;
     const oval = ovalPath(x, y, ovalRx, ovalRy);
     return { ring, oval };
   });

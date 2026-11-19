@@ -12,8 +12,6 @@ import { ConfigLayer } from './components/config/ConfigLayer';
 import { TasksView } from './components/config/TasksView';
 import { ConversationsView } from './components/ConversationsView';
 import { AccountView } from './components/AccountView';
-import { VoiceCallBar } from './components/VoiceCallBar';
-import { AgentBubble } from './components/AgentBubble';
 import { useConfigUI } from './configStore';
 import { mobilePreview, useMobileLayout } from './lib/mobileLayout';
 
@@ -76,8 +74,6 @@ function Shell() {
       {modal === 'create' && <CreateBotModal />}
       {modal === 'apps' && <ConnectAppsModal />}
       {viewerOpen && <ComputerViewer />}
-      <VoiceCallBar />
-      <AgentBubble />
       <ConfigLayer />
     </div>
   );

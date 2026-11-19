@@ -21,12 +21,9 @@ function svgFor(name, expression, size) {
   // Render the SAME unified Cue eye layer BotAvatar paints on top of the traced body.
   const cue = cueEyePaths(face.eyes, face.pupils, face.body);
   return `<svg width="${draw}" height="${draw}" viewBox="${FROSTLING_VIEWBOX}" style="overflow:visible" data-char="${name}" data-expr="${expression}">
-    <defs>
-      <clipPath id="${clip}"><path d="${face.silhouette}"/></clipPath>
-      <clipPath id="${clip}-cue"><path d="${cue.rings}"/></clipPath>
-    </defs>
-    <path class="body" d="${face.underlay}" fill="#fff" clip-path="url(#${clip}-cue)"/>
-    <path class="colored" d="${face.body}" fill="${fills[names.indexOf(name) % fills.length]}" fill-rule="evenodd"/>
+    <defs><clipPath id="${clip}"><path d="${face.silhouette}"/></clipPath></defs>
+    <path class="body" d="${face.underlay}" fill="#fff" clip-path="url(#${clip})"/>
+    <path class="colored" d="${face.silhouette}" fill="${fills[names.indexOf(name) % fills.length]}" fill-rule="evenodd"/>
     <path class="eyes" d="${cue.rings}" fill="#fff"/>
     <path class="pupils" d="${cue.ovals}" fill="#11162D" stroke="#11162D" stroke-width="${cue.open ? 0 : 1.6}" stroke-linecap="round"/>
   </svg>`;

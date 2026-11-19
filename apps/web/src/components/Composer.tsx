@@ -7,7 +7,6 @@ import { fileKind } from '../lib/references';
 import { Icon } from './Icon';
 import { ReferenceIcon } from './ReferenceIcon';
 import { Menu } from './Menu';
-import { isCallActive, useVoice } from '../voice/call';
 import { useDictation } from '../voice/dictation';
 import { PhoneShare } from './PhoneShare';
 
@@ -113,7 +112,6 @@ export function Composer({ bot, running, onSent }: { bot: Bot; running: boolean;
     });
   };
   const dictation = useDictation(insertText, setError, bot.voiceLanguage);
-  const inCall = useVoice((s) => isCallActive(s) && s.botId === bot.id);
   const hasContent = text.trim().length > 0 || attachments.length > 0;
   const multiline = text.includes('\n') || (ref.current?.scrollHeight ?? 0) > 30;
 
@@ -150,7 +148,7 @@ export function Composer({ bot, running, onSent }: { bot: Bot; running: boolean;
       <div className="composer__right">
         {hasContent ? <button type="button" className={`composer__cta${sending ? ' is-sending' : ''}`} onClick={send} disabled={sending || adding} aria-label={sending ? 'جارٍ إرسال الرسالة' : 'إرسال'} title="إرسال (Enter)"><Icon name="arrow_up" size={16} /></button>
           : running ? <button type="button" className="composer__cta" onClick={stop} aria-label="إيقاف" title="إيقاف"><Icon name="stop" size={14} /></button>
-            : <button type="button" className={`composer__btn${dictation.state === 'recording' ? ' is-recording' : dictation.state === 'transcribing' ? ' is-transcribing' : ''}${inCall ? ' is-in-call' : ''}`} aria-label={inCall ? 'المكالمة الصوتية نشطة' : dictation.state === 'recording' ? 'إيقاف الإملاء' : 'إملاء صوتي'} aria-pressed={dictation.state === 'recording'} title={dictation.state === 'recording' ? 'اترك الزر أو انقر للإيقاف · Escape للإلغاء' : dictation.state === 'transcribing' ? 'جارٍ تحويل الصوت إلى نص…' : 'اضغط مطولاً للإملاء أو انقر للبدء'} disabled={dictation.state === 'transcribing'} onPointerDown={dictation.onPointerDown} onPointerUp={dictation.onPointerUp} onKeyDown={dictation.onKeyDown} onContextMenu={(e) => e.preventDefault()}><Icon name="mic" opacity={0.56} /></button>}
+            : <button type="button" className={`composer__btn${dictation.state === 'recording' ? ' is-recording' : dictation.state === 'transcribing' ? ' is-transcribing' : ''}`} aria-label={dictation.state === 'recording' ? 'إيقاف الإملاء' : 'إملاء صوتي'} aria-pressed={dictation.state === 'recording'} title={dictation.state === 'recording' ? 'اترك الزر أو انقر للإيقاف · Escape للإلغاء' : dictation.state === 'transcribing' ? 'جارٍ تحويل الصوت إلى نص…' : 'اضغط مطولاً للإملاء أو انقر للبدء'} disabled={dictation.state === 'transcribing'} onPointerDown={dictation.onPointerDown} onPointerUp={dictation.onPointerUp} onKeyDown={dictation.onKeyDown} onContextMenu={(e) => e.preventDefault()}><Icon name="mic" opacity={0.56} /></button>}
       </div>
     </div>
     {sharing && <PhoneShare returnFocus={shareTriggerRef.current} onCapture={file => { setSharing(false); void chooseFiles([file]); }} onClose={() => setSharing(false)} />}

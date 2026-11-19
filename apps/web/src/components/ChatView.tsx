@@ -7,7 +7,7 @@ import { Composer } from './Composer';
 import { Icon } from './Icon';
 import { MobileBackButton } from './MobileBackButton';
 import { Transcript } from './Transcript';
-import { endCall, isCallActive, startCall, useVoice } from '../voice/call';
+
 
 export function ChatView() {
   const bot = useSelectedBot();
@@ -15,7 +15,6 @@ export function ChatView() {
   const live = useStore((s) => (bot ? s.live[bot.id] : undefined));
   const detailsOpen = useStore((s) => s.detailsOpen);
   const set = useStore((s) => s.set);
-  const inCall = useVoice((s) => isCallActive(s) && s.botId === bot?.id);
   const [sentSeq, setSentSeq] = useState<number | null>(null);
   const sentTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const seenRow = useRef('');
@@ -46,7 +45,6 @@ export function ChatView() {
           </button>
         </span>
         <div className="chat__header-right">
-          <button type="button" className={`icon-btn icon-btn--bordered chat__conversations${inCall ? ' is-in-call' : ''}`} onClick={() => { if (inCall) endCall(); else void startCall(bot.id); }} aria-label={inCall ? 'إنهاء المكالمة الصوتية' : `بدء مكالمة مع ${displayName(bot)}`} title={inCall ? 'إنهاء المكالمة' : 'مكالمة صوتية'}><Icon name="phone" size={16} opacity={0.72} /></button>
           {!detailsOpen && <button type="button" className="icon-btn icon-btn--bordered" onClick={() => set({ detailsOpen: true })} aria-label="عرض التفاصيل" title="عرض التفاصيل"><Icon name="sidebar" opacity={0.66} style={{ transform: 'scaleX(-1)' }} /></button>}
         </div>
       </header>
