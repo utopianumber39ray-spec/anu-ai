@@ -92,17 +92,27 @@ function dominantEyes(path: string): Box[] {
  *   give the true eye centres. When present we center a dark oval inside each
  *   white ring; when absent we draw a calm closed-lid arc instead.
  */
-export function cueEyes(eyesPath: string, pupilsPath?: string): EyeMark[] {
+export function cueEyes(eyesPath: string, pupilsPath?: string, bodyPath?: string): EyeMark[] {
   const open = !!pupilsPath;
   const eyes = open ? dominantEyes(pupilsPath) : dominantEyes(eyesPath);
+
+  // Normalize eye size against the BODY, not the wildly varying traced pupils.
+  // This keeps the Cue mark a consistent, calm size across every expression
+  // (wide-eyed / goofy would otherwise bulge over the whole face).
+  const body = bodyPath ? bbox(subpaths(bodyPath)[0] ?? bodyPath) : null;
+  const bodyW = body?.w ?? 120;
+  const bodyH = body?.h ?? 120;
+  // Target ring radii as a fraction of the body, with sane min/max clamps.
+  const targetRx = Math.min(Math.max(bodyW * 0.085, 4), 13);
+  const targetRy = Math.min(Math.max(bodyH * 0.105, 5), 16);
 
   return eyes.map((box) => {
     const x = cx(box);
     const y = cy(box);
-    // White ring: a clean filled oval slightly larger than the traced eye so it
-    // covers the speckled evenodd mesh underneath.
-    const ringRx = (box.w / 2) * 1.12;
-    const ringRy = (box.h / 2) * 1.12;
+    // Blend the traced socket size toward the normalized target so placement and
+    // a hint of each expression's openness remain, but nothing bulges.
+    const ringRx = Math.min((box.w / 2) * 0.7 + targetRx * 0.3, targetRx * 1.25);
+    const ringRy = Math.min((box.h / 2) * 0.7 + targetRy * 0.3, targetRy * 1.25);
     const ring = ovalPath(x, y, ringRx, ringRy);
     if (!open) {
       // Closed eye: a gentle downward lid arc (no pupil).
@@ -111,16 +121,16 @@ export function cueEyes(eyesPath: string, pupilsPath?: string): EyeMark[] {
       return { ring, oval: lid };
     }
     // A clean dark oval, tall and narrow, centered in the ring (Cue pupil).
-    const ovalRx = ringRx * 0.4;
-    const ovalRy = ringRy * 0.58;
+    const ovalRx = ringRx * 0.46;
+    const ovalRy = ringRy * 0.6;
     const oval = ovalPath(x, y, ovalRx, ovalRy);
     return { ring, oval };
   });
 }
 
 /** Convenience: joined ring paths + joined oval paths for a whole face. */
-export function cueEyePaths(eyesPath: string, pupilsPath?: string): { rings: string; ovals: string; open: boolean } {
-  const marks = cueEyes(eyesPath, pupilsPath);
+export function cueEyePaths(eyesPath: string, pupilsPath?: string, bodyPath?: string): { rings: string; ovals: string; open: boolean } {
+  const marks = cueEyes(eyesPath, pupilsPath, bodyPath);
   return {
     rings: marks.map((m) => m.ring).join(''),
     ovals: marks.map((m) => m.oval).join(''),

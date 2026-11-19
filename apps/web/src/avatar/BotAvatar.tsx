@@ -93,7 +93,7 @@ function useFaceCrossfade(target: AvatarExpression) {
 /** One fully traced face; two of these are stacked and crossfaded in the parent SVG. */
 function FaceArt({ face, clipId, fill, px, ring }: { face: FrostlingFace; clipId: string; fill: string; px: number; ring?: boolean }) {
   // Unified Cue eyes: a dark oval inside a white ring, fitted to the traced sockets.
-  const cue = cueEyePaths(face.eyes, face.pupils);
+  const cue = cueEyePaths(face.eyes, face.pupils, face.body);
   return <>
     <defs><clipPath id={clipId}><path d={face.silhouette} /></clipPath></defs>
     {ring && <path d={face.body} fill="#1C1C1C3D" stroke="#1C1C1C3D" strokeWidth={px * 2 * 3.4} strokeLinejoin="round" />}

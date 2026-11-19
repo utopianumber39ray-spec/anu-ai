@@ -19,7 +19,7 @@ function svgFor(name, expression, size) {
   const draw = size * 55.2 / 36;
   const clip = `clip-${name}-${expression}`;
   // Render the SAME unified Cue eye layer BotAvatar paints on top of the traced body.
-  const cue = cueEyePaths(face.eyes, face.pupils);
+  const cue = cueEyePaths(face.eyes, face.pupils, face.body);
   return `<svg width="${draw}" height="${draw}" viewBox="${FROSTLING_VIEWBOX}" style="overflow:visible" data-char="${name}" data-expr="${expression}">
     <defs><clipPath id="${clip}"><path d="${face.silhouette}"/></clipPath></defs>
     <path class="body" d="${face.underlay}" fill="#fff" clip-path="url(#${clip})"/>
