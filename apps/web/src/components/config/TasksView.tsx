@@ -75,7 +75,7 @@ function useTasks(): Task[] | null {
   const [tasks, setTasks] = useState<Task[] | null>(null);
   useEffect(() => {
     let alive = true;
-    configApi.tasks().then(result => { if (alive) setTasks(result.tasks); }).catch(() => { if (alive) setTasks([]); });
+    configApi.goals().then(result => { if (alive) setTasks(result.tasks); }).catch(() => { if (alive) setTasks([]); });
     return () => { alive = false; };
   }, [version]);
   return tasks;
@@ -106,9 +106,9 @@ export function TasksView() {
     <header className="tasks-view__header"><button type="button" className="tasks-view__back icon-btn icon-btn--bordered" onClick={() => { useConfigUI.getState().setView('chat'); useStore.getState().closeMobileChat(); }} aria-label="العودة إلى البوتات" title="العودة إلى البوتات"><Icon name="arrow_right" size={19} /></button><div className="segmented" role="tablist" aria-label="تصفية المهام">{([['open', `قيد التنفيذ${counts.open ? ` ${counts.open}` : ''}`], ['done', 'المكتملة'], ['all', 'الكل']] as [Filter, string][]).map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={filter === id} className={filter === id ? 'is-active' : ''} onClick={() => setFilter(id)}>{label}</button>)}</div><div className="tasks-view__title"><Glyph name="bell" size={18} /> المهام</div></header>
     <div className="tasks-view__scroll"><div className="tasks-view__inner">
       <section className="routine-manager" aria-label="المهام المجدولة"><div className="cfg-page__head"><div><div className="cfg-page__title">المهام المجدولة</div><div className="cfg-page__sub">اطلب الجدولة من الوكيل في المحادثة؛ تظهر هنا مواعيدها واستمراريتها.</div></div></div>{routines === null ? <div className="cfg-empty">جارٍ تحميل المهام المجدولة…</div> : routines.length > 0 ? <div className="task-list">{routines.map(routine => <RoutineRow key={routine.id} routine={routine} bot={byId.get(routine.botId)} />)}</div> : <div className="cfg-empty">لا توجد مهام مجدولة. اطلب من وكيلك مثلاً: «ذكّرني بهذا كل يوم الساعة 9».</div>}</section>
-      <section className="tasks-activity" aria-label="مهام المحادثة">
-        <div className="cfg-page__head"><div><div className="cfg-page__title">مهام المحادثة</div><div className="cfg-page__sub">ما ينفّذه الوكلاء الآن وما اكتمل من مهام داخل محادثاتهم.</div></div></div>
-        {tasks === null ? <div className="cfg-empty">جارٍ التحميل…</div> : shown.length === 0 ? <div className="tasks-empty"><Glyph name="bell" size={28} opacity={0.35} /><div className="tasks-empty__title">{filter === 'done' ? 'لا توجد مهام مكتملة بعد' : 'لا توجد مهام قيد التنفيذ'}</div><div className="tasks-empty__sub">اطلب المهمة من الوكيل في المحادثة. يظهر هنا ما انتهى منه وما يزال يعمل عليه.</div></div> : <div className="task-list">{shown.map(task => <TaskRow key={task.id} task={task} bot={byId.get(task.botId)} />)}</div>}
+      <section className="tasks-activity" aria-label="الأهداف المستمرة">
+        <div className="cfg-page__head"><div><div className="cfg-page__title">الأهداف المستمرة</div><div className="cfg-page__sub">أهداف تتابعها الوكلاء حتى الإنجاز، لا رسائل المحادثة العادية.</div></div></div>
+        {tasks === null ? <div className="cfg-empty">جارٍ التحميل…</div> : shown.length === 0 ? <div className="tasks-empty"><Glyph name="bell" size={28} opacity={0.35} /><div className="tasks-empty__title">{filter === 'done' ? 'لا توجد أهداف مكتملة بعد' : 'لا توجد أهداف قيد التنفيذ'}</div><div className="tasks-empty__sub">ابدأ بهدف واضح: /goal @ ثم اختر الوكيل واكتب ما تريد إنجازه.</div></div> : <div className="task-list">{shown.map(task => <TaskRow key={task.id} task={task} bot={byId.get(task.botId)} />)}</div>}
       </section>
     </div></div>
   </main>;

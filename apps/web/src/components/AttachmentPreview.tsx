@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon } from './Icon';
 import { ReferenceIcon } from './ReferenceIcon';
@@ -18,17 +18,29 @@ const fileSize = (size?: number) => size === undefined ? '' : size < 1024 ? `${s
 export function AttachmentPreview({ file, onClose }: { file: PreviewFile; onClose: () => void }) {
   const [content, setContent] = useState<Content>({ kind: 'loading' });
   const [expanded, setExpanded] = useState(false);
-  const [more, setMore] = useState(false);
+  const [closing, setClosing] = useState(false);
+  const closingRef = useRef(false);
+  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const kind = fileKind(file.name, file.mimeType);
   const panelRef = useRef<HTMLDivElement>(null);
   const previousFocus = useRef<HTMLElement | null>(document.activeElement as HTMLElement | null);
   const downloadUrl = file.url ?? `/api/artifacts/${file.id}/download`;
   const url = `${downloadUrl}${downloadUrl.includes('?') ? '&' : '?'}inline=1`;
   const onCloseRef = useRef(onClose);
   useEffect(() => { onCloseRef.current = onClose; }, [onClose]);
-  const close = useCallback(() => onCloseRef.current(), []);
+  const close = useCallback(() => {
+    if (closingRef.current) return;
+    closingRef.current = true;
+    setClosing(true);
+    closeTimer.current = setTimeout(() => onCloseRef.current(), 180);
+  }, []);
+  useEffect(() => () => { if (closeTimer.current) clearTimeout(closeTimer.current); }, []);
+  useLayoutEffect(() => () => {
+    if (previousFocus.current?.isConnected) previousFocus.current.focus({ preventScroll: true });
+  }, []);
   useEffect(() => {
     const key = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') { event.preventDefault(); if (more) setMore(false); else close(); return; }
+      if (event.key === 'Escape') { event.preventDefault(); close(); return; }
       if (event.key !== 'Tab') return;
       const controls = [...(panelRef.current?.querySelectorAll<HTMLElement>('button, a[href], audio, video, iframe') ?? [])];
       const first = controls[0], last = controls.at(-1);
@@ -36,12 +48,12 @@ export function AttachmentPreview({ file, onClose }: { file: PreviewFile; onClos
       else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
     };
     window.addEventListener('keydown', key);
-    return () => { window.removeEventListener('keydown', key); previousFocus.current?.focus?.(); };
-  }, [close, more]);
+    return () => { window.removeEventListener('keydown', key); };
+  }, [close]);
   useEffect(() => {
     let alive = true;
     setContent({ kind: 'loading' });
-    const mediaKind = file.mimeType.startsWith('image/') ? 'image' : file.mimeType.startsWith('video/') ? 'video' : file.mimeType.startsWith('audio/') ? 'audio' : file.mimeType === 'application/pdf' ? 'pdf' : null;
+    const mediaKind = kind === 'image' || kind === 'video' || kind === 'audio' ? kind : file.mimeType === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf') ? 'pdf' : null;
     if (mediaKind) {
       setContent({ kind: mediaKind, url });
       return () => { alive = false; };
@@ -56,19 +68,20 @@ export function AttachmentPreview({ file, onClose }: { file: PreviewFile; onClos
       if (alive) setContent({ kind: 'text', text: text.slice(0, 500_000) });
     }).catch(error => { if (alive) setContent({ kind: 'error', message: error.message }); });
     return () => { alive = false; };
-  }, [file.id, file.mimeType, url]);
+  }, [file.id, file.mimeType, url, kind]);
   const mediaError = () => setContent({ kind: 'error', message: 'تعذر تشغيل الوسائط. يمكنك تنزيل الملف وفتحه على جهازك.' });
   const details = [fileType(file), fileSize(file.size)].filter(Boolean).join(' · ');
-  return createPortal(<div className={`artifact-preview${expanded ? ' is-expanded' : ''}`} role="dialog" aria-modal="true" aria-label={`معاينة ${file.name}`}>
+  const compact = kind === 'image' || (!canReadText(file) && kind !== 'video' && kind !== 'audio' && !/\.pdf$/i.test(file.name) && file.mimeType !== 'application/pdf');
+  return createPortal(<div className={`artifact-preview${expanded ? ' is-expanded' : ''}${closing ? ' is-closing' : ''}${compact ? ' is-compact' : ''}`} role="dialog" aria-modal="true" aria-label={`معاينة ${file.name}`}>
     <div className="modal-scrim" onMouseDown={close} />
     <div ref={panelRef} className="artifact-preview__panel">
       <header className="artifact-preview__header">
-        <span className="artifact-preview__file-icon"><ReferenceIcon kind={fileKind(file.name, file.mimeType)} name={file.name} size={32} /></span>
+        <span className="artifact-preview__file-icon"><ReferenceIcon kind={kind} name={file.name} size={24} /></span>
         <div className="artifact-preview__title"><b dir="auto">{file.name}</b><small>{details}</small></div>
         <div className="artifact-preview__actions">
           <a className="icon-btn icon-btn--plain" href={downloadUrl} download={file.name} aria-label={`تنزيل ${file.name}`} title="تنزيل"><Icon name="arrow_down" size={17} /></a>
-          <span className="artifact-preview__more"><button type="button" className="icon-btn icon-btn--plain" onClick={() => setMore(value => !value)} aria-label="المزيد من خيارات الملف" aria-expanded={more}><Icon name="more" size={17} /></button>{more && <span className="artifact-preview__menu" role="menu"><a href={url} target="_blank" rel="noreferrer noopener" role="menuitem" onClick={() => setMore(false)}>فتح في تبويب جديد</a><a href={downloadUrl} download={file.name} role="menuitem" onClick={() => setMore(false)}>تنزيل الملف</a></span>}</span>
-          <button type="button" className="icon-btn icon-btn--plain artifact-preview__expand" onClick={() => setExpanded(value => !value)} aria-label={expanded ? 'تصغير المعاينة' : 'توسيع المعاينة'} aria-pressed={expanded}><Icon name="expand" size={17} /></button>
+          <a className="icon-btn icon-btn--plain" href={url} target="_blank" rel="noreferrer noopener" aria-label={`فتح ${file.name} في تبويب جديد`} title="فتح في تبويب جديد"><Icon name="external_link" size={17} /></a>
+          <button type="button" className="icon-btn icon-btn--plain artifact-preview__expand" disabled={compact} aria-disabled={compact} title={compact ? 'المعاينة بحجم مناسب بالفعل' : undefined} onClick={() => setExpanded(value => !value)} aria-label={expanded ? 'تصغير المعاينة' : 'توسيع المعاينة'} aria-pressed={expanded}><Icon name="expand" size={17} /></button>
           <button type="button" className="icon-btn icon-btn--plain" onClick={close} aria-label="إغلاق المعاينة" autoFocus><Icon name="close" size={17} /></button>
         </div>
       </header>
@@ -80,7 +93,7 @@ export function AttachmentPreview({ file, onClose }: { file: PreviewFile; onClos
         {content.kind === 'audio' && <div className="artifact-preview__player"><ReferenceIcon kind="audio" name={file.name} size={36} /><b>{file.name}</b><audio src={content.url} controls preload="metadata" aria-label={`تشغيل ${file.name}`} onError={mediaError} /></div>}
         {content.kind === 'pdf' && <iframe src={content.url} title={file.name} />}
         {content.kind === 'text' && <pre className="artifact-preview__code" dir="auto" aria-label={`محتوى ${file.name}`}>{content.text}</pre>}
-        {content.kind === 'other' && <div className="artifact-preview__empty"><ReferenceIcon kind={fileKind(file.name, file.mimeType)} name={file.name} size={32} /><b>لا تتوفر معاينة مدمجة لهذا النوع</b><span>نزّل الملف لفتحه بالتطبيق المناسب.</span><a className="btn btn--primary" href={downloadUrl} download={file.name}>تنزيل الملف</a></div>}
+        {content.kind === 'other' && <div className="artifact-preview__empty"><ReferenceIcon kind={kind} name={file.name} size={64} /><b>لا تتوفر معاينة مدمجة لهذا النوع</b><span>نزّل الملف لفتحه بالتطبيق المناسب.</span><a className="btn btn--primary" href={downloadUrl} download={file.name}>تنزيل الملف</a></div>}
       </div>
     </div>
   </div>, document.body);

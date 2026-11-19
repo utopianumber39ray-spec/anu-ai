@@ -415,7 +415,10 @@ export function registerWebRoutes(app: FastifyInstance, store: Store, harness: H
     return deleteRoutine(store, request.userId, param(request, 'routineId')) ? { ok: true } : reply.code(404).send({ error: 'Routine not found' });
   });
 
-  app.get('/api/tasks', secured, async request => ({ tasks: store.tasks(request.userId).map(webTask) }));
+  app.get('/api/tasks', secured, async request => {
+    const goalsOnly = (request.query as { mode?: string }).mode === 'goal';
+    return { tasks: store.tasks(request.userId).filter(task => !goalsOnly || task.mode === 'goal').map(webTask) };
+  });
   app.post('/api/tasks/:taskId/stop', secured, async (request, reply) => {
     const task = store.task(request.userId, param(request, 'taskId'));
     if (!task) return reply.code(404).send({ error: 'Task not found' });

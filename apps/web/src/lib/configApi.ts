@@ -53,6 +53,7 @@ export const configApi = {
   deleteRoutine: (id: string) => req<{ ok: true }>('DELETE', `/routines/${id}`),
 
   tasks: () => req<{ tasks: Task[] }>('GET', '/tasks'),
+  goals: () => req<{ tasks: Task[] }>('GET', '/tasks?mode=goal'),
   botTasks: (botId: string) => req<{ tasks: Task[] }>('GET', `/bots/${botId}/tasks`),
 
   files: (botId: string, path = '', wake = false) => req<LibraryListing>('GET', `/bots/${botId}/files?path=${encodeURIComponent(path)}${wake ? '&wake=1' : ''}`),

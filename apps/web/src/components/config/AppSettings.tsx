@@ -54,7 +54,7 @@ export function AppSettings() {
       <div className="app-settings__sheet">
         {menu ? <div className="app-settings__simple-menu">
           <header className="app-settings__simple-header"><h1>الإعدادات</h1><button type="button" className="app-settings__back" onClick={close} aria-label="العودة إلى البوتات" title="العودة إلى البوتات"><Glyph name="arrow_right" size={18} /></button></header>
-          <div className="app-settings__simple-list">{SECTIONS.map((item) => <button key={item.id} type="button" className="app-settings__simple-item" onClick={() => open(item.id)}><span className={`app-settings__simple-icon is-${item.id}`}><Glyph name={item.id === 'general' ? 'gear' : item.id === 'apps' ? 'spark' : 'doc'} size={20} /></span><span>{item.label}</span><Icon name="chev_right" size={16} opacity={0.48} /></button>)}</div>
+          <div className="app-settings__simple-list">{SECTIONS.map((item) => <button key={item.id} type="button" className="app-settings__simple-item" onClick={() => open(item.id)}><span>{item.label}</span><Icon name="chev_right" size={16} opacity={0.48} /></button>)}</div>
         </div> : <div className="app-settings__main">
           <button type="button" className="app-settings__back app-settings__section-back" onClick={() => open('menu')} aria-label="العودة إلى الإعدادات" title="العودة إلى الإعدادات"><Glyph name="arrow_right" size={18} /></button>
           <div className="app-settings__page" key={section}>{section === 'general' && <GeneralSection />}{section === 'apps' && <AppsSection />}{section === 'account' && <AccountSection />}</div>
@@ -88,5 +88,5 @@ function AccountSection() {
   const user = useStore((s) => s.user);
   const [busy, setBusy] = useState(false);
   const initials = (user?.name ?? user?.email ?? '؟').trim().split(/\s+/).map((p) => p[0]).slice(0, 2).join('').toUpperCase();
-  return <><PageHead title="الحساب" /><section className="cfg-section"><div className="cfg-card"><div className="cfg-row"><span className="account__initials">{initials}</span><div className="cfg-row__text"><div className="cfg-row__title">{user?.name}</div><div className="cfg-row__sub">{user?.email}</div></div><button type="button" className="cfg-btn cfg-btn--secondary" disabled={busy} onClick={async () => { setBusy(true); await configApi.logout().catch(() => {}); location.reload(); }}>{busy ? 'جارٍ تسجيل الخروج…' : 'تسجيل الخروج'}</button></div></div></section></>;
+  return <><PageHead title="الحساب" /><section className="cfg-section"><div className="cfg-card"><div className="cfg-row app-settings__account-row"><span className="account__initials">{initials}</span><div className="cfg-row__text"><div className="cfg-row__title">{user?.name}</div><div className="cfg-row__sub">{user?.email}</div></div></div></div><div className="app-settings__logout-row"><button type="button" className="cfg-btn cfg-btn--secondary app-settings__logout" disabled={busy} onClick={async () => { setBusy(true); await configApi.logout().catch(() => {}); location.reload(); }}>{busy ? 'جارٍ تسجيل الخروج…' : 'تسجيل الخروج'}</button></div></section></>;
 }

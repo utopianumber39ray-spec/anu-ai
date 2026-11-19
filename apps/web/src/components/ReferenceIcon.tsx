@@ -1,6 +1,7 @@
 import { fileIconManifest as manifest, iconName } from '../lib/fileIcons';
 import { materialIconAssets as assets } from 'virtual:material-icon-assets';
 import type { ReferenceKind } from '../lib/references';
+import microsoftWordUrl from '../assets/microsoft-word.svg?url';
 
 export { iconName };
 
@@ -23,9 +24,10 @@ const SYSTEM_GLYPHS = {
 export function ReferenceIcon({ kind, name = '', size = 22 }: { kind: ReferenceKind; name?: string; size?: number }) {
   const source = iconName(name, kind);
   const url = iconUrl(source);
+  const microsoftWord = source === 'word';
   const iconSource = kind === 'file' && source === 'file' ? 'fallback' : source;
-  return <span className={`reference-icon is-${kind}`} style={{ width: size, height: size }} aria-hidden data-icon-source={iconSource} data-icon-set={url ? 'material-icon-theme' : 'system'}>
-    {url ? <img src={url} alt="" width={size} height={size} loading="eager" draggable={false} />
+  return <span className={`reference-icon is-${kind}`} style={{ width: size, height: size }} aria-hidden data-icon-source={iconSource} data-icon-set={microsoftWord ? 'microsoft-fluent' : url ? 'material-icon-theme' : 'system'}>
+    {url ? <img src={microsoftWord ? microsoftWordUrl : url} alt="" width={size} height={size} loading="eager" draggable={false} />
       : <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
         {kind === 'github' ? SYSTEM_GLYPHS.github : kind === 'web' ? SYSTEM_GLYPHS.web : <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5ZM14 3v5h5" />}
       </svg>}

@@ -60,8 +60,10 @@ try {
   const oldTask = store.createTask(userId, bot.id, 'المحادثة القديمة التي لا يجب فتحها');
   store.updateTask(oldTask.id, 'completed', 'اكتمل', 100, 'نتيجة قديمة');
   store.selectConversation(userId, bot.id, current.id);
-  const task = store.createTask(userId, bot.id, 'تلخيص تقرير المبيعات');
+  const task = store.createTask(userId, bot.id, 'تلخيص تقرير المبيعات', [], current.id, 'goal');
   store.updateTask(task.id, 'completed', 'اكتمل العمل', 100, 'الناتج **24** مع [مصدر](https://example.com/report)');
+  const ordinaryTask = store.createTask(userId, bot.id, 'رسالة عادية لا تظهر في الإشعارات', [], current.id);
+  store.updateTask(ordinaryTask.id, 'completed', 'اكتمل العمل', 100, 'رد عادي');
   store.addMessage(userId, bot.id, task.id, 'agent', 'الناتج **24**', current.id, null, [{ url: 'https://example.com/report', title: 'تقرير موثق' }]);
   const routine = createRoutine(store, userId, bot.id, { name: 'موجز الصباح', prompt: 'لخص أخبار التقنية', schedule: 'daily', time: '09:00', timezone: 'UTC' });
   await page.reload({ waitUntil: 'networkidle' });
@@ -122,6 +124,7 @@ try {
 
   await page.getByRole('button', { name: 'الإشعارات', exact: true }).click();
   await page.getByRole('tab', { name: 'الكل', exact: true }).click();
+  assert.equal(await page.locator('.task-row').filter({ hasText: 'رسالة عادية لا تظهر في الإشعارات' }).count(), 0, 'Ordinary conversation tasks stay out of notifications');
   const taskRow = page.locator('.task-row').filter({ hasText: 'تلخيص تقرير المبيعات' });
   assert.ok((await taskRow.textContent()).includes('الناتج 24 مع مصدر'));
   assert.equal((await taskRow.textContent()).includes('**'), false);

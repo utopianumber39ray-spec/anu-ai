@@ -88,8 +88,9 @@ try {
 
   const tasks = await call(`/api/bots/${botId}/tasks`);
   assert.ok(tasks.data.tasks.some(task => task.state === 'done'));
+  assert.deepEqual((await call('/api/tasks?mode=goal')).data.tasks, [], 'Ordinary messages never become goal notifications');
   const userId = (await call('/api/auth/me')).data.user.id;
-  const calculationTask = store.tasks(userId).find(task => task.agentId === botId && task.status === 'completed');
+  const calculationTask = store.tasks(userId).find(task => task.agentId === botId && task.status === 'completed' && task.goal.includes('احسب'));
   assert.ok(calculationTask);
   const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64');
   store.addArtifact(userId, calculationTask.id, 'agent-output.png', 'image/png', png.toString('base64'), 'output', 'base64');
@@ -104,6 +105,7 @@ try {
   assert.equal(goal.status, 201);
   assert.equal(goal.data.task.mode, 'goal');
   assert.equal(goal.data.task.maxGoalAttempts, 12);
+  assert.ok((await call('/api/tasks?mode=goal')).data.tasks.every(task => task.mode === 'goal'));
   const skill = await call(`/api/bots/${botId}/skills`, { method: 'POST', body: { name: 'Short answers', description: 'Concise', body: 'Answer in one sentence.' } });
   assert.equal(skill.status, 201);
   const settings = await call(`/api/bots/${botId}/settings`);

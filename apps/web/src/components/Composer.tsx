@@ -16,6 +16,15 @@ const MAX_TOTAL_BYTES = 25 * 1024 * 1024;
 const drafts = new Map<string, string>();
 interface PendingAttachment extends AttachmentInput { id: string; size: number; previewUrl?: string }
 
+/** An explicit goal may target another bot with @name; regular messages never route. */
+export function goalMention(text: string, bots: Bot[]): { goal: string; bot?: Bot } {
+  const match = /^\/goal\s+@(\S+)(?:\s+([\s\S]*))?$/.exec(text.trim());
+  if (!match) return { goal: text };
+  const name = match[1].replace(/[،,:؛]+$/g, '').toLocaleLowerCase();
+  const bot = bots.find(candidate => candidate.name.toLocaleLowerCase() === name || candidate.label?.toLocaleLowerCase() === name);
+  return bot ? { goal: `/goal ${match[2] ?? ''}`.trim(), bot } : { goal: text };
+}
+
 function fileSize(size: number) {
   return size < 1024 ? `${size} بايت` : size < 1024 * 1024 ? `${Math.ceil(size / 1024)} ك.ب` : `${(size / 1024 / 1024).toFixed(1)} م.ب`;
 }
@@ -38,6 +47,9 @@ export function Composer({ bot, running, onSent }: { bot: Bot; running: boolean;
   const [adding, setAdding] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [menu, setMenu] = useState(false);
+  const [mention, setMention] = useState(false);
+  const [mentionIndex, setMentionIndex] = useState(0);
+  const bots = useStore(s => s.bots);
   const ref = useRef<HTMLTextAreaElement>(null);
   const filesRef = useRef<HTMLInputElement>(null);
   const photosRef = useRef<HTMLInputElement>(null);
@@ -50,7 +62,7 @@ export function Composer({ bot, running, onSent }: { bot: Bot; running: boolean;
   useEffect(() => { attachmentsRef.current = attachments; }, [attachments]);
   useEffect(() => {
     for (const file of attachmentsRef.current) if (file.previewUrl) URL.revokeObjectURL(file.previewUrl);
-    setText(drafts.get(bot.id) ?? ''); setAttachments([]); setRemoving(new Set()); setError(null); setMenu(false); setReplyTo(null); ref.current?.focus();
+    setText(drafts.get(bot.id) ?? ''); setAttachments([]); setRemoving(new Set()); setError(null); setMenu(false); setMention(false); setReplyTo(null); ref.current?.focus();
   }, [bot.id, setReplyTo]);
   useEffect(() => () => {
     for (const file of attachmentsRef.current) if (file.previewUrl) URL.revokeObjectURL(file.previewUrl);
@@ -98,11 +110,16 @@ export function Composer({ bot, running, onSent }: { bot: Bot; running: boolean;
     const outgoing = attachments.map(({ name, mimeType, base64 }) => ({ name, mimeType, base64 }));
     setSending(true); setError(null);
     try {
-      const { row } = await api.send(bot.id, value, outgoing, replyTo?.id);
-      upsertRows(bot.id, row.generation, [row]);
+      const target = goalMention(value, bots);
+      if (value.startsWith('/goal @') && !target.bot) throw new Error('اختر وكيلاً من قائمة @ بعد /goal');
+      if (target.goal === '/goal') throw new Error('اكتب الهدف بعد اختيار الوكيل');
+      const botId = target.bot?.id ?? bot.id;
+      const { row } = await api.send(botId, target.goal, outgoing, target.bot ? undefined : replyTo?.id);
+      upsertRows(botId, row.generation, [row]);
+      if (target.bot) { useStore.getState().selectBot(botId); useStore.getState().openMobileChat(); }
       onSent?.(row.seq);
       for (const file of attachments) if (file.previewUrl) URL.revokeObjectURL(file.previewUrl);
-      setText(''); setAttachments([]); drafts.delete(bot.id); setReplyTo(null); setReplyClosing(false);
+      setText(''); setAttachments([]); setMention(false); drafts.delete(bot.id); setReplyTo(null); setReplyClosing(false);
     } catch (e) { setError((e as Error).message || 'تعذر إرسال الرسالة'); }
     finally { setSending(false); ref.current?.focus(); }
   };
@@ -123,6 +140,13 @@ export function Composer({ bot, running, onSent }: { bot: Bot; running: boolean;
   const dictation = useDictation(insertText, setError, bot.voiceLanguage);
   const hasContent = text.trim().length > 0 || attachments.length > 0;
   const multiline = text.includes('\n') || (ref.current?.scrollHeight ?? 0) > 30;
+  const mentionMatch = /^\/goal\s+@([^\s@]*)$/.exec(text);
+  const mentionOptions = mention && mentionMatch ? bots.filter(candidate => `${candidate.name} ${candidate.label ?? ''}`.toLocaleLowerCase().includes(mentionMatch[1].toLocaleLowerCase())).slice(0, 5) : [];
+  const chooseBot = (selected: Bot) => {
+    setText(`/goal @${selected.name} `);
+    setMention(false);
+    ref.current?.focus();
+  };
 
   return <div className="composer-area">
     {error && <div className="composer__error" role="alert">{error} <button type="button" className="link-btn" onClick={() => setError(null)}>إغلاق</button></div>}
@@ -131,8 +155,15 @@ export function Composer({ bot, running, onSent }: { bot: Bot; running: boolean;
       <span className="composer__reply-body"><span className="composer__reply-author">{replyTo.role === 'user' ? 'أنت' : bot.name}</span><span className="composer__reply-text">{replyTo.text}</span></span>
       <Icon name="reply" size={14} opacity={0.7} />
     </div>}
+    {mentionOptions.length > 0 && <div id="goal-agent-mentions" className="composer__mentions" role="listbox" aria-label="اختر وكيل الهدف">{mentionOptions.map(candidate => <button key={candidate.id} type="button" role="option" aria-selected="false" onClick={() => chooseBot(candidate)} onKeyDown={(event) => {
+      if (['ArrowDown', 'ArrowUp', 'Enter', 'Escape'].includes(event.key)) event.preventDefault();
+      if (event.key === 'ArrowDown') { const index = (mentionOptions.indexOf(candidate) + 1) % mentionOptions.length; setMentionIndex(index); event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('button')[index]?.focus(); }
+      if (event.key === 'ArrowUp') { const index = (mentionOptions.indexOf(candidate) + mentionOptions.length - 1) % mentionOptions.length; setMentionIndex(index); event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('button')[index]?.focus(); }
+      if (event.key === 'Enter') chooseBot(candidate);
+      if (event.key === 'Escape') { setMention(false); ref.current?.focus(); }
+    }}><span>@{candidate.name}</span><small>هدف مستمر</small></button>)}</div>}
     {attachments.length > 0 && <div className="composer__attachments" aria-label="المرفقات">{attachments.map((file) => <div key={file.id} className={`composer-attachment${removing.has(file.id) ? ' is-removing' : ''}`}>
-      {file.mimeType.startsWith('image/') ? <img src={file.previewUrl ?? `data:${file.mimeType};base64,${file.base64}`} alt="" /> : <ReferenceIcon kind={fileKind(file.name, file.mimeType)} name={file.name} size={22} />}
+      {file.mimeType.startsWith('image/') ? <img src={file.previewUrl ?? `data:${file.mimeType};base64,${file.base64}`} alt="" /> : <ReferenceIcon kind={fileKind(file.name, file.mimeType)} name={file.name} size={32} />}
       <span className="composer-attachment__text"><span>{file.name}</span><small>{fileSize(file.size)}</small></span>
       <button type="button" className="icon-btn icon-btn--plain" onClick={() => { setRemoving((current) => new Set(current).add(file.id)); window.setTimeout(() => { if (file.previewUrl) URL.revokeObjectURL(file.previewUrl); setAttachments((current) => current.filter((item) => item.id !== file.id)); }, 180); }} aria-label={`إزالة ${file.name}`} disabled={sending}><Icon name="close" size={12} /></button>
     </div>)}</div>}
@@ -149,9 +180,16 @@ export function Composer({ bot, running, onSent }: { bot: Bot; running: boolean;
             { label: 'التقاط صورة', icon: <Icon name="camera" size={17} />, onSelect: () => cameraRef.current?.click() },
           ]} />}
         </span>
-        <textarea ref={ref} className="composer__input" rows={1} value={text} dir="auto" placeholder={adding ? 'جارٍ إضافة المرفقات…' : `راسل ${displayName(bot)}`} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => {
+        <textarea ref={ref} className="composer__input" rows={1} value={text} dir="auto" placeholder={adding ? 'جارٍ إضافة المرفقات…' : `راسل ${displayName(bot)}`} onChange={(e) => { setText(e.target.value); setMention(/^\/goal\s+@[^\s@]*$/.test(e.target.value)); setMentionIndex(0); }} onKeyDown={(e) => {
+          if (e.key === 'Escape' && mention) { e.preventDefault(); setMention(false); return; }
+          if (mentionOptions.length && ['ArrowDown', 'ArrowUp', 'Tab', 'Enter'].includes(e.key)) {
+            e.preventDefault();
+            if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { setMentionIndex(0); ref.current?.closest('.composer-area')?.querySelector<HTMLButtonElement>('.composer__mentions button')?.focus(); }
+            else if (e.key === 'Tab' || e.key === 'Enter') chooseBot(mentionOptions[mentionIndex] ?? mentionOptions[0]);
+            return;
+          }
           if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(); }
-        }} aria-label={`راسل ${bot.name}`} />
+        }} aria-label={`راسل ${bot.name}`} role={mentionOptions.length ? 'combobox' : undefined} aria-autocomplete={mentionOptions.length ? 'list' : undefined} aria-controls={mentionOptions.length ? 'goal-agent-mentions' : undefined} aria-expanded={mentionOptions.length ? true : undefined} />
       </div>
       <div className="composer__right">
         {hasContent ? <button type="button" className={`composer__cta${sending ? ' is-sending' : ''}`} onClick={send} disabled={sending || adding} aria-label={sending ? 'جارٍ إرسال الرسالة' : 'إرسال'} title="إرسال (Enter)"><Icon name="arrow_up" size={16} /></button>

@@ -48,6 +48,15 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
+## Microsoft Word file icon
+
+Word files use unmodified Microsoft Fluent product artwork, stored locally in
+`public/assets/file-icons/microsoft/` and `src/assets/microsoft-word.svg`. Its
+source, hashes, and the Microsoft license are retained with the public asset.
+Microsoft Word and its logo are Microsoft trademarks; their inclusion does not
+imply affiliation or endorsement. Other file icons are resolved through
+Material Icon Theme's manifest and its own bundled MIT license.
+
 ## Restored UI artwork
 
 The upstream UI artwork came from the project's design export. ANU retains the original files for provenance but uses new geometric bot silhouettes (`src/avatar/geometricShapes.ts`) instead of the original bot silhouettes and eyes. UI icons and app tiles (`public/assets/`) and the favicon remain in use. Artwork originating in xAI/Cursor's Grok Bot app and third-party app logos remains the property of its respective owners; the project's MIT license does not grant rights to that artwork. Inclusion does not imply affiliation or endorsement.

@@ -205,26 +205,36 @@
 .sidebar.is-collapsed .sidebar-island { justify-content: center; padding: 0; }
 .sidebar.is-collapsed .sidebar-island__label, .sidebar.is-collapsed .sidebar-island__count { display: none; }
 
-/* Simple three-entry settings menu, shared by phone and desktop. */
-.app-settings.is-simple { align-items: center; justify-content: center; padding: 24px; background: var(--color-bg-chrome); }
-.app-settings__sheet { width: min(440px, 100%); max-height: 100%; overflow-y: auto; }
-.app-settings.is-simple:has(.app-settings__main) .app-settings__sheet { width: min(680px, 100%); }
-.app-settings__simple-menu { overflow: hidden; border: 0.5px solid var(--color-border-secondary); border-radius: 16px; background: var(--color-bg-pane); box-shadow: var(--shadow-card); }
-.app-settings__simple-header { display: flex; align-items: center; justify-content: space-between; min-height: 64px; padding: 10px 14px 10px 20px; border-bottom: 0.5px solid var(--color-border-tertiary); }
-.app-settings__simple-header h1 { margin: 0; color: var(--color-text-primary); font-size: 18px; font-weight: 600; }
+/* Three-entry settings as a full page, not a floating dialog. */
+.app-settings.is-simple { display: block; padding: 0; background: var(--color-bg-pane); }
+.app-settings__sheet { width: 100%; height: 100%; overflow-y: auto; }
+.app-settings__simple-menu { width: min(680px, 100%); margin: 0 auto; padding: 20px 24px 48px; }
+.app-settings__simple-header { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 0 0 16px; border-bottom: 0.5px solid var(--color-border-tertiary); }
+.app-settings__simple-header h1 { flex: 1 1 0; margin: 0; color: var(--color-text-primary); font-size: 22px; font-weight: 600; }
 .app-settings__simple-header .app-settings__back { margin: 0; }
-.app-settings__simple-list { display: flex; flex-direction: column; padding: 6px; }
-.app-settings__simple-item { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 8px 12px; border-radius: 10px; color: var(--color-text-primary); text-align: start; font-size: 14px; }
+.app-settings__simple-list { display: flex; flex-direction: column; padding-top: 12px; }
+.app-settings__simple-item { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 4px; border-bottom: 0.5px solid var(--color-border-tertiary); color: var(--color-text-primary); text-align: start; font-size: 14px; }
+.app-settings__simple-item:last-child { border-bottom: 0; }
 .app-settings__simple-item:hover { background: var(--color-bg-hover); }
-.app-settings__simple-item > span:nth-child(2) { flex: 1 1 0; }
-.app-settings__simple-icon { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; flex-shrink: 0; border-radius: 10px; background: #EAF2FF; color: #2F7BF6; }
-.app-settings__simple-icon.is-apps { background: #F1EBFF; color: #7956C8; }
-.app-settings__simple-icon.is-account { background: #E8F5F0; color: #258267; }
-.app-settings.is-simple .app-settings__main { width: min(680px, 100%); max-height: 100%; border: 0.5px solid var(--color-border-secondary); border-radius: 16px; background: var(--color-bg-pane); box-shadow: var(--shadow-card); }
-.app-settings.is-simple .app-settings__page { gap: 20px; padding: 72px 24px 28px; }
-.app-settings.is-simple .app-settings__section-back { position: absolute; right: 16px; left: auto; top: 16px; z-index: 1; align-self: flex-end; margin: 0; }
-.app-settings.is-simple.is-mobile { padding: 16px; }
+.app-settings__simple-item > span { flex: 1 1 0; }
+.app-settings.is-simple .app-settings__head { padding-inline-end: 52px; }
+:root[data-theme='dark'] .app-settings.is-simple, :root[data-theme='dark'] .app-settings.is-simple .app-settings__main { background: #0D1524; }
+.app-settings__account-row { flex-wrap: wrap; }
+.app-settings__account-row .cfg-row__text { flex: 1 1 180px; }
+.app-settings__logout { flex: 0 0 auto; margin-inline-start: auto; direction: rtl; }
+.app-settings__logout-row { display: flex; justify-content: flex-end; direction: ltr; }
+.app-settings__logout-row .app-settings__logout { margin: 0; direction: rtl; }
+.app-settings.is-simple, .app-settings.is-simple .app-settings__main, .app-settings.is-simple .app-settings__page { animation: none; }
+:root[data-theme='dark'] .app-settings.is-simple .cfg-card { border-color: #EDF3FF24; background: #162032; }
+.app-settings.is-simple .app-settings__main { width: 100%; height: 100%; max-height: none; background: var(--color-bg-pane); }
+.app-settings.is-simple .app-settings__page { gap: 20px; max-width: 680px; padding: 28px 24px 48px; }
+.app-settings.is-simple .app-settings__section-back { position: absolute; right: 24px; left: auto; top: 24px; z-index: 1; align-self: flex-end; margin: 0; }
+.app-settings.is-simple .app-settings__head { padding-inline-end: 52px; }
+.app-settings.is-simple.is-mobile { padding: 0; }
+.app-settings.is-simple.is-mobile .app-settings__simple-menu { padding: 16px 16px 40px; }
 .app-settings.is-simple.is-mobile .app-settings__simple-item { min-height: 64px; }
+.app-settings.is-simple.is-mobile .app-settings__page { padding: 80px 16px 40px; }
+.app-settings.is-simple.is-mobile .app-settings__section-back { right: 16px; top: 16px; }
 
 /* ---------- App settings page ---------- */
 .app-settings { position: fixed; inset: 0; z-index: 90; display: flex; background: var(--color-bg-chrome); animation: fade 140ms ease-out; }

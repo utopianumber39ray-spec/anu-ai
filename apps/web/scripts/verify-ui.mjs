@@ -114,6 +114,8 @@ try {
     if (Number(await outgoing.locator('.bubble__tools').evaluate(el => getComputedStyle(el).opacity)) > 0.95) break;
     await page.waitForTimeout(80);
   }
+  await outgoing.hover();
+  await page.waitForTimeout(200);
   assert.ok(Number(await outgoing.locator('.bubble__tools').evaluate(el => getComputedStyle(el).opacity)) > 0.95, 'Reply appears on hover');
   await outgoing.getByRole('button', { name: 'رد على الرسالة', exact: true }).waitFor({ state: 'visible' });
   assert.equal(await outgoing.getByRole('button', { name: 'نسخ الرسالة' }).count(), 0);
@@ -183,6 +185,20 @@ try {
   assert.equal(await page.evaluate(() => document.documentElement.dir), 'rtl');
   await page.getByRole('radio', { name: 'داكن', exact: true }).click();
   assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'dark');
+  assert.equal(await settings.evaluate(element => getComputedStyle(element).backgroundColor), 'rgb(13, 21, 36)', 'Dark settings must be fully opaque');
+  await page.getByRole('radio', { name: 'فاتح', exact: true }).click();
+  await page.locator('.app-settings__section-back').click();
+  assert.equal(await settings.locator('.app-settings__simple-icon').count(), 0, 'No colored settings logos');
+  assert.equal(await settings.locator('.app-settings__simple-item').count(), 3);
+  await settings.getByRole('button', { name: 'الحساب', exact: true }).click();
+  const logout = settings.getByRole('button', { name: 'تسجيل الخروج', exact: true });
+  const logoutBox = await logout.boundingBox();
+  const accountRowBox = await settings.locator('.app-settings__account-row').boundingBox();
+  const accountSectionBox = await settings.locator('.app-settings__page .cfg-section').boundingBox();
+  assert.ok(logoutBox && accountRowBox && accountSectionBox && logoutBox.y > accountRowBox.y + accountRowBox.height && Math.abs(logoutBox.x + logoutBox.width - (accountSectionBox.x + accountSectionBox.width)) < 2, 'Logout is on the physical right of the account row');
+  await page.locator('.app-settings__section-back').click();
+  await settings.locator('.app-settings__simple-item').filter({ hasText: 'الواجهة' }).click();
+  await page.getByRole('radio', { name: 'داكن', exact: true }).click();
   await page.waitForTimeout(300);
   await page.screenshot({ path: resolve(shots, 'desktop-dark.png'), fullPage: true, animations: 'disabled' });
   await page.locator('.app-settings__section-back').click();
@@ -215,9 +231,25 @@ try {
   assert.equal(await page.locator('.bubble__plain').last().locator('.inline-reference').count(), 8);
   await page.screenshot({ path: resolve(shots, 'desktop-references.png'), fullPage: true, animations: 'disabled' });
   await desktopComposer.fill('@');
-  assert.equal(await page.locator('#mention-files').count(), 0);
+  assert.equal(await page.locator('#mention-files, .composer__mentions').count(), 0);
   assert.equal(await desktopComposer.getAttribute('aria-controls'), null);
-  await desktopComposer.fill('');
+  await desktopComposer.fill('/goal @');
+  const goalMention = page.getByRole('listbox', { name: 'اختر وكيل الهدف', exact: true });
+  await goalMention.waitFor({ state: 'visible' });
+  await goalMention.getByRole('option', { name: '@ANU هدف مستمر', exact: true }).click();
+  assert.equal(await desktopComposer.inputValue(), '/goal @ANU ');
+  await desktopComposer.fill('/goal @ANU تحقق من النتيجة حتى تكتمل');
+  await desktopComposer.press('Enter');
+  await page.getByRole('textbox', { name: 'راسل ANU', exact: true }).waitFor({ state: 'visible' });
+  await page.locator('.bubble__plain').filter({ hasText: 'تحقق من النتيجة حتى تكتمل' }).waitFor({ state: 'visible' });
+  assert.equal(await page.locator('.bubble__plain').filter({ hasText: '@ANU' }).count(), 0, 'The agent mention is a routing command, not visible goal content');
+  await page.getByRole('button', { name: 'الإشعارات', exact: true }).click();
+  await page.locator('.tasks-activity').waitFor({ state: 'visible' });
+  assert.equal(await page.locator('.tasks-activity .task-row').count(), 1, 'Only the explicit goal appears in notifications');
+  assert.equal(await page.locator('.tasks-activity').getByText('تحقق من النتيجة حتى تكتمل', { exact: true }).count(), 1);
+  assert.equal(await page.locator('.tasks-activity').getByText('احسب (8 + 4) * 2', { exact: true }).count(), 0);
+  await page.getByRole('button', { name: 'العودة إلى البوتات', exact: true }).click();
+  await page.locator('.bot-row').filter({ hasText: 'Geometry Bot' }).click();
 
   await page.locator('.chat__pill').click();
   const desktopDetails = page.getByRole('complementary', { name: 'تفاصيل المحادثة' });
@@ -370,10 +402,10 @@ try {
   await preview.getByText('ANU mobile file upload', { exact: true }).waitFor({ state: 'visible' });
   assert.equal(await preview.locator('.artifact-preview__file-icon .reference-icon').getAttribute('data-icon-source'), 'document');
   assert.equal(await preview.locator('.artifact-preview__file-icon .reference-icon[data-icon-set="material-icon-theme"] img').count(), 1, 'Preview uses the official Material text-file SVG');
-  await preview.getByRole('button', { name: 'المزيد من خيارات الملف', exact: true }).click();
-  await preview.getByRole('menuitem', { name: 'فتح في تبويب جديد', exact: true }).waitFor({ state: 'visible' });
-  await page.keyboard.press('Escape');
-  assert.equal(await preview.getByRole('menu').count(), 0, 'Escape closes the file menu before closing the preview');
+  assert.equal(await preview.getByRole('button', { name: 'المزيد من خيارات الملف', exact: true }).count(), 0, 'No duplicate download menu');
+  await preview.getByRole('link', { name: 'فتح notes.txt في تبويب جديد', exact: true }).waitFor({ state: 'visible' });
+  assert.equal(await preview.locator('.artifact-preview__panel').evaluate(panel => getComputedStyle(panel).animationName), 'preview-in');
+  assert.equal(await preview.locator('.artifact-preview__header').evaluate(header => getComputedStyle(header).flexDirection), 'row-reverse');
   await preview.getByRole('button', { name: 'توسيع المعاينة', exact: true }).click();
   assert.equal(await preview.getByRole('button', { name: 'تصغير المعاينة', exact: true }).getAttribute('aria-pressed'), 'true');
   await preview.getByRole('button', { name: 'تصغير المعاينة', exact: true }).click();
@@ -384,6 +416,7 @@ try {
   await page.waitForTimeout(250);
   await page.screenshot({ path: resolve(shots, 'phone-text-preview.png'), fullPage: true, animations: 'disabled' });
   await preview.getByRole('button', { name: 'إغلاق المعاينة', exact: true }).click();
+  await preview.waitFor({ state: 'hidden' });
   await page.locator('.bubble__attachment-image img[alt="preview.png"]').click();
   preview = page.getByRole('dialog', { name: 'معاينة preview.png', exact: true });
   await preview.locator('.artifact-preview__content img').waitFor({ state: 'visible' });
@@ -393,6 +426,7 @@ try {
   assert.deepEqual(await downloadedImage.body(), png);
   await page.screenshot({ path: resolve(shots, 'phone-image-preview.png'), fullPage: true, animations: 'disabled' });
   await preview.getByRole('button', { name: 'إغلاق المعاينة', exact: true }).click();
+  await preview.waitFor({ state: 'hidden' });
   await page.locator('.bubble__attachment-video').filter({ hasText: 'preview.mp4' }).click();
   preview = page.getByRole('dialog', { name: 'معاينة preview.mp4', exact: true });
   const videoPlayer = preview.locator('video');
@@ -413,17 +447,54 @@ try {
   assert.ok(mediaTask);
   for (let attempt = 0; attempt < 100 && store.task(userId, mediaTask.id)?.status !== 'completed'; attempt++) await new Promise(resolve => setTimeout(resolve, 100));
   assert.equal(store.task(userId, mediaTask.id)?.status, 'completed');
+  store.addArtifact(userId, mediaTask.id, 'agent-report.docx', 'application/octet-stream', Buffer.from('Agent report').toString('base64'), 'output', 'base64');
   store.addArtifact(userId, mediaTask.id, 'agent-preview.png', 'image/png', png.toString('base64'), 'output', 'base64');
+  store.addArtifact(userId, mediaTask.id, 'agent-preview-2.png', 'image/png', png.toString('base64'), 'output', 'base64');
+  store.addArtifact(userId, mediaTask.id, 'agent-preview-3.png', 'image/png', png.toString('base64'), 'output', 'base64');
   store.addArtifact(userId, mediaTask.id, 'agent-preview.mp4', 'video/mp4', video.toString('base64'), 'output', 'base64');
   await page.reload({ waitUntil: 'networkidle' });
   await page.locator('.bot-row').filter({ hasText: 'Geometry Bot' }).click();
-  const agentMedia = page.locator('.bubble-wrap.is-left').filter({ hasText: 'agent-preview.png' });
-  await agentMedia.locator('.bubble__attachment-image img[alt="agent-preview.png"]').waitFor({ state: 'visible' });
-  await page.waitForFunction(() => document.querySelector('.bubble-wrap.is-left .bubble__attachment-image img[alt="agent-preview.png"]')?.naturalWidth === 640);
+  const agentMedia = page.locator('.bubble-wrap.is-left').filter({ has: page.locator('.bubble__attachment-image img[alt="agent-preview.png"]') });
+  await agentMedia.locator('.bubble__media-grid .bubble__attachment-image').first().waitFor({ state: 'visible' });
+  await page.waitForFunction(() => document.querySelector('.bubble-wrap.is-left .bubble__attachment-image img')?.naturalWidth === 640);
   await agentMedia.locator('.bubble__attachment-video').filter({ hasText: 'agent-preview.mp4' }).waitFor({ state: 'visible' });
   await page.waitForFunction(() => document.querySelector('.bubble-wrap.is-left .bubble__attachment-video video')?.readyState >= 1);
   await agentMedia.scrollIntoViewIfNeeded();
+  assert.equal(await agentMedia.locator('.bubble__media-grid .bubble__attachment-image').count(), 3, 'Multiple agent images form a compact separate grid');
+  assert.equal(await agentMedia.locator('.bubble .bubble__attachment, .bubble .bubble__attachment-image, .bubble .bubble__attachment-video').count(), 0, 'No attachment is wrapped by a colored text bubble');
+  const imageGrid = await agentMedia.locator('.bubble__media-grid').boundingBox();
+  assert.ok(imageGrid && imageGrid.width <= 270, 'Agent image grid stays compact');
   await page.screenshot({ path: resolve(shots, 'phone-agent-media.png'), fullPage: true, animations: 'disabled' });
+  // An agent-generated document must expose the same Material identity in preview.
+  await agentMedia.locator('.bubble__attachment').filter({ hasText: 'agent-report.docx' }).click();
+  preview = page.getByRole('dialog', { name: 'معاينة agent-report.docx', exact: true });
+  await preview.locator('.artifact-preview__empty .reference-icon[data-icon-source="word"][data-icon-set="microsoft-fluent"] img').waitFor({ state: 'visible' });
+  await preview.locator('.artifact-preview__panel').evaluate(panel => panel.getAnimations().forEach(animation => animation.finish()));
+  assert.ok(Math.abs(await preview.locator('.artifact-preview__empty .reference-icon').evaluate(icon => icon.getBoundingClientRect().width) - 64) < 0.1);
+  assert.equal(await preview.locator('.artifact-preview__panel').evaluate(panel => getComputedStyle(panel).borderRadius), '24px');
+  assert.equal(await preview.getByText('لا تتوفر معاينة مدمجة لهذا النوع', { exact: true }).count(), 1);
+  await page.screenshot({ path: resolve(shots, 'phone-agent-file-preview.png'), fullPage: true, animations: 'disabled' });
+  await preview.getByRole('button', { name: 'إغلاق المعاينة', exact: true }).click();
+  await preview.waitFor({ state: 'hidden' });
+  await mobileComposer.fill('أرفقت صورة وملفاً مع نص واضح');
+  await page.locator('input[aria-label="اختيار الملفات"]').setInputFiles([
+    { name: 'extra-report.docx', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', buffer: Buffer.from('Separate file') },
+    { name: 'extra-photo.png', mimeType: 'image/png', buffer: png },
+  ]);
+  await page.locator('.composer-attachment').filter({ hasText: 'extra-photo.png' }).waitFor({ state: 'visible' });
+  await mobileComposer.press('Enter');
+  const mixedMessage = page.locator('.bubble-wrap.is-right.has-attachments').filter({ hasText: 'أرفقت صورة وملفاً مع نص واضح' });
+  await mixedMessage.locator('.bubble__attachment-image').waitFor({ state: 'visible' });
+  assert.equal(await mixedMessage.locator(':scope > .bubble > .bubble__attachment-image, :scope > .bubble > .bubble__attachment, :scope > .bubble > .bubble__media-grid').count(), 0, 'Text bubble never wraps an image or file');
+  assert.equal(await mixedMessage.locator(':scope > .bubble__attachment-stack .bubble__media-grid > .bubble__attachment-image').count(), 1);
+  assert.equal(await mixedMessage.locator(':scope > .bubble__attachment-stack > .bubble__attachment').count(), 1);
+  await mixedMessage.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: resolve(shots, 'phone-mixed-message-attachments.png'), fullPage: true, animations: 'disabled' });
+  await mixedMessage.locator('.bubble__attachment-image').click();
+  preview = page.getByRole('dialog', { name: 'معاينة extra-photo.png', exact: true });
+  await preview.waitFor({ state: 'visible' });
+  await preview.getByRole('button', { name: 'إغلاق المعاينة', exact: true }).click();
+  await preview.waitFor({ state: 'hidden' });
   await mobileComposer.fill('افتح notes.txt'); await mobileComposer.press('Enter');
   const fileReference = page.locator('.inline-reference.is-file').filter({ hasText: 'notes.txt' }).last();
   await fileReference.click();
@@ -432,6 +503,17 @@ try {
   await page.keyboard.press('Escape');
   await preview.waitFor({ state: 'hidden' });
   assert.ok(await fileReference.evaluate(element => document.activeElement === element), 'Closing a file preview restores focus to its inline reference');
+  await fileReference.click();
+  preview = page.getByRole('dialog', { name: 'معاينة notes.txt', exact: true });
+  await preview.waitFor({ state: 'visible' });
+  await page.keyboard.press('Escape');
+  await preview.waitFor({ state: 'hidden' });
+  await fileReference.click();
+  preview = page.getByRole('dialog', { name: 'معاينة notes.txt', exact: true });
+  await preview.waitFor({ state: 'visible' });
+  await preview.getByRole('button', { name: 'إغلاق المعاينة', exact: true }).click();
+  await preview.waitFor({ state: 'hidden' });
+  assert.ok(await fileReference.evaluate(element => document.activeElement === element), 'Rapid preview close and reopen preserves focus and pointer interaction');
 
   await page.locator('.chat__pill').click();
   let conversationProfile = page.getByRole('complementary', { name: 'تفاصيل المحادثة' });
@@ -455,8 +537,9 @@ try {
   await page.locator('.bubble__plain').filter({ hasText: 'احسب 2 * 3' }).waitFor({ state: 'visible' });
   assert.equal(await page.locator('.bubble__plain').filter({ hasText: 'المحادثة الثانية' }).count(), 0);
   await page.locator('.bubble__attachment-image img[alt="preview.png"]').waitFor({ state: 'visible' });
-  assert.equal(await page.locator('.group.is-right .bubble__attachment-image').count(), 1);
-  assert.equal(await page.locator('.group.is-right .bubble__attachment-video').count(), 1);
+  const originalMediaMessage = page.locator('.bubble-wrap.is-right.has-attachments').filter({ has: page.locator('.bubble__attachment-image img[alt="preview.png"]') });
+  assert.equal(await originalMediaMessage.locator('.bubble__attachment-image').count(), 1);
+  assert.equal(await originalMediaMessage.locator('.bubble__attachment-video').count(), 1);
 
   await page.locator('.chat__pill').click();
   await page.waitForTimeout(250);
