@@ -95,10 +95,15 @@ function FaceArt({ face, clipId, fill, px, ring }: { face: FrostlingFace; clipId
   // Unified Cue eyes: a dark oval inside a white ring, fitted to the traced sockets.
   const cue = cueEyePaths(face.eyes, face.pupils, face.body);
   return <>
-    <defs><clipPath id={clipId}><path d={face.silhouette} /></clipPath></defs>
+    <defs>
+      <clipPath id={clipId}><path d={face.silhouette} /></clipPath>
+      {/* Clip the white underlay to the clean Cue ovals ONLY, so the speckled
+          traced eye mesh never renders — the eyes are pure Cue geometry. */}
+      <clipPath id={`${clipId}-cue`}><path d={cue.rings} /></clipPath>
+    </defs>
     {ring && <path d={face.body} fill="#1C1C1C3D" stroke="#1C1C1C3D" strokeWidth={px * 2 * 3.4} strokeLinejoin="round" />}
     {ring && <path d={face.body} fill="#FFFFFF" stroke="#FFFFFF" strokeWidth={px * 2 * 2.4} strokeLinejoin="round" />}
-    <path d={face.underlay} fill="#FFFFFF" clipPath={`url(#${clipId})`} />
+    <path d={face.underlay} fill="#FFFFFF" clipPath={`url(#${clipId}-cue)`} />
     <path d={face.body} fill={fill} fillRule="evenodd" data-avatar-part="body-with-eyes" data-avatar-eyes={face.eyes} />
     <g className="bot-avatar__talk">
       <g className="bot-avatar__eyes">
