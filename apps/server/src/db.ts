@@ -1,7 +1,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import type { Agent, AgentInput, Artifact, AttachmentInput, Conversation, Memory, Message, Reaction, ReactionEmoji, Settings, Task, TaskEvent, TaskStatus, User } from '@anu/shared';
+import type { Agent, AgentInput, Artifact, AttachmentInput, Citation, Conversation, Memory, Message, Reaction, ReactionEmoji, Settings, Task, TaskEvent, TaskStatus, User } from '@anu/shared';
 
 export const now = () => new Date().toISOString();
 export const id = (prefix: string) => `${prefix}_${crypto.randomUUID()}`;
@@ -46,7 +46,7 @@ CREATE INDEX IF NOT EXISTS events_task_idx ON task_events(task_id, seq);
 CREATE TABLE IF NOT EXISTS messages (
   id TEXT PRIMARY KEY, task_id TEXT, user_id TEXT NOT NULL, agent_id TEXT NOT NULL,
   conversation_id TEXT NOT NULL DEFAULT '', role TEXT NOT NULL, content TEXT NOT NULL,
-  reply_to TEXT, created_at TEXT NOT NULL
+  reply_to TEXT, citations TEXT, created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS messages_agent_idx ON messages(agent_id, created_at);
 CREATE TABLE IF NOT EXISTS reactions (
@@ -125,9 +125,22 @@ function fromEvent(row: Row): TaskEvent {
     title: text(row.title), detail: text(row.detail), status: text(row.status) as TaskEvent['status'], createdAt: text(row.created_at) };
 }
 
+function parseCitations(value: unknown): Citation[] | undefined {
+  const raw = text(value);
+  if (!raw) return undefined;
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed as Citation[] : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 function fromMessage(row: Row): Message {
+  const citations = parseCitations(row.citations);
   return { id: text(row.id), taskId: row.task_id ? text(row.task_id) : null, conversationId: text(row.conversation_id), agentId: text(row.agent_id),
-    role: text(row.role) as Message['role'], content: text(row.content), replyTo: row.reply_to ? text(row.reply_to) : null, createdAt: text(row.created_at) };
+    role: text(row.role) as Message['role'], content: text(row.content), replyTo: row.reply_to ? text(row.reply_to) : null,
+    ...(citations?.length ? { citations } : {}), createdAt: text(row.created_at) };
 }
 
 function fromReaction(row: Row): Reaction {
@@ -161,7 +174,7 @@ export class Store {
     const additions: Record<string, string[]> = {
       artifacts: ["kind TEXT NOT NULL DEFAULT 'output'", "encoding TEXT NOT NULL DEFAULT 'text'"],
       tasks: ["conversation_id TEXT NOT NULL DEFAULT ''", "mode TEXT NOT NULL DEFAULT 'task'", "goal_attempt INTEGER NOT NULL DEFAULT 0", "max_goal_attempts INTEGER NOT NULL DEFAULT 12"],
-      messages: ["conversation_id TEXT NOT NULL DEFAULT ''", 'reply_to TEXT'],
+      messages: ["conversation_id TEXT NOT NULL DEFAULT ''", 'reply_to TEXT', 'citations TEXT'],
       memories: ["source TEXT NOT NULL DEFAULT 'manual'"],
       users: ["email TEXT"],
       agents: ["web_meta TEXT NOT NULL DEFAULT '{}'"],
@@ -419,7 +432,7 @@ export class Store {
     return this.all('SELECT * FROM task_events WHERE task_id=? AND task_id IN (SELECT id FROM tasks WHERE user_id=?) ORDER BY seq', taskId, userId).map(fromEvent);
   }
 
-  addMessage(userId: string, agentId: string, taskId: string | null, role: 'user' | 'agent', content: string, conversationId?: string, replyTo?: string | null): Message {
+  addMessage(userId: string, agentId: string, taskId: string | null, role: 'user' | 'agent', content: string, conversationId?: string, replyTo?: string | null, citations?: Citation[]): Message {
     const messageId = id('msg');
     const createdAt = now();
     const task = taskId ? this.task(userId, taskId) : null;
@@ -427,12 +440,14 @@ export class Store {
     if (!conversation || conversation.agentId !== agentId) throw new Error('INVALID_CONVERSATION');
     const target = replyTo ? this.message(userId, replyTo) : null;
     if (replyTo && (!target || target.conversationId !== conversation.id)) throw new Error('INVALID_REPLY_TARGET');
-    this.run('INSERT INTO messages (id,user_id,agent_id,task_id,conversation_id,role,content,reply_to,created_at) VALUES (?,?,?,?,?,?,?,?,?)',
-      messageId, userId, agentId, taskId, conversation.id, role, content, target?.id ?? null, createdAt);
+    const storedCitations = citations?.length ? JSON.stringify(citations) : null;
+    this.run('INSERT INTO messages (id,user_id,agent_id,task_id,conversation_id,role,content,reply_to,citations,created_at) VALUES (?,?,?,?,?,?,?,?,?,?)',
+      messageId, userId, agentId, taskId, conversation.id, role, content, target?.id ?? null, storedCitations, createdAt);
     const title = conversation.title === 'محادثة جديدة' && role === 'user' && content.trim()
       ? content.trim().replace(/\s+/g, ' ').slice(0, 60) : conversation.title;
     this.run('UPDATE conversations SET title=?,updated_at=?,last_message_at=? WHERE id=?', title, createdAt, createdAt, conversation.id);
-    return { id: messageId, taskId, conversationId: conversation.id, agentId, role, content, replyTo: target?.id ?? null, createdAt };
+    return { id: messageId, taskId, conversationId: conversation.id, agentId, role, content, replyTo: target?.id ?? null,
+      ...(citations?.length ? { citations } : {}), createdAt };
   }
 
   /** Fetch a message only when it belongs to the signed-in user. */

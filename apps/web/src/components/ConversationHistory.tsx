@@ -44,7 +44,7 @@ export function ConversationHistory({ bot }: { bot: Bot }) {
     <div className="section-label section-label--row"><span>المحادثات</span><span className="conversation-head-actions"><button type="button" className="btn btn--secondary btn--sm" onClick={fresh} disabled={!!busy}><Icon name="plus" size={12} />محادثة جديدة</button><button type="button" className="btn btn--secondary btn--sm" onClick={() => { useConfigUI.getState().setConversationsScope('bot'); useConfigUI.getState().setView('conversations'); }}>عرض الكل</button></span></div>
     {error && <div className="cfg-error" role="alert">{error}</div>}
     <div className="profile-conversations__list" aria-busy={items === null}>
-      {items === null ? <div className="cfg-empty">جارٍ تحميل المحادثات…</div> : items.length === 0 && !error ? <div className="cfg-empty">لا توجد محادثات بعد.</div> : items.slice(0, PROFILE_LIMIT).map(row)}
+      {items === null ? <div className="cfg-empty" role="status">جارٍ تحميل المحادثات…</div> : items.length === 0 && !error ? <div className="cfg-empty" role="status">لا توجد محادثات بعد.</div> : items.slice(0, PROFILE_LIMIT).map(row)}
     </div>
     {items && items.length > PROFILE_LIMIT && <button type="button" className="link-btn link-btn--small" onClick={() => { useConfigUI.getState().setConversationsScope('bot'); useConfigUI.getState().setView('conversations'); }}>عرض {items.length - PROFILE_LIMIT} محادثة أخرى</button>}
     {error && <button type="button" className="btn btn--secondary btn--sm" onClick={() => { setItems(null); void load(); }} disabled={!!busy}>إعادة المحاولة</button>}

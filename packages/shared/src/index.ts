@@ -109,6 +109,11 @@ export interface AttachmentInput {
   base64: string;
 }
 
+export interface Citation {
+  url: string;
+  title?: string;
+}
+
 export interface Message {
   id: string;
   taskId: string | null;
@@ -118,6 +123,8 @@ export interface Message {
   content: string;
   /** Message id this message is a reply to, or null for a normal message. */
   replyTo?: string | null;
+  /** Source chips attached to an agent answer; optional for older messages. */
+  citations?: Citation[];
   createdAt: string;
 }
 

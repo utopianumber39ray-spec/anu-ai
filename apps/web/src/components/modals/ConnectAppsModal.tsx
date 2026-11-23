@@ -47,9 +47,9 @@ export function ConnectAppsModal() {
   const apps = data?.apps ?? [];
   const activeCategory = view.kind === 'category' ? view.category : null;
   let body: React.ReactNode;
-  if (error) body = <div className="apps-empty">تعذر تحميل الإضافات. {error}</div>;
-  else if (!data && loading) body = <div className="apps-empty">جارٍ تحميل الإضافات…</div>;
-  else if (!apps.length) body = <div className="apps-empty">لا توجد إضافات تطابق «{debounced}».</div>;
+  if (error) body = <div className="apps-empty" role="alert">تعذر تحميل الإضافات. {error}</div>;
+  else if (!data && loading) body = <div className="apps-empty" role="status">جارٍ تحميل الإضافات…</div>;
+  else if (!apps.length) body = <div className="apps-empty" role="status">لا توجد إضافات تطابق «{debounced}».</div>;
   else body = <div className="app-grid">{apps.map((app) => <AppRow key={app.slug} app={app} />)}</div>;
 
   return (

@@ -45,21 +45,23 @@
   --color-bg-chrome: #DCEBFF;
   --color-bg-sidebar: #EAF3FF;
   --color-bg-pane: #FFFFFF;
-  --color-bg-active: #2F7BF614;
+  --color-bg-active: #1F63D614;
   --color-bg-tertiary: #1C2A3A0A;
   --color-bg-scrim: #0B1B2E66;
   --color-text-primary: #16233A;
-  --color-text-secondary: #16233AAD;
-  --color-text-tertiary: #16233A8F;
-  --color-text-quaternary: #16233A66;
+  /* AA text ramp: 15.72 / 8.80 / 6.26 / 5.47 on white; 13.01 / 7.28 / 5.18 / 4.52 on canvas. */
+  --color-text-secondary: #404B5E;
+  --color-text-tertiary: #576171;
+  --color-text-quaternary: #606A7A;
   --color-icon-secondary: #16233AA8;
   --color-border-secondary: #16233A1F;
   --color-border-tertiary: #16233A12;
-  --color-primary: #2F7BF6;
+  /* One darker step of the action blue: 5.51:1 with white, 4.55:1 with the canvas. */
+  --color-primary: #1F63D6;
   --color-bot-pink: #F93498;
   --color-bot-pink-bubble: #C82779;
   --color-bot-pink-action: #E52F8B;
-  --color-bot-blue: #2F7BF6;
+  --color-bot-blue: #1F63D6;
   --color-bot-red: #FB2B3E;
   --color-bot-orange: #FD690F;
   --color-bot-yellow: #F59312;
@@ -89,13 +91,16 @@
   --color-bg-hover: #16233A0A;
   --color-bg-secondary-hover: #16233A14;
   --color-bg-secondary-active: #16233A24;
-  --color-bg-primary-hover: #1F63D6;
+  --color-bg-primary-hover: #1652BC;
   --color-bg-elevated-hover: #F2F7FF;
-  --color-border-focus: #2F7BF6;
+  --color-border-focus: #1F63D6;
+  /* Two-tone focus: dark ring + white halo stays visible on blue and on paper. */
+  --color-focus-ring: #0B1526;
+  --color-focus-halo: #FFFFFF;
   --color-bg-scrim-heavy: #0B1B2EE5;
   --color-ink: #0B1526;
-  --color-success: #14C16F;
-  --color-warn: #DA830E;
+  --color-success: #00854A;
+  --color-warn: #A85D00;
   --color-danger: #E72E3B;
   --shadow-pill: #16233A14 0px 4px 12px -1px, #16233A0A 0px 1px 2px;
   --shadow-composer: #16233A0D 0px 2px 8px -1px, #16233A08 0px 1px 2px, #16233A0A 0px 0px 0px 1px;
@@ -107,12 +112,12 @@
   /* --- semantic extras used for theming (light values; dark below) --- */
   --color-bg-elevated: #FFFFFF;
   --color-bg-subtle: #16233A08;
-  --color-bg-primary-disabled: #2F7BF640;
+  --color-bg-primary-disabled: #1F63D640;
   --color-bg-active-solid: #D6E6FF;
   --color-border-primary: #16233A3D;
   --color-on-primary: #FFFFFF;
   --color-bubble-agent: #FFFFFF;
-  --color-bubble-user: #2F7BF6;
+  --color-bubble-user: #1F63D6;
   --color-danger-hover: #C82532;
   --color-danger-bg: #FB2B3E14;
   --color-danger-text: #CD2834;
@@ -125,18 +130,20 @@
   --color-computer: #7C4DFF;
 }
 
-/* ---------- dark theme. Flat: no shadows. ---------- */
+/* ---------- dark theme. Flat on rows; one soft shadow on floating layers only. ---------- */
 :root[data-theme='dark'] {
   --color-bg-chrome: #0D1524;
   --color-bg-sidebar: #0A111D;
-  --color-bg-pane: #16203294;
-  --color-bg-active: #2F7BF61F;
+  /* Opaque 4-step value ladder: 1.35 / 1.43 / 1.58 against the canvas (was 1.06). */
+  --color-bg-pane: #202E4A;
+  --color-bg-active: #1F63D61F;
   --color-bg-tertiary: #F5F5F50A;
   --color-bg-scrim: #000000B2;
   --color-text-primary: #EDF3FF;
+  /* 6.20 / 5.41 / 4.91 on pane; 5.94 / 5.23 / 4.75 on raised. */
   --color-text-secondary: #EDF3FFA8;
-  --color-text-tertiary: #EDF3FF8A;
-  --color-text-quaternary: #EDF3FF61;
+  --color-text-tertiary: #EDF3FF99;
+  --color-text-quaternary: #EDF3FF8F;
   --color-icon-secondary: #EDF3FFA3;
   --color-border-secondary: #EDF3FF1A;
   --color-border-tertiary: #EDF3FF0F;
@@ -145,28 +152,30 @@
   --color-bg-secondary-hover: #EDF3FF14;
   --color-bg-secondary-active: #EDF3FF2E;
   --color-bg-primary-hover: #7AADFF;
-  --color-bg-elevated-hover: #1E2C44;
+  --color-bg-elevated-hover: #2A3957;
   --color-border-focus: #5B96FF;
+  --color-focus-ring: #EDF3FF;
+  --color-focus-halo: #0D1524;
   --color-bg-scrim-heavy: #000000F2;
   --color-ink: #EDF3FF;
   --color-success: #14C16F;
   --color-warn: #C8770C;
   --color-danger: #CF2B35;
-  --shadow-pill: #EDF3FF14 0 0 0 0.5px;
-  --shadow-composer: #EDF3FF14 0 0 0 0.5px;
-  --shadow-card: #EDF3FF14 0 0 0 0.5px;
-  --shadow-modal: #000000 0 0 0 0;
-  --shadow-popover: #EDF3FF14 0 0 0 0.5px;
-  --bubble-ring: #EDF3FF0F 0 0 0 0.5px inset;
+  --shadow-pill: #EDF3FF26 0 0 0 1px;
+  --shadow-composer: #EDF3FF26 0 0 0 1px;
+  --shadow-card: #EDF3FF26 0 0 0 1px;
+  --shadow-modal: #00000059 0 12px 32px;
+  --shadow-popover: #EDF3FF26 0 0 0 1px, #00000059 0 12px 32px;
+  --bubble-ring: #EDF3FF26 0 0 0 1px inset;
 
-  --color-bg-elevated: #1A2740;
+  --color-bg-elevated: #24324E;
   --color-bg-subtle: #EDF3FF05;
   --color-bg-primary-disabled: #5B96FF40;
   --color-bg-active-solid: #1C2E4E;
   --color-border-primary: #EDF3FF38;
   --color-on-primary: #0B1526;
-  --color-bubble-agent: #1A2740;
-  --color-bubble-user: #2F7BF6;
+  --color-bubble-agent: #24324E;
+  --color-bubble-user: #1F63D6;
   --color-danger-hover: #F73643;
   --color-danger-bg: #FC2C3E1F;
   --color-danger-text: #FF6463;

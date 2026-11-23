@@ -2,12 +2,15 @@ import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { existsSync, mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import type { Citation } from '@anu/shared';
 
 export interface SandboxArtifact { name: string; mimeType: string; content: string; encoding: 'text' | 'base64' }
 export interface SandboxResult {
   result: string;
   artifacts: SandboxArtifact[];
   events: Record<string, unknown>[];
+  /** Source chips emitted by the agent run; optional for older runners. */
+  citations?: Citation[];
 }
 export type SandboxMode = 'auto' | 'bubblewrap' | 'process';
 export type SandboxMessage = Record<string, unknown> & { type: string };

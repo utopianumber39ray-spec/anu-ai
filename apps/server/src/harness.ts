@@ -151,7 +151,7 @@ export class Harness {
         const output = await this.runSandbox(taskId, { ...payload, previousResult }, onEvent, onHostCall, { userId: task.userId, agentId: agent.id });
         for (const artifact of output.artifacts) this.store.addArtifact(task.userId, taskId, artifact.name, artifact.mimeType, artifact.content, 'output', artifact.encoding);
         finalResult = output.result;
-        finalCitations = output.citations;
+        finalCitations = output.citations ?? [];
         if (task.mode !== 'goal') break;
         const review = await this.runSandbox(taskId, { ...payload, goalReview: true, previousResult: output.result, confirmedArtifacts: output.artifacts, history: [], skills: [], memories: [], attachments: [] }, () => {}, onHostCall, { userId: task.userId, agentId: agent.id });
         const verdict = JSON.parse(review.result) as { complete: boolean; reason: string };

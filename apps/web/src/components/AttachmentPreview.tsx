@@ -42,7 +42,8 @@ export function AttachmentPreview({ file, onClose }: { file: PreviewFile; onClos
     const key = (event: KeyboardEvent) => {
       if (event.key === 'Escape') { event.preventDefault(); close(); return; }
       if (event.key !== 'Tab') return;
-      const controls = [...(panelRef.current?.querySelectorAll<HTMLElement>('button, a[href], audio, video, iframe') ?? [])];
+      const controls = [...(panelRef.current?.querySelectorAll<HTMLElement>('a[href]:not([disabled]), button:not([disabled]), input:not([disabled]), audio:not([disabled]), video:not([disabled]), iframe') ?? [])]
+        .filter((el) => el.getClientRects().length > 0);
       const first = controls[0], last = controls.at(-1);
       if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
       else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
@@ -70,14 +71,15 @@ export function AttachmentPreview({ file, onClose }: { file: PreviewFile; onClos
     return () => { alive = false; };
   }, [file.id, file.mimeType, url, kind]);
   const mediaError = () => setContent({ kind: 'error', message: 'تعذر تشغيل الوسائط. يمكنك تنزيل الملف وفتحه على جهازك.' });
-  const details = [fileType(file), fileSize(file.size)].filter(Boolean).join(' · ');
+  const kindLabel = fileType(file);
+  const sizeLabel = fileSize(file.size);
   const compact = kind === 'image' || (!canReadText(file) && kind !== 'video' && kind !== 'audio' && !/\.pdf$/i.test(file.name) && file.mimeType !== 'application/pdf');
   return createPortal(<div className={`artifact-preview${expanded ? ' is-expanded' : ''}${closing ? ' is-closing' : ''}${compact ? ' is-compact' : ''}`} role="dialog" aria-modal="true" aria-label={`معاينة ${file.name}`}>
     <div className="modal-scrim" onMouseDown={close} />
     <div ref={panelRef} className="artifact-preview__panel">
       <header className="artifact-preview__header">
         <span className="artifact-preview__file-icon"><ReferenceIcon kind={kind} name={file.name} size={24} /></span>
-        <div className="artifact-preview__title"><b dir="auto">{file.name}</b><small>{details}</small></div>
+        <div className="artifact-preview__title"><b dir="auto">{file.name}</b><small>{kindLabel}{sizeLabel ? `، ${sizeLabel}` : ''}</small></div>
         <div className="artifact-preview__actions">
           <a className="icon-btn icon-btn--plain" href={downloadUrl} download={file.name} aria-label={`تنزيل ${file.name}`} title="تنزيل"><Icon name="arrow_down" size={17} /></a>
           <a className="icon-btn icon-btn--plain" href={url} target="_blank" rel="noreferrer noopener" aria-label={`فتح ${file.name} في تبويب جديد`} title="فتح في تبويب جديد"><Icon name="external_link" size={17} /></a>

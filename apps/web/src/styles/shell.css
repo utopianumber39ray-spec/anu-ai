@@ -1,12 +1,20 @@
-/* ---------- window grid: sidebar 350 · chat · details 320 (screen 01) ---------- */
+/* ---------- window grid: adaptive sidebar (300–350) · chat · details ---------- */
 .app { display: flex; height: 100%; width: 100%; background: var(--color-bg-chrome); overflow: hidden; direction: ltr; }
 .sidebar, .chat, .details, .tasks-view { direction: rtl; }
 
 .sidebar {
+  --shell-surface: var(--color-bg-sidebar);
+  --shell-focus-ring: var(--color-focus-ring, var(--color-border-focus));
+  --shell-focus-halo: var(--color-focus-halo, var(--color-bg-pane));
   position: relative; display: flex; flex-direction: column; flex-shrink: 0;
   width: 350px; height: 100%;
-  background: var(--color-bg-sidebar); border-right: 0.5px solid var(--color-border-tertiary);
+  background: var(--shell-surface); border-right: 1px solid var(--color-border-tertiary);
   transition: width 0.2s var(--ease-out);
+}
+/* Dark: the old #0A111D sidebar sat at ~1.04:1 against the #0D1524 canvas.
+   An opaque elevated-hover token gives ~1.30:1 without introducing a raw hex. */
+:root[data-theme='dark'] .sidebar {
+  --shell-surface: var(--color-bg-elevated-hover);
 }
 .sidebar.is-collapsed { width: 88px; }
 .sidebar__titlebar { position: relative; display: flex; align-items: center; justify-content: flex-end; height: 60px; flex-shrink: 0; padding: 12px 16px 12px 10px; }
@@ -18,7 +26,7 @@
 
 .pinned { display: flex; justify-content: center; padding: 6px 0 18px; }
 .pinned__tile {
-  display: flex; flex-direction: column; align-items: center; gap: 6px; width: 95px;
+  display: flex; flex-direction: column; align-items: center; gap: 6px; width: 95px; min-height: 44px;
   padding: 6px 8px 4px; border-radius: 12px; transition: background-color 120ms var(--ease-out);
 }
 .pinned__tile:hover { background: var(--color-bg-hover); }
@@ -26,14 +34,14 @@
 .pinned__avatar { position: relative; display: inline-flex; }
 .pinned__dot { left: 2px; bottom: 2px; }
 .pinned__label {
-  width: 79px; font-size: 12px; line-height: 16px; letter-spacing: 0.12px; color: var(--color-ink); text-align: center;
+  width: 79px; font-size: 12px; line-height: 16px; color: var(--color-ink); text-align: center;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .sidebar.is-collapsed .pinned__tile { width: 64px; padding: 6px; }
 
 .bot-list { display: flex; flex-direction: column; gap: 4px; }
 .bot-row {
-  display: flex; align-items: center; gap: 10px; height: 54px; padding: 8px; border-radius: 12px; width: 100%;
+  display: flex; align-items: center; gap: 10px; min-height: 54px; padding: 8px; border-radius: 12px; width: 100%;
   transition: background-color 120ms var(--ease-out);
 }
 .bot-row:hover { background: var(--color-bg-hover); }
@@ -43,28 +51,28 @@
 .bot-row.is-selected .status-dot, .bot-row:hover .status-dot { box-shadow: 0 0 0 2.5px var(--color-bg-active-solid); }
 .bot-row__text { display: flex; flex-direction: column; gap: 1px; flex: 1 1 0; min-width: 0; }
 .bot-row__name, .bot-row__preview { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.bot-row__name { font-size: 14px; font-weight: 500; line-height: 20px; letter-spacing: 0.14px; color: var(--color-ink); }
-.bot-row__preview { font-size: 13px; line-height: 18px; letter-spacing: 0.195px; color: var(--color-text-secondary); }
-.bot-rail-item { display: flex; align-items: center; justify-content: center; height: 54px; border-radius: 12px; }
+.bot-row__name { font-size: 14px; font-weight: 500; line-height: 20px; color: var(--color-ink); }
+.bot-row__preview { font-size: 13px; line-height: 18px; color: var(--color-text-secondary); }
+.bot-rail-item { display: flex; align-items: center; justify-content: center; min-height: 54px; border-radius: 12px; }
 .bot-rail-item:hover { background: var(--color-bg-hover); }
 .bot-rail-item.is-selected { background: var(--color-bg-active); }
-.bot-list__empty { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 12px; border: 0.5px dashed var(--color-border-secondary); }
+.bot-list__empty { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 12px; border: 1px dashed var(--color-border-secondary); }
 .bot-list__empty:hover { background: var(--color-bg-hover); }
 .bot-list__empty > span:last-child { display: flex; flex-direction: column; min-width: 0; }
-.bot-list__empty-plus { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 50%; background: var(--color-bg-pane); border: 0.5px solid var(--color-border-tertiary); }
+.bot-list__empty-plus { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 50%; background: var(--color-bg-pane); border: 1px solid var(--color-border-tertiary); }
 
 .sidebar__footer { position: relative; display: flex; align-items: center; gap: 8px; height: 52px; padding: 0 16px 16px; flex-shrink: 0; }
-.sidebar__fade { position: absolute; left: 0; right: 0; top: -40px; height: 40px; pointer-events: none; background: linear-gradient(180deg, transparent 0%, var(--color-bg-sidebar) 100%); }
+.sidebar__fade { position: absolute; left: 0; right: 0; top: -40px; height: 40px; pointer-events: none; background: linear-gradient(180deg, transparent 0%, var(--shell-surface) 100%); }
 .sidebar.is-collapsed .sidebar__footer { justify-content: center; padding: 0 0 16px; }
 .account { position: relative; display: flex; align-items: center; gap: 8px; flex: 1 1 0; min-width: 0; padding-right: 4px; border-radius: var(--radius-full); }
 .account__btn { display: flex; align-items: center; gap: 8px; min-width: 0; border-radius: var(--radius-full); padding-right: 10px; }
 .account__btn:hover { background: var(--color-bg-hover); }
 .account__initials {
   display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; flex-shrink: 0; border-radius: var(--radius-full);
-  background: var(--color-bg-active); box-shadow: var(--color-border-tertiary) 0 0 0 0.5px inset;
-  color: var(--color-text-secondary); font-size: 14px; font-weight: 500; letter-spacing: -0.35px; line-height: 14px;
+  background: var(--color-bg-active); box-shadow: var(--color-border-tertiary) 0 0 0 1px inset;
+  color: var(--color-text-secondary); font-size: 14px; font-weight: 500; line-height: 14px;
 }
-.account__name { font-size: 14px; font-weight: 500; line-height: 20px; letter-spacing: 0.14px; color: var(--color-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.account__name { font-size: 14px; font-weight: 500; line-height: 20px; color: var(--color-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .app.is-mobile-layout .sidebar__titlebar { direction: ltr; justify-content: flex-start; gap: 8px; }
 .app.is-mobile-layout .sidebar__controls { gap: 6px; margin-left: auto; }
@@ -75,6 +83,35 @@
 .app.is-mobile-layout .account__initials { width: 44px; height: 44px; }
 .app.is-mobile-layout .sidebar__scroll { padding-top: 4px; }
 .app.is-mobile-layout .bot-row.is-selected { background: transparent; }
-.app.is-mobile-layout .bot-row { height: 62px; }
+.app.is-mobile-layout .bot-row { min-height: 62px; }
 .app.is-mobile-layout .bot-row__avatar .bot-avatar { width: 40px; height: 40px; }
 .app.is-mobile-layout .sidebar__footer { display: none; }
+
+/* WCAG 2.5.8: keep the compact 24px "plain" affordance for mouse users, but
+   give every shell control a 44px target when the pointer is coarse. */
+@media (pointer: coarse) {
+  .sidebar__controls .icon-btn,
+  .sidebar__controls .icon-btn--plain,
+  .account__initials,
+  .bot-list__empty-plus { width: 44px; height: 44px; }
+  .sidebar-island { min-height: 44px; }
+}
+/* chat.css shrinks the mobile avatar to 26px; beat that selector so the
+   account control stays a real touch target on phones. */
+body .app.is-mobile-layout .sidebar__titlebar .sidebar__account .account__initials { width: 44px; height: 44px; font-size: 12px; }
+
+/* Two-tone focus ring: the halo keeps the focus indicator visible on the
+   selected/active blue surfaces where a single blue ring would be 1:1. */
+.sidebar :is(button, a[href], [role='button'], input, textarea):focus-visible {
+  outline: 2px solid var(--shell-focus-ring);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px var(--shell-focus-halo);
+}
+
+/* The desktop shell still has to fit between the mobile breakpoint (880) and
+   the width where a 320px details panel opens. Narrow the rail here instead
+   of letting the chat column clip. */
+@media (min-width: 881px) and (max-width: 1180px) {
+  .sidebar { width: 300px; }
+  .sidebar.is-collapsed { width: 72px; }
+}

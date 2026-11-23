@@ -69,7 +69,7 @@ export function ConversationsView() {
         </div>}
         {error && <div className="cfg-error" role="alert">{error}</div>}
         <div className="profile-conversations__list" aria-busy={items === null}>
-          {items === null ? <div className="cfg-empty">جارٍ تحميل المحادثات…</div> : items.length === 0 && !error ? <div className="cfg-empty">لا توجد محادثات بعد.</div> : items.map((conversation) => {
+          {items === null ? <div className="cfg-empty" role="status">جارٍ تحميل المحادثات…</div> : items.length === 0 && !error ? <div className="cfg-empty" role="status">لا توجد محادثات بعد.</div> : items.map((conversation) => {
             const owner = bots.find((b) => b.id === conversation.botId);
             return <button key={`${conversation.botId}:${conversation.id}`} type="button" className={`conversation-row${conversation.active ? ' is-active' : ''}`} onClick={() => void select(conversation)} disabled={!!busy} aria-label={`فتح محادثة ${conversation.title}`}>
               <span className="conversation-row__icon">{all && owner ? <BotAvatarFor bot={owner} size={24} /> : <Icon name="chat_filled" size={17} opacity={0.56} />}</span>

@@ -12,7 +12,7 @@ export function SignIn() {
   const [error, setError] = useState<string | null>(() => (new URLSearchParams(location.search).get('login') === 'failed' ? 'لم يكتمل تسجيل الدخول. حاول مرة أخرى.' : null));
   const dev = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email.includes('@')) { setError('أدخل عنوان بريد إلكتروني'); return; }
+    if (!email.includes('@')) { setError('أدخل عنوان بريد إلكتروني صحيحاً، مثل name@example.com'); return; }
     setBusy(true); setError(null);
     try { await api.devLogin(email.trim(), name.trim() || undefined); await checkAuth(); } catch (err) { setError((err as Error).message); setBusy(false); }
   };
@@ -25,14 +25,14 @@ export function SignIn() {
         <p className="signin__sub">زملاء ذكاء اصطناعي لديهم حواسيبهم الخاصة. امنحهم مهمة وسينجزونها.</p>
         <a className="btn btn--primary signin__google" href="/api/auth/google/start"><GoogleG /> تسجيل الدخول باستخدام Google</a>
         {devLogin && (
-          <form className="signin__dev" onSubmit={dev}>
+          <form className="signin__dev" onSubmit={dev} aria-busy={busy}>
             <div className="signin__divider"><span>دخول المطور</span></div>
-            <input className="text-input" type="email" placeholder="البريد الإلكتروني" value={email} onChange={(e) => setEmail(e.target.value)} aria-label="البريد الإلكتروني" />
-            <input className="text-input" placeholder="الاسم (اختياري)" value={name} onChange={(e) => setName(e.target.value)} aria-label="الاسم" />
+            <input id="signin-email" className="text-input" type="email" placeholder="البريد الإلكتروني" value={email} onChange={(e) => setEmail(e.target.value)} aria-label="البريد الإلكتروني" aria-invalid={!!error} aria-describedby={error ? 'signin-error' : undefined} />
+            <input id="signin-name" className="text-input" placeholder="الاسم (اختياري)" value={name} onChange={(e) => setName(e.target.value)} aria-label="الاسم" />
             <button type="submit" className="btn btn--secondary" disabled={busy}>{busy ? 'جارٍ تسجيل الدخول…' : 'المتابعة بالبريد الإلكتروني'}</button>
           </form>
         )}
-        {error && <div className="card__error signin__error">{error}</div>}
+        {error && <div id="signin-error" className="card__error signin__error" role="alert">{error}</div>}
         <p className="signin__foot">مفتوح المصدر. غير تابع لشركة xAI.</p>
       </div>
     </div>

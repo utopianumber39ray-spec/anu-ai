@@ -13,7 +13,7 @@
     "build": "npm run build --workspace @anu/server && npm run build --workspace @anu/web && node -e \"console.log('ANU_BUILD_VERIFIED')\"",
     "test:e2e": "node scripts/verify-e2e.mjs",
     "test:web-api": "node scripts/verify-web-api.mjs",
-    "test:ui": "node apps/web/scripts/verify-ui.mjs && node apps/web/scripts/verify-computer.mjs",
+    "test:ui": "node --import ./scripts/register-ts-loader.mjs apps/web/scripts/verify-ui.mjs && node apps/web/scripts/verify-computer.mjs",
     "test:audit": "node apps/web/scripts/audit-product.mjs",
     "test:productive": "node scripts/verify-productive-agent.mjs",
     "test:parity": "node scripts/verify-reference-parity.mjs"

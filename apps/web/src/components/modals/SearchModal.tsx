@@ -37,7 +37,7 @@ export function SearchModal() {
             <BotAvatarFor bot={b} size={28} /><span className="search-row__text"><span className="search-row__name">{displayName(b)}</span><span className="search-row__sub">{b.lastPreview ?? (b.description || 'لا توجد رسائل بعد')}</span></span>
           </button>
         ))}
-        {results.length === 0 && <div className="search-modal__empty">لا توجد بوتات تطابق «{q}»</div>}
+        {results.length === 0 && <div className="search-modal__empty" role="status">لا توجد بوتات تطابق «{q}»</div>}
       </div>
     </Modal>
   );

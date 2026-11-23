@@ -4,7 +4,6 @@ import { mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { chromium } from 'playwright';
 import { createApp } from '../../server/dist/index.js';
-import { createRequire } from 'node:module';
 
 const root = resolve('apps/server/data/ui-tests', randomUUID());
 const shots = resolve('apps/web/test-results');
@@ -18,6 +17,20 @@ async function layout(page, name) {
   await page.waitForTimeout(250);
   const size = await page.evaluate(() => ({ viewport: innerWidth, page: document.documentElement.scrollWidth }));
   assert.ok(size.page <= size.viewport + 1, `${name} has horizontal overflow: ${size.page} > ${size.viewport}`);
+  // documentElement.scrollWidth cannot see content clipped by .app's
+  // overflow:hidden. Measure the element that actually clips.
+  const clipped = await page.evaluate(() => {
+    const bad = [];
+    const clips = value => ['hidden', 'clip', 'scroll', 'auto'].includes(value);
+    for (const element of document.querySelectorAll('.app, .sidebar, .chat, .transcript, .details, .composer')) {
+      const style = getComputedStyle(element);
+      if (!clips(style.overflowX)) continue;
+      const over = element.scrollWidth - element.clientWidth;
+      if (over > 1) bad.push({ className: element.className, over });
+    }
+    return bad;
+  });
+  assert.deepEqual(clipped, [], `${name} has clipped content inside overflow:hidden: ${JSON.stringify(clipped)}`);
   const composer = page.getByRole('textbox', { name: /^راسل / });
   assert.ok(await composer.isVisible(), `${name} composer is not visible`);
   const box = await composer.boundingBox();
@@ -34,11 +47,11 @@ async function openSettings(page, section = false) {
   }
   return settings;
 }
-const require = createRequire(import.meta.url);
-const tsxApi = require('tsx/cjs/api');
-const loadTs = file => tsxApi.require(file, import.meta.url);
-const { FROSTLING_AVATARS, FROSTLING_SHAPES } = loadTs('../src/avatar/frostlings.gen.ts');
-const { DEFAULT_AVATAR_EXPRESSIONS } = loadTs('../src/avatar/avatarVariants.ts');
+// Native dynamic import plus the offline resolver loader replaces `tsx`.
+// Run from the repo root with:
+//   node --import ./scripts/register-ts-loader.mjs apps/web/scripts/verify-ui.mjs
+const { FROSTLING_AVATARS, FROSTLING_SHAPES } = await import('../src/avatar/frostlings.gen.ts');
+const { DEFAULT_AVATAR_EXPRESSIONS } = await import('../src/avatar/avatarVariants.ts');
 try {
   await app.listen({ host: '127.0.0.1', port: 0 });
   const base = `http://127.0.0.1:${app.server.address().port}`;

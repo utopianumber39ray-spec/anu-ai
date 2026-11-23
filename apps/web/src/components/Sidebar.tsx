@@ -24,7 +24,7 @@ function previewFor(bot: Bot, running: boolean, awaiting: string | null) {
 
 const BotRow = memo(function BotRow({ bot, selected, running, awaiting, onSelect }: { bot: Bot; selected: boolean; running: boolean; awaiting: string | null; onSelect: (id: string) => void }) {
   return (
-    <button type="button" className={`bot-row${selected ? ' is-selected' : ''}`} onClick={() => onSelect(bot.id)} aria-current={selected || undefined}>
+    <button type="button" className={`bot-row${selected ? ' is-selected' : ''}`} onClick={() => onSelect(bot.id)} aria-current={selected ? 'true' : undefined}>
       <span className="bot-row__avatar">
         <BotAvatarFor bot={bot} size={36} />
         {(running || awaiting || bot.unread > 0) && <span className={`status-dot ${awaiting ? 'is-attention' : running ? 'is-working' : 'is-unread'}`} aria-label={awaiting ? 'يحتاج إلى انتباهك' : running ? 'جارٍ العمل' : 'نشاط غير مقروء'} />}
@@ -99,7 +99,7 @@ export function Sidebar() {
         {!mobile && <TasksIsland />}
         {!mobile && primary && (
           <div className="pinned">
-            <button type="button" className={`pinned__tile${selectedBotId === primary.id ? ' is-selected' : ''}`} onClick={() => selectBot(primary.id)} title={displayName(primary)}>
+            <button type="button" className={`pinned__tile${selectedBotId === primary.id ? ' is-selected' : ''}`} onClick={() => selectBot(primary.id)} title={displayName(primary)} aria-current={selectedBotId === primary.id ? 'true' : undefined}>
               <span className="pinned__avatar"><BotAvatarFor bot={primary} size={collapsed ? 44 : 60} star />{live[primary.id]?.isRunning && <span className="status-dot is-working pinned__dot" />}</span>
               {!collapsed && <span className="pinned__label">{displayName(primary)}</span>}
             </button>
@@ -107,7 +107,7 @@ export function Sidebar() {
         )}
         <div className="bot-list">
           {shownBots.map((b) => collapsed ? (
-            <button key={b.id} type="button" className={`bot-rail-item${selectedBotId === b.id ? ' is-selected' : ''}`} onClick={() => selectBot(b.id)} title={displayName(b)}><BotAvatarFor bot={b} size={36} /></button>
+            <button key={b.id} type="button" className={`bot-rail-item${selectedBotId === b.id ? ' is-selected' : ''}`} onClick={() => selectBot(b.id)} title={displayName(b)} aria-current={selectedBotId === b.id ? 'true' : undefined}><BotAvatarFor bot={b} size={36} /></button>
           ) : <BotRow key={b.id} bot={b} selected={selectedBotId === b.id} running={!!live[b.id]?.isRunning} awaiting={live[b.id]?.awaiting?.reason ?? null} onSelect={selectBot} />)}
           {!collapsed && shownBots.length === 0 && (
             <button type="button" className="bot-list__empty" onClick={() => needle ? closeSearch() : setModal('create')}>

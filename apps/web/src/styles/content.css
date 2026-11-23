@@ -5,8 +5,8 @@
 .inline-reference:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
 .inline-reference:disabled { opacity: 0.6; cursor: wait; }
 .inline-reference__favicon { flex-shrink: 0; border-radius: 3px; object-fit: contain; }
-.bubble.is-user .inline-reference { color: #D8E9FF; }
-.bubble.is-user .inline-reference:hover { color: #FFFFFF; }
+.bubble.is-user .inline-reference { color: #FFFFFF; }
+.bubble.is-user .inline-reference:hover { color: #FFFFFF; text-decoration: underline; }
 .md .inline-reference { color: #245FC5; text-decoration: none; }
 .md .inline-reference:hover { color: #174998; }
 .reference-icon { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; isolation: isolate; }
@@ -16,6 +16,9 @@
 .inline-reference .reference-icon.is-web, .inline-reference .reference-icon.is-github { background: transparent; }
 .reference-icon.is-github svg, .reference-icon.is-web svg { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .bubble__attachment { width: min(310px, 100%); padding: 8px 10px; border: 0.5px solid var(--color-border-secondary); border-radius: 16px; background: var(--color-bg-elevated); color: var(--color-text-primary); text-align: start; transition: background-color 140ms var(--ease-out), border-color 140ms var(--ease-out), transform 140ms var(--ease-out); }
+/* Sole owner of the tile style, including its user-bubble variant (moved from chat.css). */
+.bubble.is-user .bubble__attachment { border-color: var(--color-border-primary); background: var(--color-bg-pane); color: var(--color-ink); }
+.bubble.is-user .bubble__attachment:hover { background: var(--color-bg-pane); }
 .bubble__attachment-copy { display: flex; flex: 1 1 0; flex-direction: column; gap: 1px; min-width: 0; }
 .bubble__attachment-image { display: block; width: 100%; padding: 0; border: 0; border-radius: 18px; overflow: hidden; background: transparent; color: var(--color-text-primary); box-shadow: none; transition: transform 140ms var(--ease-out); }
 .bubble__attachment-image:hover { transform: scale(1.015); }
@@ -28,7 +31,7 @@
 .bubble__attachment-image:hover, .bubble__attachment-video:hover { border-color: var(--color-border-focus); }
 .bubble__attachment:hover { border-color: var(--color-border-focus); background: var(--color-bg-elevated-hover); transform: translateY(-1px); }
 .bubble__attachment-image .bubble__attachment-name, .bubble__attachment-video .bubble__attachment-name { display: block; padding: 7px 8px 5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; }
-.bubble__attachment-open { flex-shrink: 0; color: var(--color-text-tertiary); font-size: 15px; }
+.bubble__attachment-open { display: inline-flex; flex-shrink: 0; color: var(--color-text-tertiary); }
 .bubble__attachment:hover .bubble__attachment-name { text-decoration: none; }
 
 .artifact-preview { position: fixed; inset: 0; z-index: 230; display: flex; align-items: center; justify-content: center; padding: 32px; }

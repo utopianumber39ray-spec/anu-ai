@@ -73,7 +73,7 @@ export function CreateBotModal() {
               </div>
             ))}
           </div>
-          {error && <div className="card__error">{error}</div>}
+          {error && <div className="card__error" role="alert">{error}</div>}
         </div>
         <div className="modal__footer">
           <button type="button" className="btn btn--secondary btn--sm" onClick={close}>إلغاء</button>
