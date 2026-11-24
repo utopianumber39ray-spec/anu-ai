@@ -25,9 +25,15 @@
 .bubble__attachment-image:focus-visible { outline-offset: 3px; }
 .bubble__attachment-video { display: block; width: min(280px, 100%); margin-top: 8px; padding: 4px; border: 0.5px solid var(--color-border-secondary); border-radius: 18px; overflow: hidden; background: var(--color-bg-elevated); color: var(--color-text-primary); text-align: start; transition: border-color 140ms var(--ease-out); }
 .bubble__media-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 136px)); gap: 8px; width: fit-content; max-width: 100%; margin-top: 8px; direction: ltr; }
-.bubble__media-grid.is-single { grid-template-columns: minmax(0, 240px); }
+/* A single photo keeps its own proportions: no letterboxing, no crop. The
+   frame hugs the pixels and only caps the longest edge. */
+.bubble__media-grid.is-single { grid-template-columns: minmax(0, 320px); }
+.bubble__media-grid.is-single .bubble__attachment-image { width: fit-content; max-width: 100%; }
 .bubble__attachment-image img { aspect-ratio: 1; height: auto; object-fit: cover; border-radius: 18px; }
-.bubble__media-grid.is-single .bubble__attachment-image img { aspect-ratio: 4 / 3; object-fit: contain; }
+.bubble__media-grid.is-single .bubble__attachment-image img {
+  aspect-ratio: auto; width: auto; max-width: 100%; height: auto; max-height: 320px;
+  object-fit: contain; background: transparent;
+}
 .bubble__attachment-image:hover, .bubble__attachment-video:hover { border-color: var(--color-border-focus); }
 .bubble__attachment:hover { border-color: var(--color-border-focus); background: var(--color-bg-elevated-hover); transform: translateY(-1px); }
 .bubble__attachment-image .bubble__attachment-name, .bubble__attachment-video .bubble__attachment-name { display: block; padding: 7px 8px 5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; }

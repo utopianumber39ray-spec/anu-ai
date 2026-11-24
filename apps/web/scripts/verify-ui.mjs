@@ -582,7 +582,14 @@ try {
   await page.getByRole('textbox', { name: /^راسل / }).waitFor({ state: 'visible', timeout: 15000 });
   assert.equal(await page.getByRole('button', { name: 'المتابعة بالبريد الإلكتروني' }).count(), 0);
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  assert.ok(parseFloat(await page.locator('.bubble').first().evaluate(el => getComputedStyle(el).animationDuration)) <= 0.001);
+  // Reduced motion keeps a short opacity cue and drops the spatial travel;
+  // it does not kill every animation with a sub-millisecond duration.
+  const reducedBubble = await page.locator('.bubble').first().evaluate(el => {
+    const style = getComputedStyle(el);
+    return { name: style.animationName, duration: parseFloat(style.animationDuration) };
+  });
+  assert.equal(reducedBubble.name, 'reduced-fade');
+  assert.ok(reducedBubble.duration > 0 && reducedBubble.duration <= 0.12, `Reduced bubble cue must stay brief: ${reducedBubble.duration}`);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
 
   await page.setViewportSize({ width: 1440, height: 900 });

@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { startEvents } from './lib/events';
 import { useStore } from './store';
 import { ChatView } from './components/ChatView';
@@ -14,6 +14,7 @@ import { ConversationsView } from './components/ConversationsView';
 import { AccountView } from './components/AccountView';
 import { useConfigUI } from './configStore';
 import { mobilePreview, useMobileLayout } from './lib/mobileLayout';
+import { useMediaQuery } from './lib/useMediaQuery';
 
 function Shell() {
   const detailsOpen = useStore((s) => s.detailsOpen);
@@ -21,13 +22,19 @@ function Shell() {
   const viewerOpen = useStore((s) => s.viewerOpen);
   const mobileChatOpen = useStore((s) => s.mobileChatOpen);
   const mobile = useMobileLayout();
+  // Tablets in the single-pane layout keep the open conversation. Only a phone
+  // falls back to the roster; crossing back up restores the chat.
+  const phone = useMediaQuery('(max-width: 600px)') || mobilePreview;
+  const wasPhone = useRef(phone);
   const collapsed = useStore((s) => s.sidebarCollapsed) && !mobile;
   const selectedBot = useStore((s) => s.bots.find((bot) => bot.id === s.selectedBotId));
   const hasBot = !!selectedBot;
   const view = useConfigUI((s) => s.view);
   useEffect(() => {
-    if (mobile) useStore.getState().closeMobileChat();
-  }, [mobile]);
+    if (phone && !wasPhone.current) useStore.getState().closeMobileChat();
+    else if (!phone && wasPhone.current && mobile && hasBot && view === 'chat') useStore.getState().openMobileChat();
+    wasPhone.current = phone;
+  }, [phone, mobile, hasBot, view]);
 
   useEffect(() => {
     const st = useStore.getState();

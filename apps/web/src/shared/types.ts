@@ -190,7 +190,7 @@ export interface Routine {
   enabled: boolean; nextRunAt: number | null; lastRunAt: number | null; description: string;
 }
 
-export interface Task { id: string; botId: string; title: string; state: 'working' | 'needs_input' | 'done'; note: string; updatedAt: number; mode?: 'task' | 'goal'; goalAttempt?: number; maxGoalAttempts?: number }
+export interface Task { id: string; botId: string; conversationId?: string; title: string; state: 'working' | 'needs_input' | 'done'; note: string; updatedAt: number; mode?: 'task' | 'goal'; goalAttempt?: number; maxGoalAttempts?: number }
 
 export interface Memory { id: string; botId: string; text: string; createdAt: number; source?: 'chat' | 'learned' }
 

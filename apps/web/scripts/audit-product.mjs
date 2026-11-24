@@ -445,7 +445,7 @@ async function browserAudit() {
     await mobileSection(page, 'التطبيقات المرتبطة', 'phone-settings-apps');
     await mobileSection(page, 'الحساب', 'phone-settings-account');
     await page.keyboard.press('Shift+Tab');
-    assert.equal((await page.evaluate(() => document.activeElement?.textContent))?.trim(), 'الحساب', 'settings focus does not wrap backwards');
+    assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('aria-label')), 'الحساب', 'settings focus does not wrap backwards');
     await page.keyboard.press('Tab');
     assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('aria-label')), 'العودة إلى البوتات', 'settings focus does not wrap forwards');
     await page.keyboard.press('Escape');

@@ -39,8 +39,9 @@ a { color: inherit; }
 }
 .icon-btn:hover { background: var(--color-bg-elevated-hover); }
 .icon-btn--bordered { border-width: 1px; }
-.icon-btn--plain { width: 24px; height: 24px; background: transparent; border: 0; border-radius: 6px; }
+.icon-btn--plain { width: 24px; height: 24px; background: transparent; border: 0; border-radius: var(--radius-full); transition: background-color 160ms var(--ease-out), transform 160ms var(--ease-out); }
 .icon-btn--plain:hover { background: var(--color-bg-hover); }
+.icon-btn--plain:not(:disabled):active { transform: scale(0.9); }
 
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;

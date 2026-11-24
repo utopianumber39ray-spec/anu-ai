@@ -117,7 +117,7 @@ Work surfaces are flat. Shadows belong to floating layers only: popovers, modals
 
 ## Shapes
 
-Controls use 10 px, medium surfaces 14 px, bubbles 20 px, composer and cards 24 px. The full radius `9999px` is for chips and icon buttons only, never for containers, cards, fields or panels. An earlier audit counted 34 uses of the full radius, including containers, which is the single most visible residual tell. Reduce it to interactive pills only.
+Interactive pills (buttons, segmented options and icon buttons) use the full radius `9999px`; small surfaces use 10 px, medium surfaces 14 px, bubbles 20 px, composer and cards 24 px. Containers, cards, fields and panels never take the full radius. An earlier audit counted 34 uses of the full radius, including containers, which was the single most visible residual tell; the remaining uses are interactive controls only.
 
 ## Components
 
