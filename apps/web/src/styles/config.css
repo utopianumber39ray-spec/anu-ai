@@ -251,16 +251,17 @@
    deck of soft cards on the canvas; sections keep one narrow reading column. */
 .app-settings.is-simple { display: block; padding: 0; background: var(--cfg-surface); }
 .app-settings__sheet { width: 100%; height: 100%; overflow-y: auto; }
-.app-settings__simple-menu { width: min(560px, 100%); margin: 0 auto; padding: 40px 28px 48px; }
-.app-settings__simple-header { display: flex; align-items: flex-start; gap: 16px; padding: 0 0 22px; border-bottom: 1px solid var(--color-border-tertiary); }
+.app-settings__simple-menu { width: min(520px, 100%); margin: 0 auto; padding: 32px 24px 44px; }
+.app-settings__simple-header { display: flex; align-items: flex-start; gap: 14px; padding: 0 0 18px; border-bottom: 1px solid var(--color-border-tertiary); }
 .app-settings__simple-heading { flex: 1 1 0; min-width: 0; }
 .app-settings__eyebrow { display: block; margin-bottom: 6px; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; color: var(--color-text-tertiary); }
 .app-settings__simple-header h1 { margin: 0; color: var(--color-text-primary); font-size: 26px; font-weight: 600; line-height: 32px; }
 .app-settings__simple-header p { margin: 6px 0 0; font-size: 13px; line-height: 19px; color: var(--color-text-secondary); }
-.app-settings__simple-header .app-settings__back { margin: 0; }
-.app-settings__simple-list { display: flex; flex-direction: column; gap: 8px; padding-top: 22px; }
+/* The exit control sits on the physical right, matching section pages. */
+.app-settings__simple-header .app-settings__back { order: -1; margin: 0 0 0 auto; }
+.app-settings__simple-list { display: flex; flex-direction: column; gap: 6px; padding-top: 16px; }
 .app-settings__simple-item {
-  display: flex; align-items: center; gap: 14px; width: 100%; min-height: 72px; padding: 12px 16px;
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 12px;
   border-radius: var(--radius-md); background: var(--color-bg-pane); box-shadow: var(--shadow-card);
   color: var(--color-text-primary); text-align: start;
   transition: background-color 160ms var(--ease-out), box-shadow 160ms var(--ease-out), transform 160ms var(--ease-out);
@@ -268,7 +269,7 @@
 .app-settings__simple-item:hover { background: var(--color-bg-elevated-hover); box-shadow: var(--shadow-popover); transform: translateY(-1px); }
 .app-settings__simple-item:not(:disabled):active { transform: scale(0.99); }
 .app-settings__item-glyph {
-  display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; flex-shrink: 0;
+  display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; flex-shrink: 0;
   border-radius: var(--radius-full); background: var(--color-bg-tertiary); color: var(--color-text-secondary);
 }
 .app-settings__item-copy { display: flex; flex-direction: column; gap: 3px; flex: 1 1 0; min-width: 0; }
@@ -282,20 +283,50 @@
 .app-settings__logout-row .app-settings__logout { margin: 0; direction: rtl; }
 .app-settings.is-simple, .app-settings.is-simple .app-settings__main, .app-settings.is-simple .app-settings__page { animation: none; }
 .app-settings.is-simple .app-settings__main { width: 100%; height: 100%; max-height: none; background: var(--cfg-surface); }
-.app-settings.is-simple .app-settings__page { gap: 20px; max-width: 560px; padding: 38px 28px 56px; }
+.app-settings.is-simple .app-settings__page { gap: 20px; max-width: 520px; padding: 38px 24px 56px; }
 .app-settings.is-simple .app-settings__head { padding-inline-end: 56px; }
 .app-settings.is-simple .app-settings__section-back {
   position: absolute; right: 26px; left: auto; top: 32px; z-index: 1; margin: 0;
   width: 36px; height: 36px; background: var(--color-bg-pane); box-shadow: var(--shadow-card); align-self: flex-end;
 }
-.app-settings__appearance { flex-direction: row; align-items: center; gap: 14px; padding: 14px 16px; flex-wrap: wrap; }
-.app-settings__appearance-copy { flex: 1 1 180px; min-width: 0; }
+/* Theme choices are real previews, not a text-only toggle. The preview palette
+   is deliberately fixed so each card shows its own option in either theme. */
+.theme-picker { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.theme-option {
+  position: relative; display: flex; flex-direction: column; gap: 8px; padding: 10px 10px 12px;
+  border-radius: var(--radius-md); background: var(--color-bg-pane); box-shadow: var(--shadow-card);
+  color: var(--color-text-primary); text-align: center;
+  transition: background-color 160ms var(--ease-out), box-shadow 160ms var(--ease-out), transform 160ms var(--ease-out);
+}
+.theme-option:hover { background: var(--color-bg-elevated-hover); transform: translateY(-1px); }
+.theme-option:not(:disabled):active { transform: scale(0.98); }
+.theme-option.is-active { box-shadow: var(--color-primary) 0 0 0 2px inset; }
+.theme-option__label { font-size: 12px; font-weight: 500; line-height: 16px; }
+.theme-option__check { position: absolute; top: 6px; left: 6px; color: var(--color-primary); opacity: 0; }
+.theme-option.is-active .theme-option__check { opacity: 1; }
+.theme-preview {
+  --pv-canvas: #DCEBFF; --pv-pane: #FFFFFF; --pv-ink: #16233A; --pv-accent: #1F63D6;
+  display: flex; flex-direction: column; gap: 3px; height: 62px; padding: 5px;
+  border-radius: 8px; background: var(--pv-canvas); overflow: hidden;
+}
+.theme-preview.is-dark { --pv-canvas: #0D1524; --pv-pane: #202E4A; --pv-ink: #EDF3FF; --pv-accent: #5B96FF; }
+.theme-preview.is-system { background: linear-gradient(115deg, #DCEBFF 0 50%, #0D1524 50% 100%); }
+.theme-preview__top { display: flex; align-items: center; gap: 3px; height: 14px; padding: 0 4px; border-radius: 4px; background: var(--pv-pane); }
+.theme-preview.is-system .theme-preview__top { background: linear-gradient(115deg, #FFFFFF 0 50%, #202E4A 50% 100%); }
+.theme-preview__top i { width: 4px; height: 4px; border-radius: 50%; background: var(--pv-ink); opacity: 0.45; }
+.theme-preview__top i:first-child { background: var(--pv-accent); opacity: 1; }
+.theme-preview__body { display: flex; flex-direction: column; gap: 3px; flex: 1; padding: 4px; border-radius: 4px; background: var(--pv-pane); }
+.theme-preview.is-system .theme-preview__body { background: linear-gradient(115deg, #FFFFFF 0 50%, #202E4A 50% 100%); }
+.theme-preview__body i { height: 3px; border-radius: 2px; background: var(--pv-ink); opacity: 0.22; }
+.theme-preview__body i:nth-child(2) { width: 72%; background: var(--pv-accent); opacity: 0.75; }
+.theme-preview__body i:nth-child(3) { width: 54%; }
+@media (max-width: 420px) { .theme-option__check { display: none; } }
 .app-settings__empty { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 24px 12px; color: var(--color-text-tertiary); text-align: center; }
 .app-settings__empty > span { margin-top: 4px; font-size: 13px; color: var(--color-text-primary); }
 .app-settings__empty > small { font-size: 12px; line-height: 17px; }
 .app-settings.is-simple.is-mobile { padding: 0; }
 .app-settings.is-simple.is-mobile .app-settings__simple-menu { padding: 24px 16px 40px; }
-.app-settings.is-simple.is-mobile .app-settings__simple-item { min-height: 76px; }
+.app-settings.is-simple.is-mobile .app-settings__simple-item { min-height: 64px; }
 .app-settings.is-simple.is-mobile .app-settings__page { padding: 80px 16px 40px; }
 .app-settings.is-simple.is-mobile .app-settings__section-back { right: 16px; top: 20px; }
 

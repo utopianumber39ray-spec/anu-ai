@@ -142,7 +142,7 @@ function rowsFor(store: Store, userId: string, botId: string, conversationId?: s
   const conversation = conversationId ? store.conversation(userId, conversationId) : store.defaultConversation(userId, botId);
   if (!conversation || conversation.agentId !== botId) return null;
   const generation = timestamp(conversation.createdAt) ?? 1;
-  const tasks = store.tasks(userId).filter(task => task.conversationId === conversation.id);
+  const tasks = store.tasks(userId).filter(task => task.conversationId === conversation.id && task.goal.trim());
   const messages = store.messages(userId, botId, conversation.id).map(message => ({ message, at: timestamp(message.createdAt) ?? 0 }));
   const events = tasks.flatMap(task => store.events(userId, task.id).map(event => ({ event, at: timestamp(event.createdAt) ?? 0 })));
   const reactionsByMessage = new Map<string, Reaction[]>();
@@ -287,10 +287,12 @@ export function registerWebRoutes(app: FastifyInstance, store: Store, harness: H
     if (!agent) return;
     const input = body(request.body);
     const attachments = attachmentInputs(input.attachments);
-    const text = String(input.text ?? '').trim().slice(0, 5000) || (attachments.length ? 'راجع الملفات المرفقة' : '');
-    if (!text) return reply.code(400).send({ error: 'Message or attachment is required' });
+    // An attachment-only message is a message, not a task request: keep its
+    // text empty so the chat shows the photo itself instead of invented copy.
+    const text = String(input.text ?? '').trim().slice(0, 5000);
+    if (!text && !attachments.length) return reply.code(400).send({ error: 'Message or attachment is required' });
     const goal = text.startsWith('/goal ') ? text.slice(6).trim() : text;
-    if (!goal) return reply.code(400).send({ error: 'Goal is required' });
+    if (!goal && text.startsWith('/goal ')) return reply.code(400).send({ error: 'Goal is required' });
     const replyTo = input.replyTo === undefined || input.replyTo === null || input.replyTo === '' ? null : String(input.replyTo);
     if (replyTo) {
       const target = store.message(request.userId, replyTo);
@@ -305,7 +307,8 @@ export function registerWebRoutes(app: FastifyInstance, store: Store, harness: H
       if (error instanceof Error && error.message === 'INVALID_REPLY_TARGET') return reply.code(400).send({ error: 'Reply target not found in this conversation' });
       throw error;
     }
-    harness.enqueue(task.id);
+    if (text) harness.enqueue(task.id);
+    else store.updateTask(task.id, 'completed', 'تم إرسال المرفقات', 100);
     const { rows } = rowsFor(store, request.userId, agent.id)!;
     const row = [...rows].reverse().find(item => item.kind === 'message');
     return reply.code(201).send({ row });
@@ -427,7 +430,7 @@ export function registerWebRoutes(app: FastifyInstance, store: Store, harness: H
   });
   app.get('/api/bots/:botId/tasks', secured, async (request, reply) => {
     const agent = requireAgent(store, request, reply);
-    return agent ? { tasks: store.tasks(request.userId).filter(task => task.agentId === agent.id).map(webTask) } : undefined;
+    return agent ? { tasks: store.tasks(request.userId).filter(task => task.agentId === agent.id && task.goal.trim()).map(webTask) } : undefined;
   });
   const attachmentFolder = 'المرفقات';
   const artifactsFor = (userId: string, botId: string) => store.tasks(userId).filter(task => task.agentId === botId)

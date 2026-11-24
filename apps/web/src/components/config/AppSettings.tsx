@@ -82,6 +82,17 @@ export function AppSettings() {
 function PageHead({ title, sub }: { title: string; sub?: string }) {
   return <div className="app-settings__head"><h1>{title}</h1>{sub && <p>{sub}</p>}</div>;
 }
+const THEMES: { value: 'system' | 'light' | 'dark'; label: string }[] = [
+  { value: 'system', label: 'النظام' },
+  { value: 'light', label: 'فاتح' },
+  { value: 'dark', label: 'داكن' },
+];
+function ThemePreview({ variant }: { variant: 'system' | 'light' | 'dark' }) {
+  return <span className={`theme-preview is-${variant}`} aria-hidden="true">
+    <span className="theme-preview__top"><i /><i /><i /></span>
+    <span className="theme-preview__body"><i /><i /><i /></span>
+  </span>;
+}
 function GeneralSection() {
   const theme = useConfigUI((s) => s.theme);
   const setTheme = useConfigUI((s) => s.setTheme);
@@ -89,14 +100,12 @@ function GeneralSection() {
     <PageHead title="الواجهة" sub="اختر المظهر الذي يناسبك؛ يُطبَّق فوراً على كل الشاشات." />
     <section className="cfg-section">
       <div className="cfg-section__label">المظهر</div>
-      <div className="cfg-card app-settings__appearance">
-        <span className="app-settings__item-glyph" aria-hidden="true"><Glyph name="gear" size={19} /></span>
-        <div className="app-settings__appearance-copy"><div className="cfg-row__title">سمة الواجهة</div><div className="cfg-row__sub">اتبع إعدادات نظامك أو ثبّت مظهراً فاتحاً أو داكناً.</div></div>
-        <div className="cfg-seg" role="radiogroup" aria-label="المظهر">
-          <button type="button" role="radio" aria-checked={theme === 'system'} className={theme === 'system' ? 'is-active' : ''} onClick={() => setTheme('system')}>النظام</button>
-          <button type="button" role="radio" aria-checked={theme === 'light'} className={theme === 'light' ? 'is-active' : ''} onClick={() => setTheme('light')}>فاتح</button>
-          <button type="button" role="radio" aria-checked={theme === 'dark'} className={theme === 'dark' ? 'is-active' : ''} onClick={() => setTheme('dark')}>داكن</button>
-        </div>
+      <div className="theme-picker" role="radiogroup" aria-label="المظهر">
+        {THEMES.map((option) => <button key={option.value} type="button" role="radio" aria-checked={theme === option.value} aria-label={option.label} className={`theme-option${theme === option.value ? ' is-active' : ''}`} onClick={() => setTheme(option.value)}>
+          <ThemePreview variant={option.value} />
+          <span className="theme-option__label" aria-hidden="true">{option.label}</span>
+          <span className="theme-option__check" aria-hidden="true"><Glyph name="check_circle" size={16} /></span>
+        </button>)}
       </div>
     </section>
   </>;
