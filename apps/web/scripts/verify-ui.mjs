@@ -500,7 +500,7 @@ try {
   await mixedMessage.locator('.bubble__attachment-image').waitFor({ state: 'visible' });
   assert.equal(await mixedMessage.locator(':scope > .bubble > .bubble__attachment-image, :scope > .bubble > .bubble__attachment, :scope > .bubble > .bubble__media-grid').count(), 0, 'Text bubble never wraps an image or file');
   assert.equal(await mixedMessage.locator(':scope > .bubble__attachment-stack .bubble__media-grid > .bubble__attachment-image').count(), 1);
-  assert.equal(await mixedMessage.locator(':scope > .bubble__attachment-stack > .bubble__attachment').count(), 1);
+  assert.equal(await mixedMessage.locator(':scope > .bubble__attachment-stack > .bubble__attachment-row > .bubble__attachment').count(), 1);
   await mixedMessage.scrollIntoViewIfNeeded();
   await page.screenshot({ path: resolve(shots, 'phone-mixed-message-attachments.png'), fullPage: true, animations: 'disabled' });
   await mixedMessage.locator('.bubble__attachment-image').click();

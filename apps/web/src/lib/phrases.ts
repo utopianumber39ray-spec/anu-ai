@@ -10,6 +10,23 @@ const PHRASES: Record<string, string[]> = {
   generating_video: ['أنشئ مقطعاً'], messaging_assistant: ['أراجع بوتاً آخر'], messaging: ['أرسل رسالة'],
   connecting_app: ['أعمل في تطبيق مرتبط'], waiting_for_you: ['أحتاج إلى إجابتك'], checking_usage: ['أتحقق من استخدامك'], remembering: ['أسجل ملاحظة عن ذلك'],
 };
+
+/** Human-readable labels for tool names — never show raw snake_case in the UI. */
+const TOOL_LABELS: Record<string, string> = {
+  search_web: 'يبحث في الويب',
+  read_file: 'يقرأ الملف',
+  create_file: 'ينشئ ملفاً',
+  write_file: 'يكتب الملف',
+  edit_file: 'يعدّل الملف',
+  run_command: 'يشغّل أمراً',
+  generate_image: 'ينشئ صورة',
+  generate_video: 'ينشئ مقطعاً',
+  schedule_task: 'يجدول مهمة',
+  connect_app: 'يربط تطبيقاً',
+  send_message: 'يرسل رسالة',
+  remember: 'يسجّل ملاحظة',
+  check_usage: 'يتحقق من الاستخدام',
+};
 const nice = (s?: string) => !!s && !/[_]/.test(s) && !/^[a-z0-9-]+$/.test(s);
 
 export function activityPhrase(live: LiveState, rows: Row[]): string {
@@ -26,4 +43,9 @@ export function activityPhrase(live: LiveState, rows: Row[]): string {
   if (nice(a.detail)) return a.detail!;
   const list = PHRASES[kind] ?? PHRASES.working;
   return list[0];
+}
+
+/** Translate a raw tool name into a short Arabic phrase, or return null if unknown. */
+export function toolLabel(toolName: string): string | null {
+  return TOOL_LABELS[toolName] ?? null;
 }

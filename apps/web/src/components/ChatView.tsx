@@ -7,6 +7,7 @@ import { Composer } from './Composer';
 import { Icon } from './Icon';
 import { MobileBackButton } from './MobileBackButton';
 import { Transcript } from './Transcript';
+import { GoalBanner } from './GoalBanner';
 
 
 export function ChatView() {
@@ -35,6 +36,7 @@ export function ChatView() {
 
   return (
     <main className="chat" style={botVars(bot.avatarColor)}>
+      <GoalBanner bot={bot} />
       <Transcript bot={bot} rows={rows} live={live} loaded={!!transcript?.loaded} sentSeq={sentSeq} />
       <Composer bot={bot} running={!!live?.isRunning} onSent={sent} />
       <header className="chat__header">

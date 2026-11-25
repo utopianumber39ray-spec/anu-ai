@@ -7,7 +7,7 @@ export type IconName =
   | 'camera' | 'image' | 'tasks'
   // inline extras not in the icon font export
   | 'arrow_up' | 'arrow_right' | 'stop' | 'more' | 'monitor' | 'refresh' | 'phone'
-  | 'reply' | 'smile' | 'expand' | 'calculator' | 'external_link';
+  | 'reply' | 'smile' | 'expand' | 'calculator' | 'external_link' | 'target';
 
 const INLINE: Partial<Record<IconName, string>> = {
   bell: 'M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22Zm7-5-1.5-2V10a5.5 5.5 0 0 0-4.5-5.42V4a1 1 0 0 0-2 0v.58A5.5 5.5 0 0 0 6.5 10v5L5 17a1 1 0 0 0 .8 1.6h12.4A1 1 0 0 0 19 17Z',
@@ -26,6 +26,7 @@ const INLINE: Partial<Record<IconName, string>> = {
   expand: 'M9 3H4a1 1 0 0 0-1 1v5a1 1 0 0 0 2 0V6.4l4.3 4.3a1 1 0 0 0 1.4-1.4L6.4 5H9a1 1 0 0 0 0-2Zm6 18h5a1 1 0 0 0 1-1v-5a1 1 0 0 0-2 0v2.6l-4.3-4.3a1 1 0 0 0-1.4 1.4l4.3 4.3H15a1 1 0 0 0 0 2Z',
   calculator: 'M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm0 2v16h10V4H7Zm1.5 2h7v3h-7V6Zm.5 5a1 1 0 1 1 0 2 1 1 0 0 1 0-2Zm4 0a1 1 0 1 1 0 2 1 1 0 0 1 0-2Zm-4 4a1 1 0 1 1 0 2 1 1 0 0 1 0-2Zm4 0a1 1 0 1 1 0 2 1 1 0 0 1 0-2Zm-4 4a1 1 0 1 1 0 2 1 1 0 0 1 0-2Zm4 0a1 1 0 1 1 0 2 1 1 0 0 1 0-2Z',
   external_link: 'M14 3a1 1 0 1 0 0 2h3.6l-8.3 8.3a1 1 0 0 0 1.4 1.4L19 6.4V10a1 1 0 1 0 2 0V4a1 1 0 0 0-1-1h-6ZM5 5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6a1 1 0 1 0-2 0v6H5V7h6a1 1 0 0 0 0-2H5Z',
+  target: 'M12 2a1 1 0 0 1 1 1v1.06A8 8 0 0 1 19.94 11H21a1 1 0 1 1 0 2h-1.06A8 8 0 0 1 13 19.94V21a1 1 0 1 1-2 0v-1.06A8 8 0 0 1 4.06 13H3a1 1 0 1 1 0-2h1.06A8 8 0 0 1 11 4.06V3a1 1 0 0 1 1-1Zm0 4a6 6 0 1 0 0 12 6 6 0 0 0 0-12Zm0 3a3 3 0 1 1 0 6 3 3 0 0 1 0-6Z',
 };
 
 interface Props { name: IconName; size?: number; opacity?: number; className?: string; style?: CSSProperties; color?: string; fillRule?: 'evenodd' | 'nonzero' }

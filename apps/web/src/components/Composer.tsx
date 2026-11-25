@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Bot } from '@shared/types';
 import { api, type AttachmentInput } from '../lib/api';
 import { displayName, useStore } from '../store';
+import { useConfigUI } from '../configStore';
 import { fileBase64 } from '../lib/fileEncoding';
 import { fileKind } from '../lib/references';
 import { Icon } from './Icon';
@@ -107,6 +108,11 @@ export function Composer({ bot, running, onSent }: { bot: Bot; running: boolean;
   const send = async () => {
     const value = text.trim();
     if ((!value && !attachments.length) || sending || adding) return;
+    if (value === '/tasks') {
+      useConfigUI.getState().setView('tasks');
+      setText(''); drafts.delete(bot.id);
+      return;
+    }
     const outgoing = attachments.map(({ name, mimeType, base64 }) => ({ name, mimeType, base64 }));
     setSending(true); setError(null);
     try {

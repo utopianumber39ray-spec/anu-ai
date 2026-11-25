@@ -15,6 +15,11 @@
 .inline-reference .reference-icon svg { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .inline-reference .reference-icon.is-web, .inline-reference .reference-icon.is-github { background: transparent; }
 .reference-icon.is-github svg, .reference-icon.is-web svg { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.bubble__attachment { display: flex; align-items: center; gap: 8px; min-width: 0; color: inherit; text-decoration: none; font-size: 12px; line-height: 17px; flex: 1 1 0; }
+.bubble__attachment-row { display: flex; align-items: center; gap: 4px; width: 100%; }
+.bubble__attachment-download { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; background: var(--color-bg-tertiary); color: var(--color-text-primary); flex-shrink: 0; transition: background-color 120ms var(--ease-out); }
+.bubble__attachment-download:hover { background: var(--color-bg-secondary-hover); }
+.bubble__attachment-download:active { transform: scale(0.94); }
 .bubble__attachment { width: min(310px, 100%); padding: 8px 10px; border: 0.5px solid var(--color-border-secondary); border-radius: 16px; background: var(--color-bg-elevated); color: var(--color-text-primary); text-align: start; transition: background-color 140ms var(--ease-out), border-color 140ms var(--ease-out), transform 140ms var(--ease-out); }
 /* Sole owner of the tile style, including its user-bubble variant (moved from chat.css). */
 .bubble.is-user .bubble__attachment { border-color: var(--color-border-primary); background: var(--color-bg-pane); color: var(--color-ink); }
