@@ -169,6 +169,13 @@
   transition: border-color 120ms;
 }
 .composer:focus-within { border-color: var(--color-focus-ring); }
+/* Focus belongs to the composer shell. Ringing the inner textarea paints a
+   second white rectangle inside the pill. Keyboard focus keeps a two-tone
+   ring, but it wraps the whole control instead of a stray inner box. */
+.composer:has(.composer__input:focus-visible) {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
 .composer__left { display: flex; align-items: flex-end; gap: 8px; flex: 1 1 0; min-width: 0; }
 .composer__right { display: flex; align-items: center; gap: 8px; padding: 8px 0; }
 .composer__plus-anchor { position: relative; display: inline-flex; padding: 8px 0; }
@@ -185,7 +192,7 @@
   min-height: 44px; max-height: 200px; display: block;
 }
 .composer__input::placeholder { color: var(--color-text-quaternary); opacity: 1; }
-.composer__input:focus-visible { outline: 2px solid var(--color-focus-ring); outline-offset: -2px; box-shadow: none; border-radius: 8px; }
+.composer__input:focus-visible { outline: none; box-shadow: none; }
 .composer__cta {
   display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%;
   background: var(--bot-action, var(--color-primary)); color: var(--bot-on-action, #FFFFFF); flex-shrink: 0; transition: background-color 120ms, transform 120ms;
@@ -377,10 +384,20 @@ body:has(.composer__reply) .bubble__tools { opacity: 0 !important; transform: tr
 .bubble-wrap.has-attachments > .bubble__time { grid-column: 2; grid-row: 2; }
 .bubble-wrap.has-attachments > .bubble__actionbar { grid-column: 2; grid-row: 2; align-self: center; }
 .bubble-wrap.has-attachments > .bubble__time { position: absolute; inset-inline-end: calc(100% + 8px); bottom: 0; width: max-content; padding-bottom: 0; }
-.bubble-wrap.has-attachments.is-right > .bubble__time { inset-inline-end: auto; inset-inline-start: calc(100% + 8px); }
+/* The timestamp shares the leading edge with the reply action on user media;
+   placing it past the right edge clips it against the transcript padding. */
+.bubble-wrap.has-attachments.is-right > .bubble__time { inset-inline-start: auto; inset-inline-end: calc(100% + 8px); }
 .bubble-wrap.has-attachments > .bubble__reactions { grid-column: 1; grid-row: 4; }
 .bubble-wrap.has-attachments.is-right { justify-content: end; }
 .bubble-wrap.has-attachments .bubble__attachment-stack { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; }
+/* User-side media sits at the physical right edge. The reply action leads the
+   preview instead of trailing it, so nothing pushes the image away from the
+   bubble's right alignment. */
+.bubble-wrap.has-attachments.is-right { grid-template-columns: auto minmax(0, auto); }
+.bubble-wrap.has-attachments.is-right > .bubble,
+.bubble-wrap.has-attachments.is-right > .bubble__attachment-stack { grid-column: 2; }
+.bubble-wrap.has-attachments.is-right > .bubble__actionbar { grid-column: 1; }
+.bubble-wrap.has-attachments.is-right > .bubble__attachment-stack { align-items: flex-end; }
 .bubble-wrap.has-attachments .bubble__media-grid, .bubble-wrap.has-attachments .bubble__attachment-video { margin-top: 0; }
 .bubble-wrap.has-attachments .bubble__media-grid:not(.is-single) .bubble__attachment-image img { aspect-ratio: 1; }
 .app.is-mobile-layout .bubble-wrap.has-attachments { max-width: 100%; }

@@ -56,21 +56,20 @@ export function AppSettings() {
       <div className="app-settings__sheet">
         {menu ? <div className="app-settings__simple-menu">
           <header className="app-settings__simple-header">
+            <button type="button" className="app-settings__back" onClick={close} aria-label="العودة إلى البوتات" title="العودة إلى البوتات"><Glyph name="arrow_right" size={18} /></button>
             <div className="app-settings__simple-heading">
-              <span className="app-settings__eyebrow">مساحة العمل</span>
               <h1>الإعدادات</h1>
               <p>اضبط الواجهة، التطبيقات المرتبطة، وحسابك من مكان واحد.</p>
             </div>
-            <button type="button" className="app-settings__back" onClick={close} aria-label="العودة إلى البوتات" title="العودة إلى البوتات"><Glyph name="arrow_right" size={18} /></button>
           </header>
           <nav className="app-settings__simple-list" aria-label="أقسام الإعدادات">
             {SECTIONS.map((item) => <button key={item.id} type="button" className="app-settings__simple-item" aria-label={item.label} onClick={() => open(item.id)}>
               <span className="app-settings__item-glyph" aria-hidden="true"><Glyph name={item.glyph} size={19} /></span>
               <span className="app-settings__item-copy" aria-hidden="true"><b>{item.label}</b><small>{item.description}</small></span>
-              <Icon name="chev_right" size={16} opacity={0.5} />
+              <span className="app-settings__item-chevron" aria-hidden="true"><Icon name="chev_right" size={16} opacity={0.5} /></span>
             </button>)}
           </nav>
-          <footer className="app-settings__footer"><span>ANU</span><span>مساعدك الشخصي · إصدار 1.0</span></footer>
+          <footer className="app-settings__footer"><span>ANU</span><span>إصدار 1.0</span></footer>
         </div> : <div className="app-settings__main">
           <button type="button" className="app-settings__back app-settings__section-back" onClick={() => open('menu')} aria-label="العودة إلى الإعدادات" title="العودة إلى الإعدادات"><Glyph name="arrow_right" size={18} /></button>
           <div className="app-settings__page" key={section}>{section === 'general' && <GeneralSection />}{section === 'apps' && <AppsSection />}{section === 'account' && <AccountSection />}</div>
